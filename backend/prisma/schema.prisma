@@ -119,6 +119,7 @@ model Trade {
   comment    String
   openTime   DateTime
   closeTime  DateTime
+  notebookLinks NotebookNoteTrade[]
 
   @@index([broker, symbol])
   @@index([broker, closeTime])
@@ -218,6 +219,7 @@ model User {
   emaNotifications  EmaNotification[]
   pushSubscriptions PushSubscription[]
   splitLayouts      SplitLayout[]
+  notebookNotes     NotebookNote[]
 
   @@map("users")
 }
@@ -409,4 +411,46 @@ model BookTrade {
 
   @@index([schemeId])
   @@map("book_trades")
+}
+
+// Spec 065: daily notebook — one note per user and day, linked closed trades and screenshot files.
+model NotebookNote {
+  id          Int                  @id @default(autoincrement())
+  userId      Int
+  user        User                 @relation(fields: [userId], references: [id])
+  day         DateTime             @db.Date
+  text        String               @default("")
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  trades      NotebookNoteTrade[]
+  screenshots NotebookScreenshot[]
+
+  @@unique([userId, day])
+  @@map("notebook_notes")
+}
+
+model NotebookNoteTrade {
+  noteId    Int
+  note      NotebookNote @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  ticket    Int
+  trade     Trade        @relation(fields: [ticket], references: [ticket], onDelete: Cascade)
+  createdAt DateTime     @default(now())
+
+  @@id([noteId, ticket])
+  @@index([ticket])
+  @@map("notebook_note_trades")
+}
+
+model NotebookScreenshot {
+  id           Int          @id @default(autoincrement())
+  noteId       Int
+  note         NotebookNote @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  fileName     String       @unique
+  originalName String
+  mimeType     String
+  sizeBytes    Int
+  createdAt    DateTime     @default(now())
+
+  @@index([noteId])
+  @@map("notebook_screenshots")
 }
