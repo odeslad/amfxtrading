@@ -23,6 +23,7 @@ import maTemplatesRouter from './routes/ma-templates';
 import brokerSymbolsRouter from './routes/broker-symbols';
 import entryGroupsRouter from './routes/entry-groups';
 import splitLayoutsRouter from './routes/split-layouts';
+import notebookRouter from './routes/notebook';
 import { requireAuth } from './middleware/requireAuth';
 import { errorHandler } from './middleware/errors';
 import { version } from './version';
@@ -72,6 +73,7 @@ app.use('/ma-templates', requireAuth, maTemplatesRouter);
 app.use('/broker-symbols', requireAuth, brokerSymbolsRouter);
 app.use('/entry-groups', requireAuth, entryGroupsRouter);
 app.use('/split-layouts', requireAuth, splitLayoutsRouter);
+app.use('/notebook', requireAuth, notebookRouter);
 
 app.use(errorHandler);
 
