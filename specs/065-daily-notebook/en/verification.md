@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | 1 | prisma validate + generate + build + schema diff | ✅ | 0.5 SP | 0.25 SP |
 | 2 | vitest + lint/typecheck/test/build | ✅ | 2.5 SP | 1 SP |
+| 3 | vitest + lint/typecheck/test/build | ✅ | 2.5 SP | 1.25 SP |
 
 ## Task 1 — [db] notebook tables
 - `NotebookNote` (unique `(userId, day)`, `day` as `DATE`), `NotebookNoteTrade` (PK `(noteId, ticket)`, index on `ticket`, cascade from note and trade), `NotebookScreenshot` (unique `fileName`, index on `noteId`, cascade from note); back-relations `User.notebookNotes` and `Trade.notebookLinks`.
@@ -15,3 +16,11 @@
 - `services/notebook.ts` (validation and queries) and `routes/notebook.ts` mounted at `/notebook` under `requireAuth`: `GET /notes?from&to` (≤ 62 days), `GET` / `PUT /notes/:day` (PUT answers 204 when the note is deleted for being empty), `GET /trades?day` or `?from&to&q` (≤ 31 days, ≤ 200 rows).
 - `services/notebook.test.ts`, 12 tests ✅: day and range validation (impossible dates, reversed, over the limit), text and ticket limits, unknown ticket → 400 before any write, upsert keyed by user and day with links replaced, auto-delete when empty, empty note with screenshots kept, every read filtered by the user, result = profit + swap + commission.
 - `npm run lint` ✅ · `npm run typecheck` ✅ · `npm test` ✅ (33 files, 265 tests) · `npm run build` ✅.
+
+## Task 3 — [backend] screenshots
+- `multer@^2.5.0` + `@types/multer@^2.3.0` added (the `npm audit` findings are older, in express / body-parser / qs, not in multer).
+- `config.notebookDir` from `NOTEBOOK_DIR` (default `backend/data/notebook`, `data/` git-ignored), documented in `.env.example`; `prepareNotebookDir()` at startup creates `<dir>/tmp` and empties leftovers.
+- `services/notebook-files.ts`: multer to `tmp/` (10 MB, one file, no fields), type by magic bytes (PNG / JPEG / WebP), row first then rename to `<uuid>.<ext>`, temp removed on every failure; ownership through `note.userId`; delete removes the row, the note when left empty, then the file.
+- Routes: `POST /notebook/notes/:day/screenshots` (201), `GET /notebook/screenshots/:id` (`Cache-Control: private, max-age=31536000, immutable`), `DELETE /notebook/screenshots/:id` (204).
+- `services/notebook-files.test.ts`, 11 tests ✅: the three formats recognised and a PDF rejected; the stored file has its final name and content, no temp left; a rejected or failed upload leaves no temp and writes nothing; another user's screenshot → 404 and nothing deleted; delete removes row, file and empty note, and keeps a note with text; over real HTTP: 1 KB accepted, 10 MB + 1 byte → 413 with the message and no temp left, wrong field → 400.
+- `npm run lint` ✅ · `npm run typecheck` ✅ · `npm test` ✅ (34 files, 276 tests) · `npm run build` ✅. One full run had a timing failure in `bridge/pipe-reader.test.ts` (real named pipe, unrelated); it passed alone and in the next full run.

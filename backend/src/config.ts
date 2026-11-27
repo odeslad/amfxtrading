@@ -1,3 +1,4 @@
+import path from 'path';
 import fs from 'fs';
 
 const required = (key: string): string => {
@@ -43,6 +44,8 @@ export const config = {
   // when the API runs on localhost for local development.
   cookieDomain: process.env['COOKIE_DOMAIN'] === 'none' ? undefined : process.env['COOKIE_DOMAIN'] ?? '.amfxtrading.com',
   brokers: loadBrokers(),
+  // Spec 065: notebook screenshots. On the VPS it must point outside the repo (the deploy cleans the repo folder).
+  notebookDir: process.env['NOTEBOOK_DIR'] || path.join(__dirname, '..', 'data', 'notebook'),
   // Web Push (VAPID). Optional: when unset, push notifications are disabled.
   vapidPublicKey: process.env['VAPID_PUBLIC_KEY'] ?? '',
   vapidPrivateKey: process.env['VAPID_PRIVATE_KEY'] ?? '',

@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | 1 | prisma validate + generate + build + diff del esquema | ✅ | 0.5 SP | 0.25 SP |
 | 2 | vitest + lint/typecheck/test/build | ✅ | 2.5 SP | 1 SP |
+| 3 | vitest + lint/typecheck/test/build | ✅ | 2.5 SP | 1.25 SP |
 
 ## Tarea 1 — [db] tablas de la libreta
 - `NotebookNote` (único `(userId, day)`, `day` como `DATE`), `NotebookNoteTrade` (PK `(noteId, ticket)`, índice en `ticket`, cascade desde la nota y la operación), `NotebookScreenshot` (`fileName` único, índice en `noteId`, cascade desde la nota); relaciones inversas `User.notebookNotes` y `Trade.notebookLinks`.
@@ -15,3 +16,11 @@
 - `services/notebook.ts` (validación y consultas) y `routes/notebook.ts` montado en `/notebook` bajo `requireAuth`: `GET /notes?from&to` (≤ 62 días), `GET` / `PUT /notes/:day` (el PUT responde 204 cuando la nota se borra por quedar vacía), `GET /trades?day` o `?from&to&q` (≤ 31 días, ≤ 200 filas).
 - `services/notebook.test.ts`, 12 tests ✅: validación de día y rango (fechas imposibles, invertido, por encima del límite), límites de texto y tickets, ticket desconocido → 400 antes de escribir nada, upsert por usuario y día con enlaces sustituidos, borrado automático al quedar vacía, nota vacía con capturas conservada, toda lectura filtrada por usuario, resultado = profit + swap + commission.
 - `npm run lint` ✅ · `npm run typecheck` ✅ · `npm test` ✅ (33 archivos, 265 tests) · `npm run build` ✅.
+
+## Tarea 3 — [backend] capturas
+- Añadidos `multer@^2.5.0` + `@types/multer@^2.3.0` (los avisos de `npm audit` son anteriores, en express / body-parser / qs, no en multer).
+- `config.notebookDir` desde `NOTEBOOK_DIR` (por defecto `backend/data/notebook`, `data/` en git-ignore), documentada en `.env.example`; `prepareNotebookDir()` al arrancar crea `<dir>/tmp` y vacía restos.
+- `services/notebook-files.ts`: multer a `tmp/` (10 MB, un archivo, sin campos), tipo por bytes mágicos (PNG / JPEG / WebP), primero la fila y luego el renombrado a `<uuid>.<ext>`, el temporal se borra en cualquier fallo; propiedad mediante `note.userId`; borrar quita la fila, la nota si queda vacía y después el archivo.
+- Rutas: `POST /notebook/notes/:day/screenshots` (201), `GET /notebook/screenshots/:id` (`Cache-Control: private, max-age=31536000, immutable`), `DELETE /notebook/screenshots/:id` (204).
+- `services/notebook-files.test.ts`, 11 tests ✅: los tres formatos reconocidos y un PDF rechazado; el archivo guardado tiene su nombre final y su contenido, sin temporal; una subida rechazada o fallida no deja temporal ni escribe nada; la captura de otro usuario → 404 y nada borrado; borrar quita fila, archivo y nota vacía, y conserva una nota con texto; por HTTP real: 1 KB aceptado, 10 MB + 1 byte → 413 con el mensaje y sin temporal, campo incorrecto → 400.
+- `npm run lint` ✅ · `npm run typecheck` ✅ · `npm test` ✅ (34 archivos, 276 tests) · `npm run build` ✅. Una pasada completa tuvo un fallo de tiempos en `bridge/pipe-reader.test.ts` (named pipe real, sin relación); pasó solo y en la siguiente pasada completa.

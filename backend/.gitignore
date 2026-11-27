@@ -4,3 +4,4 @@ dist/
 brokers.json
 dist.prev/
 dist.next/
+data/

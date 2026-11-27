@@ -27,6 +27,7 @@ import { refreshEmaAlerts } from './alerts/ema-alert-store';
 import { evaluateEmaNotifications, setEmaNotificationBroadcaster } from './alerts/ema-notification-evaluator';
 import { refreshEmaNotifications, startEmaNotificationRefresh } from './alerts/ema-notification-store';
 import { startServerMonitor } from './services/server-monitor';
+import { prepareNotebookDir } from './services/notebook-files';
 import { setMaTemplatesBroadcaster } from './routes/ma-templates';
 import { setSplitLayoutsBroadcaster } from './routes/split-layouts';
 import { setBrokerSymbolsBroadcaster, setSymbolsTurnedOnHandler } from './routes/broker-symbols';
@@ -154,6 +155,10 @@ async function main() {
   );
   // Spec 051: Settings › Server. Off for a local backend, which would report the developer's PC.
   const monitor = config.features.serverMonitor ? startServerMonitor(config.brokersFile) : null;
+
+  prepareNotebookDir()
+    .then(() => console.log(`[NOTEBOOK] Screenshots in ${config.notebookDir}`))
+    .catch((err) => console.error(`[NOTEBOOK] Could not prepare ${config.notebookDir}:`, err));
 
   server.listen(config.port, () => {
     console.log(`[HTTP] Listening on port ${config.port}`);
