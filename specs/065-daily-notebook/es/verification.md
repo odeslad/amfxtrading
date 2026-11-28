@@ -7,6 +7,7 @@
 | 3 | vitest + lint/typecheck/test/build | ✅ | 2.5 SP | 1.25 SP |
 | 4 | lectura manual, los dos documentos coinciden | ✅ | 0.25 SP | 0.25 SP |
 | 5 | eslint + build + revisión en `/dev/ui` | ✅ | 2 SP | 0.75 SP |
+| 6 | eslint + build; estructura revisada contra la maqueta | ✅ (revisión con datos 🕐 tarea 9) | 2.5 SP | 1 SP |
 
 ## Tarea 1 — [db] tablas de la libreta
 - `NotebookNote` (único `(userId, day)`, `day` como `DATE`), `NotebookNoteTrade` (PK `(noteId, ticket)`, índice en `ticket`, cascade desde la nota y la operación), `NotebookScreenshot` (`fileName` único, índice en `noteId`, cascade desde la nota); relaciones inversas `User.notebookNotes` y `Trade.notebookLinks`.
@@ -36,3 +37,8 @@
 - `CalendarGrid` (variantes mes, semana y compacta; hoy, con nota, seleccionado y días fuera del mes; celdas de `monthCells` / `weekCells`, lunes primero), `TextArea` (estilo de input, foco naranja, inválido), `ImageDrop` (elegir o soltar un PNG / JPEG / WebP, progreso, error, compacto "Add"), `IconUpload`.
 - Sección de `/dev/ui` "CalendarGrid · TextArea · ImageDrop" con todos los estados.
 - `npx eslint src/shared/ui src/dev` ✅ · `npm run build` ✅ · revisado por el usuario en `/dev/ui` ✅.
+
+## Tarea 6 — [frontend] página de la libreta, mes y semana
+- `lib/useNotebook.ts` (resúmenes, nota, guardado, operaciones, URL de captura, borrado, subida con progreso mediante `XMLHttpRequest`, la única API del navegador que informa del progreso de subida; sin librerías nuevas), ruta `/notebook`, entrada **Notebook** con `IconNotebook` en el menú lateral y en la barra inferior.
+- `NotebookPage`: Month / Week / Day, anterior / siguiente, Today, `?view&date` en la URL; `MonthView` (inicio del texto, número de operaciones y capturas, aviso de mes vacío; en móvil mes compacto + lista de notas del mes), `WeekView` (siete tarjetas, día de la semana dentro, hoy con borde naranja). Variantes semana y compacta de `CalendarGrid` ajustadas a la maqueta.
+- `npx eslint` ✅ · `npm run build` ✅. La BD de producción no tiene las tablas hasta desplegar el backend, así que el usuario aprobó la estructura contra `Main`, `Week`, `MonthEmpty`, `MobileMonth`; la revisión con datos se hace en la tarea 9.

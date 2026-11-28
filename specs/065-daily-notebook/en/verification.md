@@ -7,6 +7,7 @@
 | 3 | vitest + lint/typecheck/test/build | ✅ | 2.5 SP | 1.25 SP |
 | 4 | manual read, the two documents agree | ✅ | 0.25 SP | 0.25 SP |
 | 5 | eslint + build + review in `/dev/ui` | ✅ | 2 SP | 0.75 SP |
+| 6 | eslint + build; structure reviewed against the mockup | ✅ (data review 🕐 task 9) | 2.5 SP | 1 SP |
 
 ## Task 1 — [db] notebook tables
 - `NotebookNote` (unique `(userId, day)`, `day` as `DATE`), `NotebookNoteTrade` (PK `(noteId, ticket)`, index on `ticket`, cascade from note and trade), `NotebookScreenshot` (unique `fileName`, index on `noteId`, cascade from note); back-relations `User.notebookNotes` and `Trade.notebookLinks`.
@@ -36,3 +37,8 @@
 - `CalendarGrid` (month, week and compact variants; today, filled, selected, outside-month days; cells from `monthCells` / `weekCells`, Monday first), `TextArea` (input style, focus orange, invalid), `ImageDrop` (choose or drop one PNG / JPEG / WebP, progress, error, compact "Add"), `IconUpload`.
 - `/dev/ui` section "CalendarGrid · TextArea · ImageDrop" with every state.
 - `npx eslint src/shared/ui src/dev` ✅ · `npm run build` ✅ · reviewed by the user in `/dev/ui` ✅.
+
+## Task 6 — [frontend] notebook page, month and week
+- `lib/useNotebook.ts` (summaries, note, save, trades, screenshot URL, delete, upload with progress over `XMLHttpRequest`, the only browser API that reports upload progress; no new library), route `/notebook`, **Notebook** entry with `IconNotebook` in the sidebar and the bottom bar.
+- `NotebookPage`: Month / Week / Day, previous / next, Today, `?view&date` in the URL; `MonthView` (preview, trade and screenshot counts, empty overlay; on mobile compact month + list of the month's notes), `WeekView` (seven cards, weekday inside, today outlined orange). `CalendarGrid` week and compact variants adjusted to the mockup.
+- `npx eslint` ✅ · `npm run build` ✅. The production database has no notebook tables until the backend deploy, so the user approved the structure against `Main`, `Week`, `MonthEmpty`, `MobileMonth`; the review with data happens in task 9.

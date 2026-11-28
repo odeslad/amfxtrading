@@ -19,12 +19,14 @@ export function CalendarGrid({
 }: CalendarGridProps) {
   return (
     <div className={`${styles.grid} ${styles[variant]}`} role="grid">
-      <div className={styles.row} role="row">
-        {weekdays.map((name) => <div key={name} className={styles.weekday} role="columnheader">{name}</div>)}
-      </div>
+      {variant !== 'week' && (
+        <div className={styles.row} role="row">
+          {weekdays.map((name, index) => <div key={index} className={styles.weekday} role="columnheader">{name}</div>)}
+        </div>
+      )}
       {Array.from({ length: Math.ceil(cells.length / 7) }, (_, week) => (
         <div key={week} className={styles.row} role="row">
-          {cells.slice(week * 7, week * 7 + 7).map((cell) => {
+          {cells.slice(week * 7, week * 7 + 7).map((cell, index) => {
             const classes = [
               styles.cell,
               cell.outside ? styles.outside : '',
@@ -42,7 +44,12 @@ export function CalendarGrid({
                 aria-current={cell.today ? 'date' : undefined}
                 onClick={() => onSelect?.(cell.key)}
               >
-                <span className={styles.dayNumber}>{cell.day}</span>
+                {variant === 'week' ? (
+                  <span className={styles.cellHead}>
+                    <span className={styles.cellWeekday}>{weekdays[index]}</span>
+                    <span className={styles.dayNumber}>{cell.day}</span>
+                  </span>
+                ) : <span className={styles.dayNumber}>{cell.day}</span>}
                 {variant === 'compact'
                   ? filled?.(cell.key) && <span className={styles.dot} aria-hidden="true" />
                   : renderCell?.(cell)}

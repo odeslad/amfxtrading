@@ -289,3 +289,22 @@ export function IconUpload({ size = 14, color = 'currentColor' }: IconProps) {
     </svg>
   );
 }
+
+export function IconImage({ size = 14, color = 'currentColor' }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <rect x="2.5" y="3" width="11" height="10" stroke={color} strokeWidth="1.4" />
+      <circle cx="6" cy="6.5" r="1.2" fill={color} />
+      <path d="M2.5 11.5l3.5-3 3 2.5 2-1.5 2.5 2" stroke={color} strokeWidth="1.4" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function IconNotebook({ size = 14, color = 'currentColor' }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <rect x="3.5" y="2" width="10" height="12" stroke={color} strokeWidth="1.4" />
+      <path d="M2 5h3M2 8h3M2 11h3M7 5.5h4M7 8h4" stroke={color} strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}

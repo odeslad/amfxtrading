@@ -10,6 +10,7 @@ import { ChartPage } from '../features/chart/ChartPage';
 import { StatsPage } from '../features/stats/StatsPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { BookPage } from '../features/book/BookPage';
+import { NotebookPage } from '../features/notebook/NotebookPage';
 
 const UiCatalogPage = import.meta.env.DEV
   ? lazy(() => import('../dev/UiCatalogPage').then((module) => ({ default: module.UiCatalogPage })))
@@ -41,6 +42,7 @@ export function Router() {
             >
               <Route index element={<Navigate to="/journal" replace />} />
               <Route path="/journal" element={<JournalPage />} />
+              <Route path="/notebook" element={<NotebookPage />} />
               <Route path="/chart" element={<ChartPage />} />
               <Route path="/stats" element={<StatsPage />} />
               <Route path="/schemas" element={<BookPage />} />
