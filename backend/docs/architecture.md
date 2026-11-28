@@ -126,6 +126,7 @@ backend/
 | `VAPID_SUBJECT` | no | `mailto:info@amfxtrading.com` | Web Push contact |
 | `FEATURE_PIPE` / `FEATURE_WATCHER` / `FEATURE_ALERTS` / `FEATURE_WS_BROADCAST` | no | on | Only the literal value `false` disables a stage |
 | `FEATURE_SERVER_MONITOR` | no | on | Settings › Server (spec 051); set `false` on a local backend, or it reports the developer's PC and writes its samples to the database it points at |
+| `NOTEBOOK_DIR` | no | `backend/data/notebook` | Folder of the notebook screenshots (spec 065); on the VPS a folder outside the repo, since the deploy runs `git clean` |
 | `PRISMA_LOG` | no | empty | `query` logs every SQL statement |
 
 Copy `.env.example` to `.env` and fill in the values before starting.
@@ -158,6 +159,7 @@ Every router except `/auth` and `/health` sits behind `requireAuth`: the JWT tra
 | `/push` | `GET /vapid`, `GET /`, `POST /subscribe`, `POST /unsubscribe`, `DELETE /:id` | Web Push subscriptions; `GET /` lists the user's devices (label from the user agent, endpoint hash, since, last push) |
 | `/stats` | `GET` | Account statistics per broker and period |
 | `/server` | `GET`, `GET /history?range=24h\|7d` | Settings › Server (spec 051): the server's figures, services, terminals and crashes; CPU and memory history (below) |
+| `/notebook` | `GET /notes?from&to`, `GET` / `PUT /notes/:day`, `GET /trades?day|from&to&q`, `POST /notes/:day/screenshots`, `GET` / `DELETE /screenshots/:id` | Spec 065: the user's daily notebook (below) |
 | `/book` | `GET /schemes?year&page&pageSize`, `POST /schemes`, `GET /schemes/:id`, `PUT /schemes/:id`, `DELETE /schemes/:id`, `POST /trades`, `PUT /trades/:id`, `DELETE /trades/:id`, `POST /preview` | Libro de esquemas: the operator's book of EURUSD schemes and operations (see below) |
 
 ### `GET /health`
@@ -260,6 +262,10 @@ The chart draws the moving averages (EMA or SMA) of a template. A template (`ma_
 
 The entries of one mirror send (New Trade in mirror mode, or a quick order with a mirror preset) form a group. `store/entry-groups.ts` keeps the groups in memory, loads them at startup and writes every change to `entry_groups` / `entry_group_members` in order. A group gets its colour on its second member: the first colour of the palette (`#f5a623 #3a7bd5 #c77dff #2ec4b6 #ff6fa8 #e8e8e8`) not used by another group, else the least used. On every `positions` message whose open entries changed (ticket and type), the members that are no longer open leave their group, and a group with no member left is deleted; the frontend hides the star of a group with fewer than two open members. An empty list counts only after it lasts 5 s, since an EA that reconnects reports no positions for a moment. A group never mixes positions and pending orders: a pending order keeps its ticket when it fills, and the positions of a group of orders move to the sibling group `<id>_f` while orders remain pending beside them or once `<id>_f` exists, so later fills join it. A group placed at market is never split, and an entry whose broker has not reported since a restart stays where it is. Every change broadcasts `entry_groups`. Propagation is done by the frontend: an edit, close or cancel of a grouped entry sends the same command, with the same price, to every open member.
 
+## Daily notebook (spec 065)
+
+One note per user and day (`notebook_notes`, unique `(userId, day)`, `day` a `DATE`): free text (≤ 20 000 characters), linked closed trades (`notebook_note_trades`, ≤ 50, each ticket must exist) and screenshots (`notebook_screenshots`). `GET /notes?from&to` (≤ 62 days) gives the calendar summaries (text preview, counts); `PUT /notes/:day` upserts text and replaces the links, and answers `204` when the note is left empty (no text, trades or screenshots) and is deleted. `GET /trades` lists the trades opened or closed on a day or a range (≤ 31 days, ≤ 200 rows, `q` filters broker or symbol). Screenshots: `multer` writes the upload to `<NOTEBOOK_DIR>/tmp` (10 MB, one file, `413` over the limit), the type is checked by its bytes (PNG, JPEG, WebP), the row is written and then the file renamed to `<uuid>.<ext>`; a failure removes the temp file and startup empties `tmp/`. They are served only through `GET /screenshots/:id` (owner checked through the note, `Cache-Control: private, immutable`); deleting one removes the row, the note when left empty, then the file.
+
 ## Libro de esquemas (book)
 
 `src/book/` keeps the operator's hand-made backtest of the EURUSD H1 scheme system (454 schemes and 878 operations from 2015, imported once from `data/esquemas y operaciones EURUSD.html` with `npx tsx --env-file=.env scripts/import-book.ts "<path>"`, idempotent). It is informational and has no link to brokers, positions or trades. `book_schemes` holds number, start, end, result (`auto` by default, or a hand-typed `T1` / `T2` / `T3` / `RE` / `Pierde` / `Empate`) and note; `book_trades` the operations (ticket, slot, direction, lots, entry, SL, open / close time, close price, note) with their computed €, R and balance after. `calc.ts` reproduces the document's arithmetic: the account starts at 10 000; € = lots × pips × 10; the balance chains in **close order**; R = € ÷ 1 % of the balance before the close; the lots the app proposes are 1 % of the latest balance ÷ (SL pips × 10), but the operator's lots are kept and editable; an operation without close is open (lots only). `recomputeAll` rewrites €, R and balances after any write. A scheme's summary (trades line, tickets, net € and R) and the effective result (`Pendiente` while `auto` and no end / no operations / an open one; else derived: draw inside ±0.5 R, the last operation with R ≥ 1.5, else `Pierde`) and the totals of a selection are computed on read. Routes under `/book`: paginated schemes by year with totals and years, scheme and trade CRUD, and `POST /preview` for the figures a trade body would get.
@@ -288,6 +294,7 @@ Managed with **Prisma**; see `prisma/schema.prisma`. Migrations are hand-written
 | `drawings` | `/drawings` | chart drawings JSON per user, broker, symbol, timeframe |
 | `ma_templates` | `/ma-templates` | moving average templates per user: `name`, `isDefault` (one per user), `averages` JSON (spec 052) |
 | `split_layouts` | `/split-layouts` | split layouts per user: `name` (unique per user), `position`, `left`/`right` `Broker`, `Symbol`, `Timeframe` (spec 063) |
+| `notebook_notes`, `notebook_note_trades`, `notebook_screenshots` | `/notebook` | spec 065: one note per user and day; links `(noteId, ticket)` cascade with the note and the trade; screenshot rows name a file in `NOTEBOOK_DIR` |
 | `ma_template_brokers` | `/ma-templates/assignments` | template per broker, key `(userId, broker, timeframe)`, `timeframe ''` = every timeframe; cascades with its template (spec 052) |
 
 ### Common commands

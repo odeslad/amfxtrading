@@ -5,6 +5,7 @@
 | 1 | prisma validate + generate + build + schema diff | ✅ | 0.5 SP | 0.25 SP |
 | 2 | vitest + lint/typecheck/test/build | ✅ | 2.5 SP | 1 SP |
 | 3 | vitest + lint/typecheck/test/build | ✅ | 2.5 SP | 1.25 SP |
+| 4 | manual read, the two documents agree | ✅ | 0.25 SP | 0.25 SP |
 
 ## Task 1 — [db] notebook tables
 - `NotebookNote` (unique `(userId, day)`, `day` as `DATE`), `NotebookNoteTrade` (PK `(noteId, ticket)`, index on `ticket`, cascade from note and trade), `NotebookScreenshot` (unique `fileName`, index on `noteId`, cascade from note); back-relations `User.notebookNotes` and `Trade.notebookLinks`.
@@ -24,3 +25,8 @@
 - Routes: `POST /notebook/notes/:day/screenshots` (201), `GET /notebook/screenshots/:id` (`Cache-Control: private, max-age=31536000, immutable`), `DELETE /notebook/screenshots/:id` (204).
 - `services/notebook-files.test.ts`, 11 tests ✅: the three formats recognised and a PDF rejected; the stored file has its final name and content, no temp left; a rejected or failed upload leaves no temp and writes nothing; another user's screenshot → 404 and nothing deleted; delete removes row, file and empty note, and keeps a note with text; over real HTTP: 1 KB accepted, 10 MB + 1 byte → 413 with the message and no temp left, wrong field → 400.
 - `npm run lint` ✅ · `npm run typecheck` ✅ · `npm test` ✅ (34 files, 276 tests) · `npm run build` ✅. One full run had a timing failure in `bridge/pipe-reader.test.ts` (real named pipe, unrelated); it passed alone and in the next full run.
+
+## Task 4 — [docs] CLAUDE.md and architecture.md
+- `backend/docs/architecture.md`: `NOTEBOOK_DIR` in the environment table, `/notebook` row in the HTTP API, a Daily notebook section, the three tables in Database.
+- `.claude/CLAUDE.md`: Libreta diaria section, 23 routers with `/notebook`, the three models, `NOTEBOOK_DIR`.
+- Read side by side: limits (20 000 characters, 50 trades, 62 / 31 days, 10 MB), formats and the empty-note rule match the code and each other.

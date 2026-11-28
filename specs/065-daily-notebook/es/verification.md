@@ -5,6 +5,7 @@
 | 1 | prisma validate + generate + build + diff del esquema | ✅ | 0.5 SP | 0.25 SP |
 | 2 | vitest + lint/typecheck/test/build | ✅ | 2.5 SP | 1 SP |
 | 3 | vitest + lint/typecheck/test/build | ✅ | 2.5 SP | 1.25 SP |
+| 4 | lectura manual, los dos documentos coinciden | ✅ | 0.25 SP | 0.25 SP |
 
 ## Tarea 1 — [db] tablas de la libreta
 - `NotebookNote` (único `(userId, day)`, `day` como `DATE`), `NotebookNoteTrade` (PK `(noteId, ticket)`, índice en `ticket`, cascade desde la nota y la operación), `NotebookScreenshot` (`fileName` único, índice en `noteId`, cascade desde la nota); relaciones inversas `User.notebookNotes` y `Trade.notebookLinks`.
@@ -24,3 +25,8 @@
 - Rutas: `POST /notebook/notes/:day/screenshots` (201), `GET /notebook/screenshots/:id` (`Cache-Control: private, max-age=31536000, immutable`), `DELETE /notebook/screenshots/:id` (204).
 - `services/notebook-files.test.ts`, 11 tests ✅: los tres formatos reconocidos y un PDF rechazado; el archivo guardado tiene su nombre final y su contenido, sin temporal; una subida rechazada o fallida no deja temporal ni escribe nada; la captura de otro usuario → 404 y nada borrado; borrar quita fila, archivo y nota vacía, y conserva una nota con texto; por HTTP real: 1 KB aceptado, 10 MB + 1 byte → 413 con el mensaje y sin temporal, campo incorrecto → 400.
 - `npm run lint` ✅ · `npm run typecheck` ✅ · `npm test` ✅ (34 archivos, 276 tests) · `npm run build` ✅. Una pasada completa tuvo un fallo de tiempos en `bridge/pipe-reader.test.ts` (named pipe real, sin relación); pasó solo y en la siguiente pasada completa.
+
+## Tarea 4 — [docs] CLAUDE.md y architecture.md
+- `backend/docs/architecture.md`: `NOTEBOOK_DIR` en la tabla de entorno, fila `/notebook` en la API HTTP, sección Daily notebook y las tres tablas en Database.
+- `.claude/CLAUDE.md`: sección Libreta diaria, 23 routers con `/notebook`, los tres modelos y `NOTEBOOK_DIR`.
+- Leídos en paralelo: límites (20 000 caracteres, 50 operaciones, 62 / 31 días, 10 MB), formatos y la regla de nota vacía coinciden con el código y entre sí.
