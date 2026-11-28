@@ -8,6 +8,7 @@
 | 4 | manual read, the two documents agree | ✅ | 0.25 SP | 0.25 SP |
 | 5 | eslint + build + review in `/dev/ui` | ✅ | 2 SP | 0.75 SP |
 | 6 | eslint + build; structure reviewed against the mockup | ✅ (data review 🕐 task 9) | 2.5 SP | 1 SP |
+| 7 | eslint + build; structure reviewed against the mockup | ✅ (data review 🕐 task 9) | 3 SP | 1 SP |
 
 ## Task 1 — [db] notebook tables
 - `NotebookNote` (unique `(userId, day)`, `day` as `DATE`), `NotebookNoteTrade` (PK `(noteId, ticket)`, index on `ticket`, cascade from note and trade), `NotebookScreenshot` (unique `fileName`, index on `noteId`, cascade from note); back-relations `User.notebookNotes` and `Trade.notebookLinks`.
@@ -42,3 +43,8 @@
 - `lib/useNotebook.ts` (summaries, note, save, trades, screenshot URL, delete, upload with progress over `XMLHttpRequest`, the only browser API that reports upload progress; no new library), route `/notebook`, **Notebook** entry with `IconNotebook` in the sidebar and the bottom bar.
 - `NotebookPage`: Month / Week / Day, previous / next, Today, `?view&date` in the URL; `MonthView` (preview, trade and screenshot counts, empty overlay; on mobile compact month + list of the month's notes), `WeekView` (seven cards, weekday inside, today outlined orange). `CalendarGrid` week and compact variants adjusted to the mockup.
 - `npx eslint` ✅ · `npm run build` ✅. The production database has no notebook tables until the backend deploy, so the user approved the structure against `Main`, `Week`, `MonthEmpty`, `MobileMonth`; the review with data happens in task 9.
+
+## Task 7 — [frontend] day note
+- `DayNote`: text with `useAutosave` (saving / saved HH:MM / nothing written yet / error with Retry, flush on blur, 20 000 characters), linked trades (`Table`, cards on mobile, remove saved by the same autosave), screenshots (thumbnails, 3 columns on mobile; choose, drop or paste; type and 10 MB checked before upload; progress and error in `ImageDrop`).
+- `ScreenshotViewer`: full screen, previous / next (also arrow keys), Escape, delete with `ConfirmDialog`.
+- `npx eslint` ✅ · `npm run build` ✅. Review with data in task 9 (no notebook tables in production before the backend deploy).

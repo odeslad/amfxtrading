@@ -8,6 +8,7 @@
 | 4 | lectura manual, los dos documentos coinciden | ✅ | 0.25 SP | 0.25 SP |
 | 5 | eslint + build + revisión en `/dev/ui` | ✅ | 2 SP | 0.75 SP |
 | 6 | eslint + build; estructura revisada contra la maqueta | ✅ (revisión con datos 🕐 tarea 9) | 2.5 SP | 1 SP |
+| 7 | eslint + build; estructura revisada contra la maqueta | ✅ (revisión con datos 🕐 tarea 9) | 3 SP | 1 SP |
 
 ## Tarea 1 — [db] tablas de la libreta
 - `NotebookNote` (único `(userId, day)`, `day` como `DATE`), `NotebookNoteTrade` (PK `(noteId, ticket)`, índice en `ticket`, cascade desde la nota y la operación), `NotebookScreenshot` (`fileName` único, índice en `noteId`, cascade desde la nota); relaciones inversas `User.notebookNotes` y `Trade.notebookLinks`.
@@ -42,3 +43,8 @@
 - `lib/useNotebook.ts` (resúmenes, nota, guardado, operaciones, URL de captura, borrado, subida con progreso mediante `XMLHttpRequest`, la única API del navegador que informa del progreso de subida; sin librerías nuevas), ruta `/notebook`, entrada **Notebook** con `IconNotebook` en el menú lateral y en la barra inferior.
 - `NotebookPage`: Month / Week / Day, anterior / siguiente, Today, `?view&date` en la URL; `MonthView` (inicio del texto, número de operaciones y capturas, aviso de mes vacío; en móvil mes compacto + lista de notas del mes), `WeekView` (siete tarjetas, día de la semana dentro, hoy con borde naranja). Variantes semana y compacta de `CalendarGrid` ajustadas a la maqueta.
 - `npx eslint` ✅ · `npm run build` ✅. La BD de producción no tiene las tablas hasta desplegar el backend, así que el usuario aprobó la estructura contra `Main`, `Week`, `MonthEmpty`, `MobileMonth`; la revisión con datos se hace en la tarea 9.
+
+## Tarea 7 — [frontend] nota del día
+- `DayNote`: texto con `useAutosave` (guardando / guardado HH:MM / nada escrito / error con Retry, guarda al salir del campo, 20 000 caracteres), operaciones enlazadas (`Table`, tarjetas en móvil, quitar se guarda con el mismo autosave), capturas (miniaturas, 3 columnas en móvil; elegir, soltar o pegar; tipo y 10 MB comprobados antes de subir; progreso y error en `ImageDrop`).
+- `ScreenshotViewer`: pantalla completa, anterior / siguiente (también con flechas), Escape, borrar con `ConfirmDialog`.
+- `npx eslint` ✅ · `npm run build` ✅. Revisión con datos en la tarea 9 (sin tablas de la libreta en producción hasta desplegar el backend).

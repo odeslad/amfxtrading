@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, EmptyState, Hint, IconButton, Segmented, dayKey, monthCells, startOfWeek, weekCells } from '../../shared/ui';
+import { Button, Hint, IconButton, Segmented, dayKey, monthCells, startOfWeek, weekCells } from '../../shared/ui';
 import { IconChevron } from '../../shared/ui/icons';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { useNoteSummaries, type NoteSummary } from '../../lib/useNotebook';
+import { DayNote } from './DayNote';
 import { MonthView } from './MonthView';
 import { WeekView } from './WeekView';
 import { parseDayKey, shiftDate, viewLabel, type NotebookView } from './notebookDates';
@@ -69,7 +70,7 @@ export function NotebookPage() {
 
       {view === 'month' && <MonthView date={date} summaries={byDay} loaded={summaries !== null} compact={compact} onOpenDay={handleOpenDay} />}
       {view === 'week' && <WeekView date={date} summaries={byDay} onOpenDay={handleOpenDay} />}
-      {view === 'day' && <EmptyState>The day note arrives in the next step.</EmptyState>}
+      {view === 'day' && <DayNote key={dayKey(date)} day={dayKey(date)} compact={compact} />}
     </div>
   );
 }
