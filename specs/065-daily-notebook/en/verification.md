@@ -9,6 +9,7 @@
 | 5 | eslint + build + review in `/dev/ui` | ✅ | 2 SP | 0.75 SP |
 | 6 | eslint + build; structure reviewed against the mockup | ✅ (data review 🕐 task 9) | 2.5 SP | 1 SP |
 | 7 | eslint + build; structure reviewed against the mockup | ✅ (data review 🕐 task 9) | 3 SP | 1 SP |
+| 8 | eslint + build; structure reviewed against the mockup | ✅ (data review 🕐 task 9) | 1.5 SP | 0.5 SP |
 
 ## Task 1 — [db] notebook tables
 - `NotebookNote` (unique `(userId, day)`, `day` as `DATE`), `NotebookNoteTrade` (PK `(noteId, ticket)`, index on `ticket`, cascade from note and trade), `NotebookScreenshot` (unique `fileName`, index on `noteId`, cascade from note); back-relations `User.notebookNotes` and `Trade.notebookLinks`.
@@ -48,3 +49,7 @@
 - `DayNote`: text with `useAutosave` (saving / saved HH:MM / nothing written yet / error with Retry, flush on blur, 20 000 characters), linked trades (`Table`, cards on mobile, remove saved by the same autosave), screenshots (thumbnails, 3 columns on mobile; choose, drop or paste; type and 10 MB checked before upload; progress and error in `ImageDrop`).
 - `ScreenshotViewer`: full screen, previous / next (also arrow keys), Escape, delete with `ConfirmDialog`.
 - `npx eslint` ✅ · `npm run build` ✅. Review with data in task 9 (no notebook tables in production before the backend deploy).
+
+## Task 8 — [frontend] link trades panel
+- `LinkTradesPanel` (wide `SidePanel`): This day / Other dates (from–to, default the week before), filter by broker or symbol with count, checkboxes with the linked ones preselected, `Save · N linked` (blocked over 50); saving replaces the linked trades and the day note autosaves them. **Link trades** button in `DayNote` (44 px **Link** on mobile).
+- `npx eslint` ✅ · `npm run build` ✅. Review with data in task 9.

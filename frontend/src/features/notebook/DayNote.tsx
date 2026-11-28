@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Hint, ImageDrop, Loading, SaveStatus, TextArea } from '../../shared/ui';
+import { Button, Hint, ImageDrop, Loading, SaveStatus, TextArea } from '../../shared/ui';
 import { useAutosave } from '../../lib/useAutosave';
 import { errorMessage } from '../../lib/api';
 import {
@@ -7,7 +7,9 @@ import {
   type Note, type NoteScreenshot, type NotebookTrade,
 } from '../../lib/useNotebook';
 import { addToast } from '../../lib/toast';
+import { IconLink } from '../../shared/ui/icons';
 import { LinkedTrades } from './LinkedTrades';
+import { LinkTradesPanel } from './LinkTradesPanel';
 import { ScreenshotViewer } from './ScreenshotViewer';
 import styles from './DayNote.module.css';
 
@@ -43,6 +45,7 @@ export function DayNote({ day, compact }: DayNoteProps) {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const [lastSaved, setLastSaved] = useState('');
+  const [linking, setLinking] = useState(false);
 
   useEffect(() => {
     const ac = new AbortController();
@@ -111,6 +114,11 @@ export function DayNote({ day, compact }: DayNoteProps) {
     }
   }
 
+  function handleLinkSave(selected: NotebookTrade[]) {
+    setTrades(selected);
+    setLinking(false);
+  }
+
   function handleRemoveTrade(ticket: number) {
     setTrades((current) => current.filter((trade) => trade.ticket !== ticket));
   }
@@ -141,6 +149,7 @@ export function DayNote({ day, compact }: DayNoteProps) {
       <div className={styles.block}>
         <div className={styles.sectionHead}>
           <span className={styles.sectionTitle}>Linked trades{trades.length > 0 && ` · ${trades.length}`}</span>
+          <Button variant="outlined" size={compact ? 'lg' : 'md'} onClick={() => setLinking(true)}><IconLink size={12} />{compact ? 'Link' : 'Link trades'}</Button>
         </div>
         {trades.length > 0
           ? <LinkedTrades trades={trades} onRemove={handleRemoveTrade} />
@@ -158,6 +167,8 @@ export function DayNote({ day, compact }: DayNoteProps) {
           <ImageDrop compact={compact} onFile={(file) => void handleUpload(file)} progress={progress} error={uploadError} />
         </div>
       </div>
+
+      {linking && <LinkTradesPanel open day={day} linked={trades} onSave={handleLinkSave} onClose={() => setLinking(false)} />}
 
       {viewerIndex !== null && (
         <ScreenshotViewer

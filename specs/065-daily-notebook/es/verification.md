@@ -9,6 +9,7 @@
 | 5 | eslint + build + revisión en `/dev/ui` | ✅ | 2 SP | 0.75 SP |
 | 6 | eslint + build; estructura revisada contra la maqueta | ✅ (revisión con datos 🕐 tarea 9) | 2.5 SP | 1 SP |
 | 7 | eslint + build; estructura revisada contra la maqueta | ✅ (revisión con datos 🕐 tarea 9) | 3 SP | 1 SP |
+| 8 | eslint + build; estructura revisada contra la maqueta | ✅ (revisión con datos 🕐 tarea 9) | 1.5 SP | 0.5 SP |
 
 ## Tarea 1 — [db] tablas de la libreta
 - `NotebookNote` (único `(userId, day)`, `day` como `DATE`), `NotebookNoteTrade` (PK `(noteId, ticket)`, índice en `ticket`, cascade desde la nota y la operación), `NotebookScreenshot` (`fileName` único, índice en `noteId`, cascade desde la nota); relaciones inversas `User.notebookNotes` y `Trade.notebookLinks`.
@@ -48,3 +49,7 @@
 - `DayNote`: texto con `useAutosave` (guardando / guardado HH:MM / nada escrito / error con Retry, guarda al salir del campo, 20 000 caracteres), operaciones enlazadas (`Table`, tarjetas en móvil, quitar se guarda con el mismo autosave), capturas (miniaturas, 3 columnas en móvil; elegir, soltar o pegar; tipo y 10 MB comprobados antes de subir; progreso y error en `ImageDrop`).
 - `ScreenshotViewer`: pantalla completa, anterior / siguiente (también con flechas), Escape, borrar con `ConfirmDialog`.
 - `npx eslint` ✅ · `npm run build` ✅. Revisión con datos en la tarea 9 (sin tablas de la libreta en producción hasta desplegar el backend).
+
+## Tarea 8 — [frontend] panel de enlazar operaciones
+- `LinkTradesPanel` (`SidePanel` ancho): This day / Other dates (desde–hasta, por defecto la semana anterior), filtro por broker o par con el recuento, casillas con las enlazadas ya marcadas, `Save · N linked` (bloqueado por encima de 50); guardar sustituye las operaciones enlazadas y la nota las guarda con su autosave. Botón **Link trades** en `DayNote` (**Link** de 44 px en móvil).
+- `npx eslint` ✅ · `npm run build` ✅. Revisión con datos en la tarea 9.
