@@ -40,6 +40,11 @@ import {
   Select,
   TextInput,
   Toggle,
+  CalendarGrid,
+  ImageDrop,
+  TextArea,
+  monthCells,
+  weekCells,
   type ButtonVariant,
 } from '../shared/ui';
 import { addToast } from '../lib/toast';
@@ -109,6 +114,10 @@ const POSITION_COLUMNS: TableColumn<DemoPosition>[] = [
   },
 ];
 
+const NOTED_DAYS = ['2026-11-03', '2026-11-12', '2026-11-24', '2026-11-27'];
+const COMPACT_WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const isNoted = (key: string): boolean => NOTED_DAYS.includes(key);
+
 function sortPositions(rows: DemoPosition[], sort: TableSort): DemoPosition[] {
   const factor = sort.direction === 'asc' ? 1 : -1;
   return [...rows].sort((a, b) => {
@@ -138,6 +147,17 @@ export function UiCatalogPage() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [dockedOpen, setDockedOpen] = useState(true);
+  const [calendarDay, setCalendarDay] = useState('2026-11-27');
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  function handleDemoUpload(file: File) {
+    setUploadProgress(40);
+    window.setTimeout(() => {
+      setUploadProgress(null);
+      addToast(file.name, 'success');
+    }, 800);
+  }
 
   function handleSort(key: string) {
     setSort((current) => ({
@@ -610,6 +630,28 @@ export function UiCatalogPage() {
               <TextInput id="cat-docked-symbol" defaultValue="EURUSD" />
             </Field>
           </SidePanel>
+        </div>
+      </section>
+
+      <section className={styles.block}>
+        <h2 className={styles.heading}>CalendarGrid · TextArea · ImageDrop</h2>
+        <CalendarGrid
+          cells={monthCells(2026, 10)}
+          filled={isNoted}
+          selectedKey={calendarDay}
+          onSelect={setCalendarDay}
+          renderCell={(cell) => isNoted(cell.key) && <span className={styles.calendarPreview}>EURUSD long at the London open…</span>}
+        />
+        <CalendarGrid cells={weekCells(new Date(2026, 10, 27))} variant="week" filled={isNoted} />
+        <div className={styles.calendarCompact}>
+          <CalendarGrid cells={monthCells(2026, 10)} variant="compact" weekdays={COMPACT_WEEKDAYS} filled={isNoted} selectedKey={calendarDay} onSelect={setCalendarDay} />
+        </div>
+        <TextArea aria-label="Note for the day" placeholder="Write about this day…" />
+        <div className={styles.swatches}>
+          <ImageDrop onFile={handleDemoUpload} progress={uploadProgress} />
+          <ImageDrop onFile={() => setUploadError('the screenshot must be at most 10 MB')} error={uploadError} />
+          <ImageDrop compact onFile={() => undefined} />
+          <ImageDrop onFile={() => undefined} progress={60} />
         </div>
       </section>
 

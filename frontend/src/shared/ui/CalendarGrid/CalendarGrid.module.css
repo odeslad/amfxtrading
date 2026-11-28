@@ -1,0 +1,109 @@
+.grid {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.weekday {
+  padding: 8px;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-2xs);
+  font-weight: 500;
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+}
+
+.cell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  height: 112px;
+  padding: 8px;
+  overflow: hidden;
+  background: var(--bg);
+  border: 0;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  color: var(--text);
+  font-family: var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.cell:hover {
+  background: var(--tint-hover);
+}
+
+.cell:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.week .cell {
+  height: auto;
+  min-height: 320px;
+}
+
+.filled,
+.filled:hover {
+  background: var(--surface);
+}
+
+.selected {
+  box-shadow: inset 0 0 0 1px var(--orange);
+}
+
+.dayNumber {
+  align-self: flex-start;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-base);
+}
+
+.outside .dayNumber {
+  color: var(--disabled);
+}
+
+.today .dayNumber {
+  padding: 0 4px;
+  background: var(--orange);
+  border-radius: 2px;
+  color: #000;
+}
+
+.compact .weekday {
+  padding: 6px 0;
+  text-align: center;
+  letter-spacing: var(--tracking-normal);
+}
+
+.compact .cell {
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: var(--h-touch);
+  padding: 4px 0;
+}
+
+.compact .dayNumber {
+  align-self: center;
+}
+
+.dot {
+  width: 4px;
+  height: 4px;
+  background: var(--orange);
+  border-radius: 50%;
+}

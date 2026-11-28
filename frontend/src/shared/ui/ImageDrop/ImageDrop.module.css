@@ -1,0 +1,86 @@
+.drop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 6px;
+  width: 160px;
+  height: 100px;
+  padding: 8px;
+  border: 1px dashed var(--border-bright);
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  text-align: center;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.compact {
+  width: auto;
+  height: 72px;
+}
+
+.dragging {
+  border-color: var(--orange);
+  background: var(--tint-selected);
+}
+
+.error {
+  border-color: var(--red);
+}
+
+.inactive {
+  cursor: not-allowed;
+}
+
+.input {
+  display: none;
+}
+
+.choose {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: color 0.12s ease;
+}
+
+.choose:hover {
+  color: var(--text);
+}
+
+.choose:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.choose:disabled {
+  opacity: var(--disabled-opacity);
+  cursor: not-allowed;
+}
+
+.link {
+  color: var(--orange);
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.message {
+  color: var(--red);
+  font-size: var(--text-2xs);
+  line-height: 1.4;
+}

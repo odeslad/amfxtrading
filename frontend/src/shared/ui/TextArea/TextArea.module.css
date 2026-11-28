@@ -1,0 +1,33 @@
+.textArea {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 14px;
+  background: var(--surface2);
+  border: 1px solid var(--border-bright);
+  border-radius: 0;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--text-lg);
+  line-height: 1.6;
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.12s ease;
+}
+
+.textArea::placeholder {
+  color: var(--muted);
+}
+
+.textArea:focus,
+.textArea:focus-visible {
+  border-color: var(--orange);
+}
+
+.textArea:disabled {
+  opacity: var(--disabled-opacity);
+  cursor: not-allowed;
+}
+
+.invalid {
+  border-color: var(--red);
+}

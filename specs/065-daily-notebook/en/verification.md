@@ -6,6 +6,7 @@
 | 2 | vitest + lint/typecheck/test/build | ✅ | 2.5 SP | 1 SP |
 | 3 | vitest + lint/typecheck/test/build | ✅ | 2.5 SP | 1.25 SP |
 | 4 | manual read, the two documents agree | ✅ | 0.25 SP | 0.25 SP |
+| 5 | eslint + build + review in `/dev/ui` | ✅ | 2 SP | 0.75 SP |
 
 ## Task 1 — [db] notebook tables
 - `NotebookNote` (unique `(userId, day)`, `day` as `DATE`), `NotebookNoteTrade` (PK `(noteId, ticket)`, index on `ticket`, cascade from note and trade), `NotebookScreenshot` (unique `fileName`, index on `noteId`, cascade from note); back-relations `User.notebookNotes` and `Trade.notebookLinks`.
@@ -30,3 +31,8 @@
 - `backend/docs/architecture.md`: `NOTEBOOK_DIR` in the environment table, `/notebook` row in the HTTP API, a Daily notebook section, the three tables in Database.
 - `.claude/CLAUDE.md`: Libreta diaria section, 23 routers with `/notebook`, the three models, `NOTEBOOK_DIR`.
 - Read side by side: limits (20 000 characters, 50 trades, 62 / 31 days, 10 MB), formats and the empty-note rule match the code and each other.
+
+## Task 5 — [frontend] shared pieces
+- `CalendarGrid` (month, week and compact variants; today, filled, selected, outside-month days; cells from `monthCells` / `weekCells`, Monday first), `TextArea` (input style, focus orange, invalid), `ImageDrop` (choose or drop one PNG / JPEG / WebP, progress, error, compact "Add"), `IconUpload`.
+- `/dev/ui` section "CalendarGrid · TextArea · ImageDrop" with every state.
+- `npx eslint src/shared/ui src/dev` ✅ · `npm run build` ✅ · reviewed by the user in `/dev/ui` ✅.

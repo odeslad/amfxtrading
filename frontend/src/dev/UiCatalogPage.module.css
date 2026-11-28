@@ -213,3 +213,14 @@
   font-family: var(--font-mono);
   font-size: var(--text-sm);
 }
+
+.calendarPreview {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.calendarCompact {
+  max-width: 360px;
+}

@@ -280,3 +280,12 @@ export function IconUnlink({ size = 14, color = 'currentColor' }: IconProps) {
     </svg>
   );
 }
+
+export function IconUpload({ size = 14, color = 'currentColor' }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M8 10.5V3M5 6l3-3 3 3" stroke={color} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M3 10.5v2h10v-2" stroke={color} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}

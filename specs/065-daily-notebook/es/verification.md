@@ -6,6 +6,7 @@
 | 2 | vitest + lint/typecheck/test/build | ✅ | 2.5 SP | 1 SP |
 | 3 | vitest + lint/typecheck/test/build | ✅ | 2.5 SP | 1.25 SP |
 | 4 | lectura manual, los dos documentos coinciden | ✅ | 0.25 SP | 0.25 SP |
+| 5 | eslint + build + revisión en `/dev/ui` | ✅ | 2 SP | 0.75 SP |
 
 ## Tarea 1 — [db] tablas de la libreta
 - `NotebookNote` (único `(userId, day)`, `day` como `DATE`), `NotebookNoteTrade` (PK `(noteId, ticket)`, índice en `ticket`, cascade desde la nota y la operación), `NotebookScreenshot` (`fileName` único, índice en `noteId`, cascade desde la nota); relaciones inversas `User.notebookNotes` y `Trade.notebookLinks`.
@@ -30,3 +31,8 @@
 - `backend/docs/architecture.md`: `NOTEBOOK_DIR` en la tabla de entorno, fila `/notebook` en la API HTTP, sección Daily notebook y las tres tablas en Database.
 - `.claude/CLAUDE.md`: sección Libreta diaria, 23 routers con `/notebook`, los tres modelos y `NOTEBOOK_DIR`.
 - Leídos en paralelo: límites (20 000 caracteres, 50 operaciones, 62 / 31 días, 10 MB), formatos y la regla de nota vacía coinciden con el código y entre sí.
+
+## Tarea 5 — [frontend] piezas compartidas
+- `CalendarGrid` (variantes mes, semana y compacta; hoy, con nota, seleccionado y días fuera del mes; celdas de `monthCells` / `weekCells`, lunes primero), `TextArea` (estilo de input, foco naranja, inválido), `ImageDrop` (elegir o soltar un PNG / JPEG / WebP, progreso, error, compacto "Add"), `IconUpload`.
+- Sección de `/dev/ui` "CalendarGrid · TextArea · ImageDrop" con todos los estados.
+- `npx eslint src/shared/ui src/dev` ✅ · `npm run build` ✅ · revisado por el usuario en `/dev/ui` ✅.
