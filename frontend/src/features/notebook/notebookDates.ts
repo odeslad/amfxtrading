@@ -3,7 +3,7 @@ import { dayKey, startOfWeek } from '../../shared/ui';
 export type NotebookView = 'month' | 'week' | 'day';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const SHORT_MONTHS = MONTHS.map((name) => name.slice(0, 3));
+export const SHORT_MONTHS = MONTHS.map((name) => name.slice(0, 3));
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 

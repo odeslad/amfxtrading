@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { IconButton, Table, type TableColumn } from '../../shared/ui';
 import { IconCross } from '../../shared/ui/icons';
 import type { NotebookTrade } from '../../lib/useNotebook';
-import { tradeResult, tradeSide, tradeTime } from './tradeFormat';
+import { tradeDateTime, tradeResult, tradeSide, tradeSpan } from './tradeFormat';
 import styles from './DayNote.module.css';
 
 interface LinkedTradesProps {
@@ -17,8 +17,8 @@ const COLUMNS: TableColumn<NotebookTrade>[] = [
   { key: 'symbol', label: 'Symbol', mono: true, render: (trade) => trade.symbol },
   { key: 'type', label: 'Type', render: (trade) => <span className={toneClass(trade.type === 0)}>{tradeSide(trade)}</span> },
   { key: 'lots', label: 'Lots', mono: true, align: 'right', render: (trade) => trade.lots.toFixed(2) },
-  { key: 'open', label: 'Open', mono: true, render: (trade) => tradeTime(trade.openTime) },
-  { key: 'close', label: 'Close', mono: true, render: (trade) => tradeTime(trade.closeTime) },
+  { key: 'open', label: 'Open', mono: true, render: (trade) => tradeDateTime(trade.openTime) },
+  { key: 'close', label: 'Close', mono: true, render: (trade) => tradeDateTime(trade.closeTime) },
   { key: 'result', label: 'Result', mono: true, align: 'right', render: (trade) => <span className={toneClass(trade.result >= 0)}>{tradeResult(trade)}</span> },
 ];
 
@@ -27,7 +27,7 @@ export function TradeSummary({ trade, end }: { trade: NotebookTrade; end?: React
     <div className={styles.tradeCard}>
       <div className={styles.tradeCardMain}>
         <span className={styles.mono}>{trade.symbol} <span className={toneClass(trade.type === 0)}>{tradeSide(trade)}</span> {trade.lots.toFixed(2)}</span>
-        <span className={styles.tradeCardSub}>{trade.broker} · {tradeTime(trade.openTime)} → {tradeTime(trade.closeTime)}</span>
+        <span className={styles.tradeCardSub}>{trade.broker} · {tradeSpan(trade)}</span>
       </div>
       <span className={`${styles.mono} ${toneClass(trade.result >= 0)}`}>{tradeResult(trade)}</span>
       {end}

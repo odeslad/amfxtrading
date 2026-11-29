@@ -1,5 +1,6 @@
 .grid {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   border-top: 1px solid var(--border);
   border-left: 1px solid var(--border);
@@ -7,7 +8,12 @@
 
 .row {
   display: grid;
+  flex: 1 0 auto;
   grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.headRow {
+  flex: none;
 }
 
 .weekday {
@@ -27,7 +33,7 @@
   flex-direction: column;
   gap: 6px;
   min-width: 0;
-  height: 112px;
+  min-height: 112px;
   padding: 8px;
   overflow: hidden;
   background: var(--bg);
@@ -61,7 +67,6 @@
 
 .week .cell {
   gap: 10px;
-  height: auto;
   min-height: 320px;
   padding: 12px;
   border: 1px solid var(--border);
@@ -98,6 +103,19 @@
 
 .compact .today {
   box-shadow: inset 0 0 0 1px var(--orange);
+}
+
+@media (max-width: 768px) {
+  .week .row {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: minmax(72px, 1fr);
+  }
+
+  .week .cell {
+    gap: 6px;
+    min-height: 0;
+    padding: 10px 12px;
+  }
 }
 
 .filled,
@@ -151,7 +169,7 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  height: var(--h-touch);
+  min-height: var(--h-touch);
   padding: 4px 0;
   background: transparent;
 }

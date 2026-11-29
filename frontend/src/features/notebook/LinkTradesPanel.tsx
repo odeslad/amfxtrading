@@ -22,6 +22,7 @@ const SCOPE_OPTIONS: { value: Scope; label: string }[] = [
 ];
 
 const TICKETS_MAX = 50;
+const TRADES_LIMIT = 200;
 
 const weekBefore = (day: string): string => {
   const date = parseDayKey(day);
@@ -98,6 +99,9 @@ export function LinkTradesPanel({ open, day, linked, onSave, onClose }: LinkTrad
           <TextInput aria-label="Filter by broker or symbol" placeholder="Broker or symbol" value={filter} onChange={(event) => setFilter(event.target.value)} />
           <span className={styles.count}>{visible.length} trades</span>
         </div>
+        {trades !== null && trades.length >= TRADES_LIMIT && (
+          <Hint tone="warning">Showing the first {TRADES_LIMIT} trades{scope === 'other' ? '. Narrow the dates to see the rest' : ' of this day'}.</Hint>
+        )}
         {tooMany && <Hint tone="warning">A note links at most {TICKETS_MAX} trades.</Hint>}
         {error && <Hint tone="error">{error}</Hint>}
       </div>

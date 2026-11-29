@@ -20,7 +20,7 @@ export function CalendarGrid({
   return (
     <div className={`${styles.grid} ${styles[variant]}`} role="grid">
       {variant !== 'week' && (
-        <div className={styles.row} role="row">
+        <div className={`${styles.row} ${styles.headRow}`} role="row">
           {weekdays.map((name, index) => <div key={index} className={styles.weekday} role="columnheader">{name}</div>)}
         </div>
       )}

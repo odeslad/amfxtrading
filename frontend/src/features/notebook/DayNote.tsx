@@ -136,15 +136,17 @@ export function DayNote({ day, compact }: DayNoteProps) {
         <span className={styles.sectionTitle}>Note</span>
         {status}
       </div>
-      <TextArea
-        aria-label="Note for the day"
-        placeholder="Write about this day…"
-        rows={compact ? 6 : 7}
-        value={text}
-        invalid={text.length > TEXT_MAX}
-        onChange={(event) => setText(event.target.value)}
-        onBlur={autosave.flush}
-      />
+      <div className={styles.noteField}>
+        <TextArea
+          aria-label="Note for the day"
+          placeholder="Write about this day…"
+          rows={compact ? 6 : 7}
+          value={text}
+          invalid={text.length > TEXT_MAX}
+          onChange={(event) => setText(event.target.value)}
+          onBlur={autosave.flush}
+        />
+      </div>
 
       <div className={styles.block}>
         <div className={styles.sectionHead}>
