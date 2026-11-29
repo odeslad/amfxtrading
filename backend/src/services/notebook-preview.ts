@@ -28,6 +28,7 @@ const stripBlockMarks = (line: string): string =>
 
 const stripInlineMarks = (text: string): string =>
   text
+    .replace(/<\/?(?:strong|em)>/g, '')
     .replace(/!?\[([^\]]*)\]\([^)\s]*(?:\s+"[^"]*")?\)/g, '$1')
     .replace(/\*\*(?=\S)(.+?)(?<=\S)\*\*/g, '$1')
     .replace(/~~(?=\S)(.+?)(?<=\S)~~/g, '$1')

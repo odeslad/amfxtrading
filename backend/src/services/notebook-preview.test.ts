@@ -23,6 +23,10 @@ describe('previewOf', () => {
     expect(preview('{gold}**bold**{/} {blue}one  \ntwo{/}')).toBe('bold one\ntwo');
   });
 
+  it('removes the tags of crossing formats and keeps typed ones', () => {
+    expect(preview('**one *two*** <em>three</em> &lt;em&gt;')).toBe('one two three <em>');
+  });
+
   it('keeps text that only looks like a colour mark', () => {
     const texts = ['{pink}a{/}', '{green} alone', 'end {/}', '{green}{/}', '{green}a\nb'];
     for (const text of texts) expect(preview(text)).toBe(text);
