@@ -365,9 +365,9 @@ Las entradas de un mismo envío mirror (New Trade en modo mirror u orden rápida
 
 Settings › Display › Split layouts guarda configuraciones con nombre por usuario (`split_layouts`): broker, par y temporalidad del gráfico izquierdo y del derecho, con el patrón de Mirror presets y guardado automático (`PUT /split-layouts` sustituye la lista entera). El botón de la barra del gráfico izquierdo (solo escritorio) abre un panel a la derecha que las aplica y abre el split; los gráficos quedan enlazados si los dos lados comparten broker y par. El ancho entre gráficos no se guarda.
 
-### Libreta diaria (spec 065)
+### Libreta diaria (specs 065 y 066)
 
-Sección propia del menú (`/notebook`): un calendario de mes, semana o día con solo las notas del usuario. Una nota por usuario y día (`notebook_notes`): texto libre, operaciones cerradas enlazadas (`notebook_note_trades`) y capturas (`notebook_screenshots`). Las capturas son archivos en `NOTEBOOK_DIR` (en el VPS, fuera del repo porque el deploy hace `git clean`), suben con `multer` (10 MB, PNG/JPEG/WebP comprobado por bytes) y solo se sirven por la ruta autenticada. Una nota que queda vacía se borra sola.
+Sección propia del menú (`/notebook`): un calendario de mes, semana o día con solo las notas del usuario. Una nota por usuario y día (`notebook_notes`): texto en Markdown, escrito en un editor enriquecido (Tiptap, se carga al abrir un día), operaciones cerradas enlazadas (`notebook_note_trades`) y capturas (`notebook_screenshots`). Las capturas son archivos en `NOTEBOOK_DIR` (en el VPS, fuera del repo porque el deploy hace `git clean`), suben con `multer` (10 MB, PNG/JPEG/WebP comprobado por bytes) y solo se sirven por la ruta autenticada. Una nota que queda vacía se borra sola. El calendario muestra el avance en texto normal (`services/notebook-preview.ts`).
 
 ### HTTP y auth
 
