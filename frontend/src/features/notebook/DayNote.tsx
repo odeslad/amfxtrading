@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Button, Hint, ImageDrop, Loading, SaveStatus, TextArea } from '../../shared/ui';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { Button, Hint, ImageDrop, Loading, SaveStatus } from '../../shared/ui';
 import { useAutosave } from '../../lib/useAutosave';
 import { errorMessage } from '../../lib/api';
 import {
@@ -12,6 +12,8 @@ import { LinkedTrades } from './LinkedTrades';
 import { LinkTradesPanel } from './LinkTradesPanel';
 import { ScreenshotViewer } from './ScreenshotViewer';
 import styles from './DayNote.module.css';
+
+const NoteEditor = lazy(() => import('./editor/NoteEditor').then((module) => ({ default: module.NoteEditor })));
 
 interface DayNoteProps {
   day: string;
@@ -137,15 +139,17 @@ export function DayNote({ day, compact }: DayNoteProps) {
         {status}
       </div>
       <div className={styles.noteField}>
-        <TextArea
-          aria-label="Note for the day"
-          placeholder="Write about this day…"
-          rows={compact ? 6 : 7}
-          value={text}
-          invalid={text.length > TEXT_MAX}
-          onChange={(event) => setText(event.target.value)}
-          onBlur={autosave.flush}
-        />
+        <Suspense fallback={<Loading />}>
+          <NoteEditor
+            initialMarkdown={note.text}
+            label="Note for the day"
+            placeholder="Write about this day…"
+            invalid={text.length > TEXT_MAX}
+            compact={compact}
+            onChange={setText}
+            onBlur={autosave.flush}
+          />
+        </Suspense>
       </div>
 
       <div className={styles.block}>
