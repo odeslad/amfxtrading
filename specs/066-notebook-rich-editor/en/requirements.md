@@ -29,9 +29,11 @@ The daily notebook (spec 065) stores each note as plain text. Notes with lists o
 - AC 13. WHEN the note is used on mobile THEN the toolbar scrolls sideways and its buttons are at least 44 px high.
 - AC 14. The editor is downloaded only when a day of the notebook is opened.
 - AC 15. WHEN the saved text would exceed 20 000 characters, Markdown symbols included, THEN it is not saved and the user is told.
+- AC 16. WHEN the user picks a colour in the toolbar THEN the selected text, or what is typed next, takes it: green, red, orange, blue or gold; the X removes it, and the current colour is highlighted. Links keep the link colour.
+- AC 17. WHEN coloured text is saved and opened again THEN it keeps its colour; text that looks like a colour mark but was typed or pasted stays as text, the calendar preview shows no marks, and colours of pasted text are dropped.
 
 ## Out of scope
-- Images inside the text, tables, colours, fonts and code blocks.
+- Images inside the text, tables, colours outside the palette, background colours, fonts and code blocks.
 - Rich text anywhere else in the app.
 - Editing as raw Markdown.
 - Rewriting the notes already saved.

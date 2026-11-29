@@ -29,9 +29,11 @@ La libreta diaria (spec 065) guarda cada nota como texto plano. Las notas con li
 - AC 13. CUANDO se usa en móvil ENTONCES la barra se desliza de lado y sus botones miden al menos 44 px de alto.
 - AC 14. El editor se descarga solo al abrir un día de la libreta.
 - AC 15. CUANDO el texto a guardar supera 20 000 caracteres, símbolos de Markdown incluidos, ENTONCES no se guarda y se avisa al usuario.
+- AC 16. CUANDO elige un color en la barra ENTONCES lo toma el texto seleccionado, o lo que escriba a continuación: verde, rojo, naranja, azul o dorado; la X lo quita y el color actual sale resaltado. Los enlaces conservan su color.
+- AC 17. CUANDO un texto con color se guarda y se vuelve a abrir ENTONCES conserva su color; un texto escrito o pegado que parezca una marca de color se queda como texto, el avance del calendario no muestra las marcas y se descartan los colores del texto pegado.
 
 ## Fuera de alcance
-- Imágenes dentro del texto, tablas, colores, fuentes y bloques de código.
+- Imágenes dentro del texto, tablas, colores fuera de la paleta, colores de fondo, fuentes y bloques de código.
 - Texto enriquecido en otras partes de la app.
 - Editar en Markdown a la vista.
 - Reescribir las notas ya guardadas.

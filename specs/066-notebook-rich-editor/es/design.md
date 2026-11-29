@@ -34,6 +34,14 @@ El `TextArea` de la nota del día pasa a ser un editor Tiptap. `notebook_notes.t
 - `DayNote`: el límite de 20 000 se aplica al Markdown (AC 15); el editor ocupa el alto.
 - Iconos nuevos en `shared/ui/icons`.
 
+## Color del texto (añadido tras la revisión local de la tarea 4)
+- Se guarda como `{green}texto{/}` alrededor del texto, solo con los nombres green, red, orange, blue y gold: ni HTML ni CSS en la nota. Una marca escrita como texto se guarda escapada (`\{`) y se abre como texto (AC 17). Las marcas cuentan para el límite de 20 000.
+- Alternativas: resaltado `==texto==` (un solo color); `<span style>` (HTML en la nota); selector libre (se lee mal sobre el fondo oscuro).
+- `editor/textColor.ts`: marca de Tiptap con sus reglas de Markdown, pintada con un atributo de datos y coloreada en CSS con las variables de diseño; sin `parseHTML` para estilos pegados. Sin dependencias nuevas.
+- `editor/ColorRow.tsx`: fila bajo la barra, que abre el botón "A"; cinco colores y una X. Abrirla cierra la fila del enlace y al revés.
+- `previewOf` quita las marcas antes de deshacer los escapes.
+- **Notas ya guardadas**: ninguna tiene colores; una nota con `{green}` escrito a mano antes de esta tarea tomaría el color.
+
 ## Archivos
 Backend: `services/notebook.ts`, `services/notebook-preview.ts` y su test. Frontend: `features/notebook/DayNote.tsx`, `features/notebook/editor/*`, `shared/ui/icons`, `package.json`. Docs: `.claude/CLAUDE.md`, `backend/docs/architecture.md`.
 
@@ -43,4 +51,4 @@ Backend: `services/notebook.ts`, `services/notebook-preview.ts` y su test. Front
 - El frontend no tiene tests: la ida y vuelta y las reglas de pegado se comprueban con un script sobre los módulos reales, y se registra.
 
 ## Maqueta
-https://claude.ai/artifact/JgoCGbiy2sWqPLR3LmUEut, fila "066 · Rich text editor": `EditorDay`, `EditorEmpty`, `EditorLink`, `EditorTooLong`, `EditorMobile`.
+https://claude.ai/artifact/JgoCGbiy2sWqPLR3LmUEut, fila "066 · Rich text editor": `EditorDay`, `EditorEmpty`, `EditorLink`, `EditorTooLong`, `EditorMobile`, `EditorColor`, `EditorColorMobile`.

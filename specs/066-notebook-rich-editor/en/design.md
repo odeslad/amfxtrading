@@ -34,6 +34,14 @@ The `TextArea` of the day note becomes a Tiptap editor. `notebook_notes.text` ke
 - `DayNote`: the 20 000 limit applies to the Markdown (AC 15); the editor fills the height.
 - New icons in `shared/ui/icons`.
 
+## Text colour (added after the local review of task 4)
+- Stored as `{green}text{/}` around the text, only with the names green, red, orange, blue and gold: no HTML and no CSS in the note. A mark typed as text is stored escaped (`\{`), so it opens as text (AC 17). The marks count for the 20 000 limit.
+- Alternatives: `==text==` highlight (one colour only); `<span style>` (HTML in the note); a free colour picker (hard to read on the dark background).
+- `editor/textColor.ts`: Tiptap mark with its Markdown rules, rendered with a data attribute and coloured in CSS from the design variables; no `parseHTML` for pasted styles. No new dependency.
+- `editor/ColorRow.tsx`: row under the toolbar, opened by the "A" button; five colours and an X. Opening it closes the link row and the other way round.
+- `previewOf` removes the marks before undoing the escapes.
+- **Notes already saved**: none has colours; a note with `{green}` written by hand before this task would take the colour.
+
 ## Files
 Backend: `services/notebook.ts`, `services/notebook-preview.ts` and its test. Frontend: `features/notebook/DayNote.tsx`, `features/notebook/editor/*`, `shared/ui/icons`, `package.json`. Docs: `.claude/CLAUDE.md`, `backend/docs/architecture.md`.
 
@@ -43,4 +51,4 @@ Backend: `services/notebook.ts`, `services/notebook-preview.ts` and its test. Fr
 - The frontend has no test runner: the round trip and the paste rules are checked with a script over the real modules, and recorded.
 
 ## Mockup
-https://claude.ai/artifact/JgoCGbiy2sWqPLR3LmUEut, row "066 · Rich text editor": `EditorDay`, `EditorEmpty`, `EditorLink`, `EditorTooLong`, `EditorMobile`.
+https://claude.ai/artifact/JgoCGbiy2sWqPLR3LmUEut, row "066 · Rich text editor": `EditorDay`, `EditorEmpty`, `EditorLink`, `EditorTooLong`, `EditorMobile`, `EditorColor`, `EditorColorMobile`.
