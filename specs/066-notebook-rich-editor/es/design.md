@@ -42,6 +42,12 @@ El `TextArea` de la nota del día pasa a ser un editor Tiptap. `notebook_notes.t
 - `previewOf` quita las marcas antes de deshacer los escapes.
 - **Notas ya guardadas**: ninguna tiene colores; una nota con `{green}` escrito a mano antes de esta tarea tomaría el color.
 
+## Calendario con formato (añadido tras la revisión de la tarea 6)
+- **Contrato**: cada resumen gana `text`, la nota entera. `preview` sigue hasta publicar el frontend nuevo, porque el antiguo lo lee mientras el backend se despliega primero; después se quita junto con `previewOf`.
+- `noteTokens.ts` lee el Markdown con `marked` y las mismas reglas de color y de cruces que el editor (`editor/noteColors.ts`, `editor/noteOverlaps.ts`, sin Tiptap). `NoteText.tsx` dibuja los tokens como elementos de React, nunca como HTML: `NoteText` en la semana, `NoteLines` en el mes.
+- **Dependencia**: `marked` 17 (MIT), ya instalada por `@tiptap/markdown`, ahora declarada.
+- El calendario no carga el editor (AC 14).
+
 ## Archivos
 Backend: `services/notebook.ts`, `services/notebook-preview.ts` y su test. Frontend: `features/notebook/DayNote.tsx`, `features/notebook/editor/*`, `shared/ui/icons`, `package.json`. Docs: `.claude/CLAUDE.md`, `backend/docs/architecture.md`.
 
@@ -51,4 +57,4 @@ Backend: `services/notebook.ts`, `services/notebook-preview.ts` y su test. Front
 - El frontend no tiene tests: la ida y vuelta y las reglas de pegado se comprueban con un script sobre los módulos reales, y se registra.
 
 ## Maqueta
-https://claude.ai/artifact/JgoCGbiy2sWqPLR3LmUEut, fila "066 · Rich text editor": `EditorDay`, `EditorEmpty`, `EditorLink`, `EditorTooLong`, `EditorMobile`, `EditorColor`, `EditorColorMobile`.
+https://claude.ai/artifact/JgoCGbiy2sWqPLR3LmUEut, fila "066 · Rich text editor": `EditorDay`, `EditorEmpty`, `EditorLink`, `EditorTooLong`, `EditorMobile`, `EditorColor`, `EditorColorMobile`; fila "066 · Formatted calendar": `WeekFull`, `WeekFullMobile`, `MonthFormat`.

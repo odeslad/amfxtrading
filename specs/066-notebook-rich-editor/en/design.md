@@ -42,6 +42,12 @@ The `TextArea` of the day note becomes a Tiptap editor. `notebook_notes.text` ke
 - `previewOf` removes the marks before undoing the escapes.
 - **Notes already saved**: none has colours; a note with `{green}` written by hand before this task would take the colour.
 
+## Formatted calendar (added after the review of task 6)
+- **Contract**: each summary gains `text`, the whole note. `preview` stays until the new frontend is live, because the old one reads it while the backend is deployed first; then it goes with `previewOf`.
+- `noteTokens.ts` reads the Markdown with `marked` and the same colour and crossing rules as the editor (`editor/noteColors.ts`, `editor/noteOverlaps.ts`, free of Tiptap). `NoteText.tsx` draws the tokens as React elements, never as HTML: `NoteText` in the week, `NoteLines` in the month.
+- **Dependency**: `marked` 17 (MIT), already installed by `@tiptap/markdown`, now declared.
+- The calendar does not load the editor (AC 14).
+
 ## Files
 Backend: `services/notebook.ts`, `services/notebook-preview.ts` and its test. Frontend: `features/notebook/DayNote.tsx`, `features/notebook/editor/*`, `shared/ui/icons`, `package.json`. Docs: `.claude/CLAUDE.md`, `backend/docs/architecture.md`.
 
@@ -51,4 +57,4 @@ Backend: `services/notebook.ts`, `services/notebook-preview.ts` and its test. Fr
 - The frontend has no test runner: the round trip and the paste rules are checked with a script over the real modules, and recorded.
 
 ## Mockup
-https://claude.ai/artifact/JgoCGbiy2sWqPLR3LmUEut, row "066 · Rich text editor": `EditorDay`, `EditorEmpty`, `EditorLink`, `EditorTooLong`, `EditorMobile`, `EditorColor`, `EditorColorMobile`.
+https://claude.ai/artifact/JgoCGbiy2sWqPLR3LmUEut, row "066 · Rich text editor": `EditorDay`, `EditorEmpty`, `EditorLink`, `EditorTooLong`, `EditorMobile`, `EditorColor`, `EditorColorMobile`; row "066 · Formatted calendar": `WeekFull`, `WeekFullMobile`, `MonthFormat`.

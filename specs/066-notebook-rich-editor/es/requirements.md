@@ -24,13 +24,13 @@ La libreta diaria (spec 065) guarda cada nota como texto plano. Las notas con li
 - AC 8. CUANDO pega texto con formato (Word, web) ENTONCES se conservan los formatos admitidos y el resto pasa a texto normal.
 - AC 9. CUANDO pega texto plano con líneas que empiezan por "•" ENTONCES pasan a ser una lista, y una línea cortada en mitad de una frase se une.
 - AC 10. CUANDO pega una imagen ENTONCES se sube a Screenshots, como en la spec 065.
-- AC 11. CUANDO el calendario muestra una nota ENTONCES su avance es texto normal, sin símbolos de Markdown.
+- AC 11. CUANDO la semana muestra una nota ENTONCES la muestra entera y con su formato, en la columna de su día; CUANDO la muestra el mes ENTONCES muestra sus tres primeras líneas con negrita y colores. Sin símbolos de Markdown ni HTML ejecutado; el clic abre el día.
 - AC 12. CUANDO sigue un enlace ENTONCES se abre en otra pestaña; solo se admiten enlaces http, https y mailto, y el HTML dentro de una nota nunca se ejecuta.
 - AC 13. CUANDO se usa en móvil ENTONCES la barra se desliza de lado y sus botones miden al menos 44 px de alto.
 - AC 14. El editor se descarga solo al abrir un día de la libreta.
 - AC 15. CUANDO el texto a guardar supera 20 000 caracteres, símbolos de Markdown incluidos, ENTONCES no se guarda y se avisa al usuario.
 - AC 16. CUANDO elige un color en la barra ENTONCES lo toma el texto seleccionado, o lo que escriba a continuación: verde, rojo, naranja, azul o dorado; la X lo quita y el color actual sale resaltado. Los enlaces conservan su color.
-- AC 17. CUANDO un texto con color se guarda y se vuelve a abrir ENTONCES conserva su color; un texto escrito o pegado que parezca una marca de color se queda como texto, el avance del calendario no muestra las marcas y se descartan los colores del texto pegado.
+- AC 17. CUANDO un texto con color se guarda y se vuelve a abrir ENTONCES conserva su color; un texto escrito o pegado que parezca una marca de color se queda como texto, el calendario no muestra las marcas y se descartan los colores del texto pegado.
 
 ## Fuera de alcance
 - Imágenes dentro del texto, tablas, colores fuera de la paleta, colores de fondo, fuentes y bloques de código.

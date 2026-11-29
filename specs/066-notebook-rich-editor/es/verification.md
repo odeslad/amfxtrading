@@ -7,6 +7,8 @@
 | 3 | script sobre los módulos reales + eslint + build | ✅ | 1 SP | 0.5 SP |
 | 4 | eslint + build + Chrome sin ventana + revisión del usuario en local | ✅ | 2.5 SP | 2.5 SP |
 | 5 | vitest + lint/typecheck/test/build | ✅ | 0.25 SP | 0.25 SP |
+| 6 | script + Chrome sin ventana + eslint + build + revisión del usuario en local | ✅ | 1.25 SP | 1.5 SP |
+| 7 | vitest + lint/typecheck/test/build | ✅ | 0.25 SP | 0.25 SP |
 
 ## Tarea 1 — [backend] avance en texto normal
 - `services/notebook-preview.ts`, usado por `listSummaries`; `notebook-preview.test.ts`, 6 tests ✅: marcas de bloque, énfasis y enlaces, escapes y entidades, nota plana antigua, saltos, longitud.
@@ -25,8 +27,17 @@
 - Componentes reales en Chrome sin ventana ✅: abrir no cambia nada; marcar una casilla guarda; cada botón de formato con `aria-pressed`; deshacer y rehacer; pegado de PDF, plano, HTML y Word; una imagen sola llega a la subida; enlace `javascript:` rechazado, `example.com` guardado como `https://example.com`.
 - `npx eslint` ✅ · `npm run build` ✅, editor en su propio fichero (150 KB gzip).
 - Revisión del usuario en local ✅ ("esta bien"). Queda para producción: teclado en iOS y subida real de imagen.
-- **Desviación**: export con nombre y `.then` en `React.lazy`; el formulario de enlace es una fila bajo la barra en lugar de un recuadro flotante; títulos a `--text-2xl`.
+- **Desviación**: export con nombre y `.then` en `React.lazy`; títulos a `--text-2xl`.
 
 ## Tarea 5 — [backend] marcas de color en el avance
 - 2 tests nuevos ✅: se quitan las marcas de la paleta (listas, negrita, dos líneas); las desconocidas, sin cerrar, vacías y escapadas se quedan como texto.
 - `npm run lint` ✅ · `npm run typecheck` ✅ · `npm test` ✅ · `npm run build` ✅.
+
+## Tarea 6 — [frontend] color del texto
+- Script sobre los módulos reales: listas, negrita, enlaces, títulos y marcas escapadas, desconocidas y sin cerrar vuelven igual; 800 mezclas al azar de colores, 0 diferencias ✅.
+- Chrome sin ventana ✅: poner, cambiar y quitar color, color para lo que se escribe después, colores pegados descartados; lo probado en la tarea 4 sigue pasando. eslint ✅ · build ✅.
+- **Encontrado y corregido (tarea 4)**: la negrita y la cursiva cruzadas volvían como texto `<em>` / `<strong>`; `overlapTags.ts` las lee y el avance las quita (commit de backend aparte).
+- **Límites conocidos**: una negrita que acaba dentro de una palabra donde empieza o acaba un color muestra `**` al reabrir (13 de 400 mezclas al azar); negrita, cursiva y color cruzados fallaron en 4 de 400. El texto se conserva. Un código en línea con una marca de color gana una `\` visible.
+
+## Tarea 7 — [backend] nota entera en los resúmenes
+- Test de `listSummaries` ampliado. lint ✅ · typecheck ✅ · 285 tests ✅ · build ✅.

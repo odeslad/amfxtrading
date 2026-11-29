@@ -22,6 +22,7 @@ export interface NoteInput {
 
 export interface NoteSummary {
   day: string;
+  text: string;
   preview: string;
   tradeCount: number;
   screenshotCount: number;
@@ -116,6 +117,7 @@ export async function listSummaries(userId: number, from: Date, to: Date): Promi
   });
   return notes.map(n => ({
     day: formatDay(n.day),
+    text: n.text,
     preview: previewOf(n.text, PREVIEW_LENGTH),
     tradeCount: n._count.trades,
     screenshotCount: n._count.screenshots,

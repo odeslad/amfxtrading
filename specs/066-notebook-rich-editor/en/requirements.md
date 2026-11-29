@@ -24,13 +24,13 @@ The daily notebook (spec 065) stores each note as plain text. Notes with lists o
 - AC 8. WHEN the user pastes formatted text (Word, web) THEN the supported formats are kept and the rest becomes plain text.
 - AC 9. WHEN the user pastes plain text with lines that start with "•" THEN they become a bullet list, and a line cut inside a sentence is joined.
 - AC 10. WHEN the user pastes an image THEN it is uploaded to Screenshots, as in spec 065.
-- AC 11. WHEN the calendar shows a note THEN its preview is plain text with no Markdown symbols.
+- AC 11. WHEN the week shows a note THEN it shows all of it with its format, in the column of its day; WHEN the month shows it THEN it shows its first three lines with bold and colours. No Markdown symbols and no HTML run; clicking opens the day.
 - AC 12. WHEN the user follows a link THEN it opens in a new tab; only http, https and mailto links are accepted, and HTML inside a note is never executed.
 - AC 13. WHEN the note is used on mobile THEN the toolbar scrolls sideways and its buttons are at least 44 px high.
 - AC 14. The editor is downloaded only when a day of the notebook is opened.
 - AC 15. WHEN the saved text would exceed 20 000 characters, Markdown symbols included, THEN it is not saved and the user is told.
 - AC 16. WHEN the user picks a colour in the toolbar THEN the selected text, or what is typed next, takes it: green, red, orange, blue or gold; the X removes it, and the current colour is highlighted. Links keep the link colour.
-- AC 17. WHEN coloured text is saved and opened again THEN it keeps its colour; text that looks like a colour mark but was typed or pasted stays as text, the calendar preview shows no marks, and colours of pasted text are dropped.
+- AC 17. WHEN coloured text is saved and opened again THEN it keeps its colour; text that looks like a colour mark but was typed or pasted stays as text, the calendar shows no marks, and colours of pasted text are dropped.
 
 ## Out of scope
 - Images inside the text, tables, colours outside the palette, background colours, fonts and code blocks.
