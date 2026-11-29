@@ -1,6 +1,6 @@
 # 065 — Libreta diaria
 
-> Estado: **aprobada**
+> Estado: **cerrada**
 
 ## Contexto
 El Diario muestra lo que hicieron las cuentas (Accounts, Positions, Orders, History), pero no hay un sitio donde apuntar lo que el trader pensó, vio o decidió un día concreto. Hoy esas notas viven fuera de la app, separadas de las operaciones de las que hablan. Esta spec añade una libreta como sección propia de la app (junto al Diario, no dentro): una nota por día, con texto libre, enlaces a operaciones y capturas de pantalla, y un calendario que muestra qué días tienen nota.

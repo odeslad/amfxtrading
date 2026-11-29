@@ -1,6 +1,6 @@
 # 065 — Daily notebook
 
-> Status: **approved**
+> Status: **closed**
 
 ## Context
 The Journal shows what the accounts did (Accounts, Positions, Orders, History), but there is no place to write down what the trader thought, saw or decided on a given day. Today those notes live outside the app, apart from the trades they talk about. This spec adds a Notebook as its own section of the app (beside Journal, not inside it): one note per day, with free text, links to trades and screenshots, and a calendar that shows which days have a note.

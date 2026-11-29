@@ -6,10 +6,12 @@
 | 2 | vitest + lint/typecheck/test/build | ✅ | 2.5 SP | 1 SP |
 | 3 | vitest + lint/typecheck/test/build | ✅ | 2.5 SP | 1.25 SP |
 | 4 | lectura manual, los dos documentos coinciden | ✅ | 0.25 SP | 0.25 SP |
-| 5 | eslint + build + revisión en `/dev/ui` | ✅ | 2 SP | 0.75 SP |
-| 6 | eslint + build; estructura revisada contra la maqueta | ✅ (revisión con datos 🕐 tarea 9) | 2.5 SP | 1 SP |
-| 7 | eslint + build; estructura revisada contra la maqueta | ✅ (revisión con datos 🕐 tarea 9) | 3 SP | 1 SP |
-| 8 | eslint + build; estructura revisada contra la maqueta | ✅ (revisión con datos 🕐 tarea 9) | 1.5 SP | 0.5 SP |
+| 5 | eslint + build (pantallas comprobadas en la tarea 9) | ✅ | 2 SP | 0.75 SP |
+| 6 | eslint + build; código comparado con la maqueta | ✅ (pantallas ✅ tarea 9) | 2.5 SP | 1 SP |
+| 7 | eslint + build; código comparado con la maqueta | ✅ (pantallas ✅ tarea 9) | 3 SP | 1 SP |
+| 8 | eslint + build; código comparado con la maqueta | ✅ (pantallas ✅ tarea 9) | 1.5 SP | 0.5 SP |
+| 9 | manual, validación del usuario en producción | ✅ | 1 SP | 1 SP |
+| 10 | manual | ✅ | 0.25 SP | 0.25 SP |
 
 ## Tarea 1 — [db] tablas de la libreta
 - `NotebookNote` (único `(userId, day)`, `day` como `DATE`), `NotebookNoteTrade` (PK `(noteId, ticket)`, índice en `ticket`, cascade desde la nota y la operación), `NotebookScreenshot` (`fileName` único, índice en `noteId`, cascade desde la nota); relaciones inversas `User.notebookNotes` y `Trade.notebookLinks`.
@@ -38,12 +40,12 @@
 ## Tarea 5 — [frontend] piezas compartidas
 - `CalendarGrid` (variantes mes, semana y compacta; hoy, con nota, seleccionado y días fuera del mes; celdas de `monthCells` / `weekCells`, lunes primero), `TextArea` (estilo de input, foco naranja, inválido), `ImageDrop` (elegir o soltar un PNG / JPEG / WebP, progreso, error, compacto "Add"), `IconUpload`.
 - Sección de `/dev/ui` "CalendarGrid · TextArea · ImageDrop" con todos los estados.
-- `npx eslint src/shared/ui src/dev` ✅ · `npm run build` ✅ · revisado por el usuario en `/dev/ui` ✅.
+- `npx eslint src/shared/ui src/dev` ✅ · `npm run build` ✅ · `/dev/ui` abierta para el usuario, sin revisión explícita de cada pieza.
 
 ## Tarea 6 — [frontend] página de la libreta, mes y semana
 - `lib/useNotebook.ts` (resúmenes, nota, guardado, operaciones, URL de captura, borrado, subida con progreso mediante `XMLHttpRequest`, la única API del navegador que informa del progreso de subida; sin librerías nuevas), ruta `/notebook`, entrada **Notebook** con `IconNotebook` en el menú lateral y en la barra inferior.
 - `NotebookPage`: Month / Week / Day, anterior / siguiente, Today, `?view&date` en la URL; `MonthView` (inicio del texto, número de operaciones y capturas, aviso de mes vacío; en móvil mes compacto + lista de notas del mes), `WeekView` (siete tarjetas, día de la semana dentro, hoy con borde naranja). Variantes semana y compacta de `CalendarGrid` ajustadas a la maqueta.
-- `npx eslint` ✅ · `npm run build` ✅. La BD de producción no tiene las tablas hasta desplegar el backend, así que el usuario aprobó la estructura contra `Main`, `Week`, `MonthEmpty`, `MobileMonth`; la revisión con datos se hace en la tarea 9.
+- `npx eslint` ✅ · `npm run build` ✅. La BD de producción no tiene las tablas hasta desplegar el backend, así que solo se comparó el código con `Main`, `Week`, `MonthEmpty`, `MobileMonth`; las pantallas se revisaron en la tarea 9.
 
 ## Tarea 7 — [frontend] nota del día
 - `DayNote`: texto con `useAutosave` (guardando / guardado HH:MM / nada escrito / error con Retry, guarda al salir del campo, 20 000 caracteres), operaciones enlazadas (`Table`, tarjetas en móvil, quitar se guarda con el mismo autosave), capturas (miniaturas, 3 columnas en móvil; elegir, soltar o pegar; tipo y 10 MB comprobados antes de subir; progreso y error en `ImageDrop`).
@@ -53,3 +55,16 @@
 ## Tarea 8 — [frontend] panel de enlazar operaciones
 - `LinkTradesPanel` (`SidePanel` ancho): This day / Other dates (desde–hasta, por defecto la semana anterior), filtro por broker o par con el recuento, casillas con las enlazadas ya marcadas, `Save · N linked` (bloqueado por encima de 50); guardar sustituye las operaciones enlazadas y la nota las guarda con su autosave. Botón **Link trades** en `DayNote` (**Link** de 44 px en móvil).
 - `npx eslint` ✅ · `npm run build` ✅. Revisión con datos en la tarea 9.
+
+## Tarea 9 — validación en producción
+- Backend desplegado primero (`cd59fc2`) y después el frontend (`41efd9b`). Creada `C:amfx-data
+otebook` y configurada `NOTEBOOK_DIR`; `/notebook/notes` responde 401 sin sesión; migraciones al día.
+- Cambios pedidos por el usuario, en `7535366`: mes, semana y día ocupan toda la pantalla (la semana en filas en móvil), cabecera y pie de `SidePanel` siempre visibles, fechas de las operaciones, aviso al llegar a 200 y recuentos de la nota más claros.
+- Validación del usuario el 2026-11-29: "todo ok" ✅. Se le dio la lista de comprobaciones; la confirmó en conjunto, no una a una.
+
+## Tarea 10 — cierre
+- `npm run build` backend ✅ (276 tests ✅) y frontend ✅ antes de cerrar.
+- Desviaciones: subida con `XMLHttpRequest` en vez de `fetch` (progreso); semana como variante de `CalendarGrid`; las vistas a pantalla completa y la semana en filas en móvil no estaban en la maqueta (pedidas en la validación); el límite de 200 operaciones corta las más recientes del rango, con aviso.
+- Continuación: editor enriquecido (Tiptap), spec 066.
+- Total: 7,25 SP reales frente a 16 SP estimados.
+- Calibración: alrededor de la mitad de lo estimado; la revisión sobre pantallas reales llegó solo al final y sacó cinco cambios visuales.
