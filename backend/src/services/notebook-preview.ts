@@ -6,6 +6,9 @@ const ESCAPED_RE = /\\([!-/:-@[\\\]^_`{|}~])/g;
 const MASK_BASE = 0xe000;
 const MASKED_RE = new RegExp(`[${String.fromCharCode(MASK_BASE)}-${String.fromCharCode(MASK_BASE + 0x7f)}]`, 'g');
 
+// A colour never goes past its paragraph.
+const COLOR_RE = /\{(?:green|red|orange|blue|gold)\}((?:(?!\{\/\}|\n[ \t]*\n)[\s\S])+)\{\/\}/g;
+
 const maskEscapes = (text: string): string =>
   text.replace(ESCAPED_RE, (_match, char: string) => String.fromCharCode(MASK_BASE + char.charCodeAt(0)));
 
@@ -32,7 +35,9 @@ const stripInlineMarks = (text: string): string =>
 
 export function previewOf(markdown: string, length: number): string {
   const text = maskEscapes(markdown)
-    .split(/\r?\n/)
+    .replace(/\r\n/g, '\n')
+    .replace(COLOR_RE, '$1')
+    .split('\n')
     .map(line => stripInlineMarks(stripBlockMarks(line)))
     .filter(line => line !== '')
     .join('\n');

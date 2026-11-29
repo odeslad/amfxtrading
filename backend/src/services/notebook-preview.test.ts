@@ -18,6 +18,18 @@ describe('previewOf', () => {
     expect(preview('&amp;lt;')).toBe('&lt;');
   });
 
+  it('removes the colour marks of the palette', () => {
+    expect(preview('- {green}TP{/}, **{red}no** close{/}')).toBe('TP, no close');
+    expect(preview('{gold}**bold**{/} {blue}one  \ntwo{/}')).toBe('bold one\ntwo');
+  });
+
+  it('keeps text that only looks like a colour mark', () => {
+    const texts = ['{pink}a{/}', '{green} alone', 'end {/}', '{green}{/}', '{green}a\nb'];
+    for (const text of texts) expect(preview(text)).toBe(text);
+    expect(preview('\\{green}a{/}')).toBe('{green}a{/}');
+    expect(preview('{green}a\n\nb{/}')).toBe('{green}a\nb{/}');
+  });
+
   it('leaves an old plain note as it is', () => {
     const note = 'EURUSD long 2 * 3\n• Exit. At TP\n-18.83 on FTMO\nsnake_case_x #1';
     expect(preview(note)).toBe(note);
