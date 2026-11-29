@@ -9,6 +9,7 @@
 | 5 | vitest + lint/typecheck/test/build | ✅ | 0.25 SP | 0.25 SP |
 | 6 | script + Chrome sin ventana + eslint + build + revisión del usuario en local | ✅ | 1.25 SP | 1.5 SP |
 | 7 | vitest + lint/typecheck/test/build | ✅ | 0.25 SP | 0.25 SP |
+| 8 | Chrome sin ventana + eslint + build + revisión del usuario en local | ✅ | 2 SP | 2 SP |
 
 ## Tarea 1 — [backend] avance en texto normal
 - `services/notebook-preview.ts`, usado por `listSummaries`; `notebook-preview.test.ts`, 6 tests ✅: marcas de bloque, énfasis y enlaces, escapes y entidades, nota plana antigua, saltos, longitud.
@@ -41,3 +42,7 @@
 
 ## Tarea 7 — [backend] nota entera en los resúmenes
 - Test de `listSummaries` ampliado. lint ✅ · typecheck ✅ · 285 tests ✅ · build ✅.
+
+## Tarea 8 — [frontend] calendario con formato
+- Chrome sin ventana con las vistas reales ✅: todos los formatos, listas anidadas, casillas, enlaces, marcas escapadas, HTML como texto, nota antigua, nota larga hasta el final, mes con tres líneas, móvil. eslint ✅ · build ✅. Guardar y reabrir en el editor da lo mismo tras compartir las reglas ✅.
+- Revisión del usuario en local con notas reales ✅. Sin probar: iOS.

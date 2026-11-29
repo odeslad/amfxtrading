@@ -9,6 +9,7 @@
 | 5 | vitest + lint/typecheck/test/build | ✅ | 0.25 SP | 0.25 SP |
 | 6 | script + headless Chrome + eslint + build + user review in local | ✅ | 1.25 SP | 1.5 SP |
 | 7 | vitest + lint/typecheck/test/build | ✅ | 0.25 SP | 0.25 SP |
+| 8 | headless Chrome + eslint + build + user review in local | ✅ | 2 SP | 2 SP |
 
 ## Task 1 — [backend] plain preview
 - `services/notebook-preview.ts`, used by `listSummaries`; `notebook-preview.test.ts`, 6 tests ✅: block marks, emphasis and links, escapes and entities, old plain note, hard breaks, length.
@@ -41,3 +42,7 @@
 
 ## Task 7 — [backend] whole note in the summaries
 - `listSummaries` test extended. lint ✅ · typecheck ✅ · 285 tests ✅ · build ✅.
+
+## Task 8 — [frontend] formatted calendar
+- Headless Chrome with the real views ✅: every format, nested lists, checklist, links, escaped marks, HTML shown as text, old plain note, long note to the end, month with three lines, mobile. eslint ✅ · build ✅. Editor round trip unchanged after sharing the rules ✅.
+- User review in local with real notes ✅. Not tested: iOS.

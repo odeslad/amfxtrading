@@ -6,7 +6,7 @@ import {
 } from '../../../shared/ui/icons';
 import { ColorRow } from './ColorRow';
 import { HEADING_LEVEL } from './noteExtensions';
-import type { TextColor } from './textColor';
+import type { TextColor } from './noteColors';
 import styles from './NoteEditor.module.css';
 
 interface EditorToolbarProps {

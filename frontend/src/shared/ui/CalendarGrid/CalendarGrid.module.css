@@ -108,7 +108,7 @@
 @media (max-width: 768px) {
   .week .row {
     grid-template-columns: minmax(0, 1fr);
-    grid-auto-rows: minmax(72px, 1fr);
+    grid-auto-rows: minmax(72px, auto);
   }
 
   .week .cell {

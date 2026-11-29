@@ -3,7 +3,7 @@ import { ApiError, apiFetch, apiSend, apiUrl, errorFrom } from './api';
 
 export interface NoteSummary {
   day: string;
-  preview: string;
+  text: string;
   tradeCount: number;
   screenshotCount: number;
 }

@@ -1,4 +1,4 @@
-import { toColorMarkdown } from './textColor';
+import { toColorMarkdown } from './noteColors';
 
 const RAW_TAG_START = /(?<!\\)<(?=[A-Za-z/!?])(?!\/?(?:strong|em)>)/g;
 const IMAGE_START = /(?<!\\)!(?=\[)/g;

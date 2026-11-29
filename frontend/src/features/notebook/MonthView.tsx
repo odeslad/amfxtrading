@@ -1,6 +1,7 @@
 import { CalendarGrid, monthCells } from '../../shared/ui';
 import type { NoteSummary } from '../../lib/useNotebook';
 import { NoteMeta } from './NoteMeta';
+import { NoteLines } from './NoteText';
 import { shortDayLabel } from './notebookDates';
 import styles from './NotebookPage.module.css';
 
@@ -29,7 +30,7 @@ export function MonthView({ date, summaries, loaded, compact, onOpenDay }: Month
           {monthNotes.map((summary) => (
             <button key={summary.day} type="button" className={styles.noteCard} onClick={() => onOpenDay(summary.day)}>
               <span className={styles.noteCardDay}>{shortDayLabel(summary.day)}</span>
-              <span className={styles.preview}>{summary.preview}</span>
+              <NoteLines text={summary.text} />
               <NoteMeta summary={summary} />
             </button>
           ))}
@@ -48,7 +49,7 @@ export function MonthView({ date, summaries, loaded, compact, onOpenDay }: Month
           const summary = summaries.get(cell.key);
           return summary && (
             <>
-              <span className={styles.preview}>{summary.preview}</span>
+              <NoteLines text={summary.text} />
               <NoteMeta summary={summary} />
             </>
           );

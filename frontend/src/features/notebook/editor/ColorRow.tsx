@@ -1,6 +1,6 @@
 import { IconButton } from '../../../shared/ui';
 import { IconCross } from '../../../shared/ui/icons';
-import { TEXT_COLORS, type TextColor } from './textColor';
+import { TEXT_COLORS, type TextColor } from './noteColors';
 import styles from './NoteEditor.module.css';
 
 interface ColorRowProps {

@@ -1,6 +1,7 @@
 import { CalendarGrid, weekCells } from '../../shared/ui';
 import type { NoteSummary } from '../../lib/useNotebook';
 import { NoteMeta } from './NoteMeta';
+import { NoteText } from './NoteText';
 import styles from './NotebookPage.module.css';
 
 interface WeekViewProps {
@@ -21,7 +22,7 @@ export function WeekView({ date, summaries, onOpenDay }: WeekViewProps) {
         if (!summary) return <span className={styles.mutedText}>No note</span>;
         return (
           <>
-            <span className={styles.weekPreview}>{summary.preview}</span>
+            <NoteText text={summary.text} />
             <NoteMeta summary={summary} />
           </>
         );
