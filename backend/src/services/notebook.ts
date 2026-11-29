@@ -1,5 +1,6 @@
 import { db } from '../db/client';
 import { BadRequest } from '../middleware/errors';
+import { previewOf } from './notebook-preview';
 
 // Spec 065: daily notebook. A note's day is the calendar date the user picked (DATE, no time zone).
 // Trade times are broker time stored as UTC, so "a trade of a day" compares them against that date in UTC.
@@ -115,7 +116,7 @@ export async function listSummaries(userId: number, from: Date, to: Date): Promi
   });
   return notes.map(n => ({
     day: formatDay(n.day),
-    preview: n.text.slice(0, PREVIEW_LENGTH),
+    preview: previewOf(n.text, PREVIEW_LENGTH),
     tradeCount: n._count.trades,
     screenshotCount: n._count.screenshots,
   }));
