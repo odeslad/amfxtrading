@@ -386,3 +386,16 @@ export function IconRedo({ size = 14, color = 'currentColor' }: IconProps) {
     </svg>
   );
 }
+
+interface IconTextColorProps extends IconProps {
+  underline?: string;
+}
+
+export function IconTextColor({ size = 14, color = 'currentColor', underline = color }: IconTextColorProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M4 10.5L8 2l4 8.5M5.4 7.6h5.2" stroke={color} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M2.5 14h11" stroke={underline} strokeWidth="2.2" />
+    </svg>
+  );
+}
