@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import styles from './ColorPicker.module.css';
 
 export interface ColorPickerProps {
@@ -8,32 +9,50 @@ export interface ColorPickerProps {
   label?: string;
 }
 
+const GAP = 6;
+
+function placePopover(swatch: HTMLElement, popover: HTMLElement): void {
+  const anchor = swatch.getBoundingClientRect();
+  const { width, height } = popover.getBoundingClientRect();
+  const maxLeft = document.documentElement.clientWidth - width - GAP;
+  const below = anchor.bottom + GAP;
+  const fitsBelow = below + height + GAP <= window.innerHeight;
+  popover.style.left = `${Math.max(GAP, Math.min(anchor.left, maxLeft))}px`;
+  popover.style.top = `${fitsBelow ? below : Math.max(GAP, anchor.top - GAP - height)}px`;
+}
+
 export function ColorPicker({ value, onChange, palette, label = 'Colour' }: ColorPickerProps) {
   const [open, setOpen] = useState(false);
-  const [alignRight, setAlignRight] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (open && ref.current && popoverRef.current) placePopover(ref.current, popoverRef.current);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
     function handlePointer(event: MouseEvent) {
-      if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (!ref.current?.contains(target) && !popoverRef.current?.contains(target)) setOpen(false);
     }
     function handleKey(event: KeyboardEvent) {
       if (event.key === 'Escape') setOpen(false);
     }
+    function handleMove() {
+      setOpen(false);
+    }
     document.addEventListener('mousedown', handlePointer);
     document.addEventListener('keydown', handleKey);
+    window.addEventListener('scroll', handleMove, true);
+    window.addEventListener('resize', handleMove);
     return () => {
       document.removeEventListener('mousedown', handlePointer);
       document.removeEventListener('keydown', handleKey);
+      window.removeEventListener('scroll', handleMove, true);
+      window.removeEventListener('resize', handleMove);
     };
   }, [open]);
-
-  function toggle(swatch: HTMLButtonElement) {
-    const { left, right } = swatch.getBoundingClientRect();
-    setAlignRight((left + right) / 2 > document.documentElement.clientWidth / 2);
-    setOpen((current) => !current);
-  }
 
   function pick(color: string) {
     onChange(color);
@@ -48,10 +67,10 @@ export function ColorPicker({ value, onChange, palette, label = 'Colour' }: Colo
         style={{ background: value }}
         aria-label={label}
         aria-expanded={open}
-        onClick={(event) => toggle(event.currentTarget)}
+        onClick={() => setOpen((current) => !current)}
       />
-      {open && (
-        <div className={`${styles.popover} ${alignRight ? styles.alignRight : ''}`}>
+      {open && createPortal(
+        <div ref={popoverRef} className={styles.popover}>
           {palette.map((color) => (
             <button
               key={color}
@@ -63,7 +82,8 @@ export function ColorPicker({ value, onChange, palette, label = 'Colour' }: Colo
               onClick={() => pick(color)}
             />
           ))}
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
