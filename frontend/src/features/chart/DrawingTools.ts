@@ -203,6 +203,9 @@ export class DrawingManager {
   private isRulerMode = false;
   private ruler: TwoAnchor | null = null;
 
+  private width = 0;
+  private height = 0;
+  private pixelRatio = 1;
   private appearance: TrendlineAppearance = { color: '#8c8c8c', style: 'dashed', width: 1 };
   private onDone: (() => void) | null = null;
   private onSelectionChange: ((hasSelection: boolean) => void) | null = null;
@@ -253,6 +256,18 @@ export class DrawingManager {
     chart.timeScale().subscribeVisibleLogicalRangeChange(this.boundRangeChange);
   }
 
+  // The bitmap follows the real resolution of the screen; every coordinate stays in CSS pixels.
+  resize(width: number, height: number) {
+    this.pixelRatio = window.devicePixelRatio || 1;
+    this.canvas.width = Math.round(width * this.pixelRatio);
+    this.canvas.height = Math.round(height * this.pixelRatio);
+    this.width = this.canvas.width / this.pixelRatio;
+    this.height = this.canvas.height / this.pixelRatio;
+    this.canvas.style.width = `${this.width}px`;
+    this.canvas.style.height = `${this.height}px`;
+    this.redraw();
+  }
+
   private resetScaleAnchor() {
     this.lastAnchorY = null;
   }
@@ -295,8 +310,8 @@ export class DrawingManager {
     return {
       left: 0,
       top: 0,
-      right: this.canvas.width - priceAxisW,
-      bottom: this.canvas.height - timeAxisH,
+      right: this.width - priceAxisW,
+      bottom: this.height - timeAxisH,
     };
   }
 
@@ -948,8 +963,8 @@ export class DrawingManager {
   // ─── render ──────────────────────────────────────────────────────────────
 
   redraw() {
-    const { width, height } = this.canvas;
-    this.ctx.clearRect(0, 0, width, height);
+    this.ctx.setTransform(this.pixelRatio, 0, 0, this.pixelRatio, 0, 0);
+    this.ctx.clearRect(0, 0, this.width, this.height);
 
     // The chart may be mid-reconstruction (e.g. timeframe switch); coordinate
     // queries can throw transiently. Never let a transient state crash the app.

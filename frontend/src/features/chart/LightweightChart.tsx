@@ -958,9 +958,8 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
     // trendline canvas
     const trendlineCanvas = trendlineCanvasRef.current;
     if (trendlineCanvas && containerRef.current) {
-      trendlineCanvas.width = containerRef.current.clientWidth;
-      trendlineCanvas.height = containerRef.current.clientHeight;
       const manager = new DrawingManager(trendlineCanvas, chart, series);
+      manager.resize(containerRef.current.clientWidth, containerRef.current.clientHeight);
       manager.setOnChange(() => onDrawingsChangeRef.current?.(manager.getPersisted()));
       if (trendlineAppearanceRef.current) manager.setAppearance(trendlineAppearanceRef.current);
       manager.setLocked(lockedRef.current);
@@ -1008,15 +1007,24 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
       chart.resize(w, h);
       overlayRef.current.width = w;
       overlayRef.current.height = h;
-      if (trendlineCanvasRef.current) {
-        trendlineCanvasRef.current.width = w;
-        trendlineCanvasRef.current.height = h;
-        trendlineManagerRef.current?.redraw();
-      }
+      trendlineManagerRef.current?.resize(w, h);
       drawRollovers();
       afterScaleChangeRef.current();
     });
     ro.observe(containerRef.current);
+
+    // Moving the window to a screen with another scale changes the ratio, not the size.
+    let ratioQuery: MediaQueryList | null = null;
+    const watchPixelRatio = () => {
+      ratioQuery?.removeEventListener('change', onPixelRatioChange);
+      ratioQuery = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+      ratioQuery.addEventListener('change', onPixelRatioChange);
+    };
+    const onPixelRatioChange = () => {
+      watchPixelRatio();
+      if (containerRef.current) trendlineManagerRef.current?.resize(containerRef.current.clientWidth, containerRef.current.clientHeight);
+    };
+    watchPixelRatio();
 
     // Dragging the price axis or wheeling over it rescales without any chart event
     // (spec 042): one coalesced check per frame while the pointer is active.
@@ -1059,6 +1067,7 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
       for (const type of interactionEvents) container.removeEventListener(type, onInteraction);
       cancelAnimationFrame(interactionRaf);
       ro.disconnect();
+      ratioQuery?.removeEventListener('change', onPixelRatioChange);
       trendlineManagerRef.current?.destroy();
       trendlineManagerRef.current = null;
       markersRef.current?.detach();
