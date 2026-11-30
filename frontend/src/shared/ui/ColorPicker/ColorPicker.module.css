@@ -38,6 +38,11 @@
   box-shadow: var(--shadow-menu);
 }
 
+.alignRight {
+  left: auto;
+  right: 0;
+}
+
 .cell {
   width: 20px;
   height: 20px;

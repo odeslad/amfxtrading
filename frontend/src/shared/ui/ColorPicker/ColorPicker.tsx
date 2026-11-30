@@ -10,6 +10,7 @@ export interface ColorPickerProps {
 
 export function ColorPicker({ value, onChange, palette, label = 'Colour' }: ColorPickerProps) {
   const [open, setOpen] = useState(false);
+  const [alignRight, setAlignRight] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -28,6 +29,12 @@ export function ColorPicker({ value, onChange, palette, label = 'Colour' }: Colo
     };
   }, [open]);
 
+  function toggle(swatch: HTMLButtonElement) {
+    const { left, right } = swatch.getBoundingClientRect();
+    setAlignRight((left + right) / 2 > document.documentElement.clientWidth / 2);
+    setOpen((current) => !current);
+  }
+
   function pick(color: string) {
     onChange(color);
     setOpen(false);
@@ -41,10 +48,10 @@ export function ColorPicker({ value, onChange, palette, label = 'Colour' }: Colo
         style={{ background: value }}
         aria-label={label}
         aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
+        onClick={(event) => toggle(event.currentTarget)}
       />
       {open && (
-        <div className={styles.popover}>
+        <div className={`${styles.popover} ${alignRight ? styles.alignRight : ''}`}>
           {palette.map((color) => (
             <button
               key={color}
