@@ -1,6 +1,6 @@
 # 067 — Dibujos nítidos
 
-> Estado: **aprobada**
+> Estado: **cerrada**
 
 ## Contexto
 Las líneas de tendencia y los rectángulos se ven difuminados y flojos al lado de las líneas de posición y de alerta. Esas las dibuja la librería del gráfico a la resolución real de la pantalla y alineadas a sus píxeles. Los dibujos usan un lienzo propio que no tiene en cuenta la resolución de la pantalla (el navegador lo agranda en pantallas escaladas y móviles) y colocan las líneas entre dos píxeles, así que una línea de 1 px se reparte en dos a media intensidad.

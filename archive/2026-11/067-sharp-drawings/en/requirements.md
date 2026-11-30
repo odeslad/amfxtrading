@@ -1,6 +1,6 @@
 # 067 — Sharp drawings
 
-> Status: **approved**
+> Status: **closed**
 
 ## Context
 Trendlines and rectangles look blurred and faint next to the position and alert lines. Those are drawn by the chart library at the real resolution of the screen and aligned to its pixels. The drawings use a canvas of their own that ignores the resolution of the screen (the browser enlarges it on scaled and mobile screens) and place lines between two pixels, so a 1 px line spreads over two at half strength.
