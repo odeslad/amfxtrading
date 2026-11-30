@@ -1,4 +1,5 @@
 import type { IChartApi, ISeriesApi, Logical as ChartLogical } from 'lightweight-charts';
+import { dashPattern, realThickness, snapSegment, type Segment, type StrokeStyle } from './pixelSnap';
 
 export type DrawingKind = 'line' | 'rect' | 'fib' | 'marker' | 'symbol' | 'text';
 export type MarkerDirection = 'buy' | 'sell';
@@ -128,6 +129,7 @@ const HANDLE_ACTIVE_COLOR = '#f5a623';
 const MARKER_BUY_COLOR = '#4caf84';
 const MARKER_SELL_COLOR = '#e05c5c';
 const MARKER_SIZE = 11;
+const RECT_FILL_ALPHA = 0.12;
 const RECT_RED = '#e05c5c';
 const RECT_GREEN = '#4caf84';
 const SYMBOL_SIZE = 11;
@@ -141,7 +143,7 @@ export const DEFAULT_FIB_LEVELS = [0, 23.6, 38.2, 50, 61.8, 78.6, 100];
 const FIB_LABEL_LEVELS = new Set([0, 50, 61.8, 100]);
 const FIB_LABEL_MIN_GAP = 12;
 
-export type TrendlineStyle = 'solid' | 'dashed' | 'dotted';
+export type TrendlineStyle = StrokeStyle;
 
 export interface TrendlineAppearance {
   color: string;
@@ -1033,24 +1035,41 @@ export class DrawingManager {
     return this.appearance;
   }
 
-  private applyDash(style: TrendlineStyle) {
-    if (style === 'dashed') this.ctx.setLineDash([4, 4]);
-    else if (style === 'dotted') this.ctx.setLineDash([1, 4]);
-    else this.ctx.setLineDash([]);
+  private inRealPixels(paint: (ctx: CanvasRenderingContext2D) => void) {
+    this.ctx.save();
+    this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    paint(this.ctx);
+    this.ctx.restore();
+  }
+
+  private strokeSegments(segments: Segment[], color: string, style: TrendlineStyle, width: number) {
+    const thickness = realThickness(width, this.pixelRatio);
+    this.inRealPixels(ctx => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = thickness;
+      ctx.setLineDash(dashPattern(style, thickness));
+      for (const segment of segments) {
+        const { x1, y1, x2, y2 } = snapSegment(segment, this.pixelRatio, thickness);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      }
+    });
+  }
+
+  private fillArea(left: number, top: number, right: number, bottom: number, color: string) {
+    const real = (value: number) => Math.round(value * this.pixelRatio);
+    this.inRealPixels(ctx => {
+      ctx.fillStyle = color;
+      ctx.fillRect(real(left), real(top), real(right) - real(left), real(bottom) - real(top));
+    });
   }
 
   private paintLine(px: { x1: number; y1: number; x2: number; y2: number }, selected: boolean, preview = false, colorOverride?: string) {
-    const ctx = this.ctx;
     const { color: baseColor, style, width } = this.strokeStyleFor();
     const color = colorOverride ?? baseColor;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    this.applyDash(style);
-    ctx.beginPath();
-    ctx.moveTo(px.x1, px.y1);
-    ctx.lineTo(px.x2, px.y2);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    this.strokeSegments([px], color, style, width);
 
     if (selected || preview) {
       const handleColor = selected ? HANDLE_ACTIVE_COLOR : HANDLE_COLOR;
@@ -1060,22 +1079,20 @@ export class DrawingManager {
   }
 
   private paintRect(px: { x1: number; y1: number; x2: number; y2: number }, selected: boolean, preview = false, colorOverride?: string) {
-    const ctx = this.ctx;
     const { color: baseColor, style, width } = this.strokeStyleFor();
     const color = colorOverride ?? baseColor;
-    const x = Math.min(px.x1, px.x2);
-    const y = Math.min(px.y1, px.y2);
-    const w = Math.abs(px.x2 - px.x1);
-    const h = Math.abs(px.y2 - px.y1);
+    const left = Math.min(px.x1, px.x2);
+    const top = Math.min(px.y1, px.y2);
+    const right = Math.max(px.x1, px.x2);
+    const bottom = Math.max(px.y1, px.y2);
 
-    ctx.fillStyle = this.withAlpha(color, 0.08);
-    ctx.fillRect(x, y, w, h);
-
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    this.applyDash(style);
-    ctx.strokeRect(x, y, w, h);
-    ctx.setLineDash([]);
+    this.fillArea(left, top, right, bottom, this.withAlpha(color, RECT_FILL_ALPHA));
+    this.strokeSegments([
+      { x1: left, y1: top, x2: right, y2: top },
+      { x1: left, y1: bottom, x2: right, y2: bottom },
+      { x1: left, y1: top, x2: left, y2: bottom },
+      { x1: right, y1: top, x2: right, y2: bottom },
+    ], color, style, width);
 
     if (preview) {
       this.paintHandle(px.x1, px.y1, HANDLE_COLOR);
@@ -1134,24 +1151,8 @@ export class DrawingManager {
     const right = Math.max(px.x1, px.x2);
     const levels = this.fibLevelPixels(price1, price2);
 
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    this.applyDash(style);
-    ctx.beginPath();
-    for (const level of levels) {
-      ctx.moveTo(left, level.y);
-      ctx.lineTo(right, level.y);
-    }
-    ctx.stroke();
-
-    ctx.strokeStyle = this.withAlpha(color, 0.6);
-    ctx.lineWidth = 1;
-    ctx.setLineDash([4, 4]);
-    ctx.beginPath();
-    ctx.moveTo(px.x1, px.y1);
-    ctx.lineTo(px.x2, px.y2);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    this.strokeSegments(levels.map(level => ({ x1: left, y1: level.y, x2: right, y2: level.y })), color, style, width);
+    this.strokeSegments([px], this.withAlpha(color, 0.6), 'dashed', 1);
 
     // Seven labels do not fit a small swing: keep only the key ones when the levels crowd.
     const ys = levels.map(l => l.y).sort((a, b) => a - b);
