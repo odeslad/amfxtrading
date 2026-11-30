@@ -367,7 +367,7 @@ Settings › Display › Split layouts guarda configuraciones con nombre por usu
 
 ### Libreta diaria (specs 065 y 066)
 
-Sección propia del menú (`/notebook`): un calendario de mes, semana o día con solo las notas del usuario. Una nota por usuario y día (`notebook_notes`): texto en Markdown, escrito en un editor enriquecido (Tiptap, se carga al abrir un día), operaciones cerradas enlazadas (`notebook_note_trades`) y capturas (`notebook_screenshots`). Las capturas son archivos en `NOTEBOOK_DIR` (en el VPS, fuera del repo porque el deploy hace `git clean`), suben con `multer` (10 MB, PNG/JPEG/WebP comprobado por bytes) y solo se sirven por la ruta autenticada. Una nota que queda vacía se borra sola. El calendario muestra el avance en texto normal (`services/notebook-preview.ts`).
+Sección propia del menú (`/notebook`): un calendario de mes, semana o día con solo las notas del usuario. Una nota por usuario y día (`notebook_notes`): texto en Markdown, escrito en un editor enriquecido (Tiptap, se carga al abrir un día), operaciones cerradas enlazadas (`notebook_note_trades`) y capturas (`notebook_screenshots`). Las capturas son archivos en `NOTEBOOK_DIR` (en el VPS, fuera del repo porque el deploy hace `git clean`), suben con `multer` (10 MB, PNG/JPEG/WebP comprobado por bytes) y solo se sirven por la ruta autenticada. Una nota que queda vacía se borra sola. El calendario muestra la nota con su formato: entera en la semana, tres líneas en el mes (`features/notebook/NoteText.tsx`).
 
 ### HTTP y auth
 

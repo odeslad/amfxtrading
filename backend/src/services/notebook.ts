@@ -1,13 +1,11 @@
 import { db } from '../db/client';
 import { BadRequest } from '../middleware/errors';
-import { previewOf } from './notebook-preview';
 
 // Spec 065: daily notebook. A note's day is the calendar date the user picked (DATE, no time zone).
 // Trade times are broker time stored as UTC, so "a trade of a day" compares them against that date in UTC.
 
 export const TEXT_MAX = 20_000;
 export const TICKETS_MAX = 50;
-export const PREVIEW_LENGTH = 200;
 export const SUMMARY_RANGE_MAX_DAYS = 62;
 export const TRADE_RANGE_MAX_DAYS = 31;
 export const TRADES_LIMIT = 200;
@@ -23,7 +21,6 @@ export interface NoteInput {
 export interface NoteSummary {
   day: string;
   text: string;
-  preview: string;
   tradeCount: number;
   screenshotCount: number;
 }
@@ -118,7 +115,6 @@ export async function listSummaries(userId: number, from: Date, to: Date): Promi
   return notes.map(n => ({
     day: formatDay(n.day),
     text: n.text,
-    preview: previewOf(n.text, PREVIEW_LENGTH),
     tradeCount: n._count.trades,
     screenshotCount: n._count.screenshots,
   }));

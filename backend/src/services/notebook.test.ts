@@ -95,10 +95,10 @@ describe('saveNote', () => {
 });
 
 describe('reads are scoped to the user', () => {
-  it('lists summaries of the user only, with a preview and counts', async () => {
+  it('lists summaries of the user only, with the whole text and counts', async () => {
     db.notebookNote.findMany.mockResolvedValue([{ day, text: 'a'.repeat(300), _count: { trades: 2, screenshots: 1 } }]);
     const from = new Date('2026-11-01T00:00:00Z');
-    expect(await listSummaries(5, from, day)).toEqual([{ day: '2026-11-27', text: 'a'.repeat(300), preview: 'a'.repeat(200), tradeCount: 2, screenshotCount: 1 }]);
+    expect(await listSummaries(5, from, day)).toEqual([{ day: '2026-11-27', text: 'a'.repeat(300), tradeCount: 2, screenshotCount: 1 }]);
     expect(db.notebookNote.findMany.mock.calls[0]?.[0]?.where).toEqual({ userId: 5, day: { gte: from, lte: day } });
   });
 

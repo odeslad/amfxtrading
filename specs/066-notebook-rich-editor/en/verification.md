@@ -10,6 +10,8 @@
 | 6 | script + headless Chrome + eslint + build + user review in local | ✅ | 1.25 SP | 1.5 SP |
 | 7 | vitest + lint/typecheck/test/build | ✅ | 0.25 SP | 0.25 SP |
 | 8 | headless Chrome + eslint + build + user review in local | ✅ | 2 SP | 2 SP |
+| 9 | manual (user validation) | ✅ | 1 SP | 0.5 SP |
+| 10 | vitest + lint/typecheck/test/build | ✅ | 0.25 SP | 0.25 SP |
 
 ## Task 1 — [backend] plain preview
 - `services/notebook-preview.ts`, used by `listSummaries`; `notebook-preview.test.ts`, 6 tests ✅: block marks, emphasis and links, escapes and entities, old plain note, hard breaks, length.
@@ -46,3 +48,9 @@
 ## Task 8 — [frontend] formatted calendar
 - Headless Chrome with the real views ✅: every format, nested lists, checklist, links, escaped marks, HTML shown as text, old plain note, long note to the end, month with three lines, mobile. eslint ✅ · build ✅. Editor round trip unchanged after sharing the rules ✅.
 - User review in local with real notes ✅. Not tested: iOS.
+
+## Task 9 — [infra] production validation
+- Backend pushed first and alone, then the frontend; both deploys green. The local commits were reordered to allow it. The user validated on production (2026-11-30) ✅.
+
+## Task 10 — [backend] no preview
+- `preview`, `previewOf` and `notebook-preview.ts` removed; documents updated. lint ✅ · typecheck ✅ · 276 tests ✅ · build ✅.
