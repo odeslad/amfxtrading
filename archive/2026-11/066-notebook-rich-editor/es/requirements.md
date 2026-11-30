@@ -1,7 +1,7 @@
 # 066 — Editor enriquecido de la libreta
 
-> Estado: **aprobada**
-> Origen: [065-daily-notebook](../../../archive/2026-11/065-daily-notebook/es/requirements.md)
+> Estado: **cerrada**
+> Origen: [065-daily-notebook](../../065-daily-notebook/es/requirements.md)
 
 ## Contexto
 La libreta diaria (spec 065) guarda cada nota como texto plano. Las notas con listas o apartados se leen mal, y el texto pegado de un PDF conserva sus cortes de línea y los "•". Esta spec convierte la nota en un editor enriquecido (Tiptap): el formato se ve mientras se escribe y la nota se sigue guardando como texto, en Markdown.

@@ -12,6 +12,8 @@
 | 8 | Chrome sin ventana + eslint + build + revisión del usuario en local | ✅ | 2 SP | 2 SP |
 | 9 | manual (validación del usuario) | ✅ | 1 SP | 0.5 SP |
 | 10 | vitest + lint/typecheck/test/build | ✅ | 0.25 SP | 0.25 SP |
+| 11 | manual | ✅ | 0.25 SP | 0.25 SP |
+| **Total** | | | **9.75 SP** | **8.5 SP** |
 
 ## Tarea 1 — [backend] avance en texto normal
 - `services/notebook-preview.ts`, usado por `listSummaries`; `notebook-preview.test.ts`, 6 tests ✅: marcas de bloque, énfasis y enlaces, escapes y entidades, nota plana antigua, saltos, longitud.
@@ -54,3 +56,7 @@
 
 ## Tarea 10 — [backend] sin avance
 - Quitados `preview`, `previewOf` y `notebook-preview.ts`; documentos al día. lint ✅ · tipos ✅ · 276 tests ✅ · build ✅.
+
+## Cierre
+- Los dos builds pasan. Total: estimado 9.75 SP, real 8.5 SP. Calibración: las reglas y la subida costaron menos de lo estimado; el color algo más, por las marcas cruzadas.
+- Acordado por el camino: color del texto y calendario con formato. Límites conocidos: ver la tarea 6. Nada pendiente por parte del usuario.

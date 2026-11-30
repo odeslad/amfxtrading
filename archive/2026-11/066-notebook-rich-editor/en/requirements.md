@@ -1,7 +1,7 @@
 # 066 — Notebook rich text editor
 
-> Status: **approved**
-> Parent: [065-daily-notebook](../../../archive/2026-11/065-daily-notebook/en/requirements.md)
+> Status: **closed**
+> Parent: [065-daily-notebook](../../065-daily-notebook/en/requirements.md)
 
 ## Context
 The daily notebook (spec 065) stores each note as plain text. Notes with lists or sections are hard to read, and text pasted from a PDF keeps its line cuts and "•" characters. This spec turns the note into a rich text editor (Tiptap): the format shows while writing, and the note is still stored as text, in Markdown.

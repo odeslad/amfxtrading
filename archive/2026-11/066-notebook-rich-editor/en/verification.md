@@ -12,6 +12,8 @@
 | 8 | headless Chrome + eslint + build + user review in local | ✅ | 2 SP | 2 SP |
 | 9 | manual (user validation) | ✅ | 1 SP | 0.5 SP |
 | 10 | vitest + lint/typecheck/test/build | ✅ | 0.25 SP | 0.25 SP |
+| 11 | manual | ✅ | 0.25 SP | 0.25 SP |
+| **Total** | | | **9.75 SP** | **8.5 SP** |
 
 ## Task 1 — [backend] plain preview
 - `services/notebook-preview.ts`, used by `listSummaries`; `notebook-preview.test.ts`, 6 tests ✅: block marks, emphasis and links, escapes and entities, old plain note, hard breaks, length.
@@ -54,3 +56,7 @@
 
 ## Task 10 — [backend] no preview
 - `preview`, `previewOf` and `notebook-preview.ts` removed; documents updated. lint ✅ · typecheck ✅ · 276 tests ✅ · build ✅.
+
+## Close
+- Both builds pass. Total: estimated 9.75 SP, actual 8.5 SP. Calibration: the rules and the push took less than estimated; the colour slightly more, because of crossing marks.
+- Agreed on the way: text colour and formatted calendar. Known limits: see task 6. Nothing pending on the user.
