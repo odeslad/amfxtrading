@@ -139,6 +139,14 @@ const mergeLatest = (prev: Candle[], latest: Candle[]): Candle[] => {
   return unchanged ? prev : merged;
 };
 
+// The same block can be requested twice before the first one renders, so only candles
+// older than the loaded ones are added.
+const prependOlder = (prev: Candle[], older: Candle[]): Candle[] => {
+  if (prev.length === 0) return prev;
+  const fresh = older.filter(c => c.time < prev[0].time);
+  return fresh.length === 0 ? prev : [...fresh, ...prev];
+};
+
 // One chart with everything bound to its own timeframe: candles, live candle,
 // drawings, draw mode, lock, positions mode and the selected alert (spec 036).
 export function ChartSlot({
@@ -307,7 +315,7 @@ export function ChartSlot({
       .then(data => {
         if (data.length === 0) { hasMoreRef.current = false; setHasMore(false); return; }
         const parsed = parseCandles(data);
-        setCandles(prev => [...parsed, ...prev]);
+        setCandles(prev => prependOlder(prev, parsed));
       })
       .catch(() => {})
       .finally(() => { isLoadingMoreRef.current = false; });

@@ -1473,6 +1473,7 @@ export class DrawingManager {
       if (!snap) continue;
       this.applyPersisted(this.drawings[i], snap);
     }
+    this.redraw();
   }
 
   candleIndexLength(): number {

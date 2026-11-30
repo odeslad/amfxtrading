@@ -1171,7 +1171,7 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
 
     const manager = trendlineManagerRef.current;
     if (manager) {
-      manager.setCandleIndex(filteredNew);
+      manager.setCandleIndex(data.map(d => ({ time: d.time as number })));
       const pending = initialDrawingsRef.current;
       if (Array.isArray(pending) && loadedDrawingsRef.current !== pending) {
         loadedDrawingsRef.current = pending;
