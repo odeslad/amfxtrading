@@ -360,6 +360,21 @@ model Balance {
   @@map("balances")
 }
 
+// Spec 068: equity of each account at the start of its trading day (23:00 Europe/Madrid).
+model AccountDayStart {
+  id      Int      @id @default(autoincrement())
+  broker  String
+  // Madrid calendar day the trading day ends on.
+  day     DateTime @db.Date
+  equity  Float
+  takenAt DateTime
+  // Sum of the recent balance operations when the equity was taken.
+  operations Float
+
+  @@unique([broker, day])
+  @@map("account_day_starts")
+}
+
 model BalanceOperation {
   ticket  Int      @id
   broker  String

@@ -8,7 +8,7 @@ El backend guarda el equity de cada cuenta una vez por jornada y calcula él mis
 Descartado: revalorar cada posición abierta a su precio de las 23:00 (necesita precios, swaps y conversiones por posición); leer el inicio de `balances` (sus filas siguen el día UTC y se sobrescriben cada minuto).
 
 ## Base de datos
-Tabla nueva `account_day_starts`: `broker`, `day` (DATE, el día de Madrid en el que acaba la jornada), `equity`, `takenAt`; único `(broker, day)`. Migración aditiva.
+Tabla nueva `account_day_starts`: `broker`, `day` (DATE, el día de Madrid en el que acaba la jornada), `equity`, `takenAt`, `operations`; único `(broker, day)`. Migración aditiva.
 
 ## Backend
 - `services/trading-day.ts`: inicio de la jornada actual (últimas 23:00 de Europe/Madrid, con `Intl`, sin dependencia) y su `day`.
@@ -17,7 +17,7 @@ Tabla nueva `account_day_starts`: `broker`, `day` (DATE, el día de Madrid en el
   - Con el primer mensaje de cuenta del pipe de una jornada nueva toma el equity al momento y lo inserta sin sobrescribir; si la inserción falla, se registra y se reintenta.
   - Ignora los mensajes sin un equity válido (no finito o ≤ 0).
   - La suma de operaciones de balance se recalcula al arrancar, con un inicio nuevo y al guardar un historial con cambios.
-- **Hora de las operaciones**: el EA envía la hora del broker y el backend la guarda interpretada en la zona horaria del servidor. Se convierte al instante real con el offset del broker antes de compararla con `takenAt` (ambas redondeadas al minuto hacia abajo). Los datos guardados no cambian.
+- **Operaciones de balance**: se comparan por su suma, no por su hora, porque las horas del EA son la hora del broker y su offset se desvía sin cotizaciones. El inicio guarda la suma de las operaciones de las 48 h anteriores; lo que esa suma cambie después son los ingresos y retiradas del día. (Cambio acordado en la tarea 2: la primera versión convertía las horas.)
 - **Contrato (WS `account`)**: gana `dayPnl: number | null` (`null` sin pipe vivo). `closedToday` sigue hasta publicar el frontend nuevo y después se quita. El contrato EA ↔ backend no cambia.
 - **Día del despliegue (AC 8)**: un broker sin ningún inicio guardado espera a las 23:00 siguientes y mientras envía el cálculo actual. Esta transición y `store/closed-today.ts` se quitan al final.
 

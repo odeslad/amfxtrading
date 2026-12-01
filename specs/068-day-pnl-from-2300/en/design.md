@@ -8,7 +8,7 @@ The backend stores each account's equity once per trading day and computes the D
 Alternatives discarded: revaluing each open position at its 23:00 price (needs prices, swaps and conversions per position); reading the start from `balances` (its rows follow the UTC day and are overwritten every minute).
 
 ## Database
-New table `account_day_starts`: `broker`, `day` (DATE, the Madrid day the trading day ends on), `equity`, `takenAt`; unique `(broker, day)`. Additive migration.
+New table `account_day_starts`: `broker`, `day` (DATE, the Madrid day the trading day ends on), `equity`, `takenAt`, `operations`; unique `(broker, day)`. Additive migration.
 
 ## Backend
 - `services/trading-day.ts`: start of the current trading day (last 23:00 Europe/Madrid, with `Intl`, no dependency) and its `day`.
@@ -17,7 +17,7 @@ New table `account_day_starts`: `broker`, `day` (DATE, the Madrid day the tradin
   - At the first pipe account message of a new day it takes the equity at once and inserts it without overwriting; a failed insert is logged and retried.
   - It ignores messages without a valid equity (not finite or ≤ 0).
   - The sum of balance operations is recomputed on boot, on a new start and when a history with changes is stored.
-- **Operation times**: the EA sends broker wall time and the backend stores it parsed in the server's time zone. It is converted to a real instant with the broker offset before comparing it with `takenAt` (both rounded down to the minute). Stored data does not change.
+- **Balance operations**: compared by their sum, not by their time, because the EA's times are broker wall time and its offset drifts without quotes. The start stores the sum of the operations of the 48 h before it; what that sum changes later is the deposits and withdrawals of the day. (Agreed change during task 2: the first version converted the times.)
 - **Contract (WS `account`)**: gains `dayPnl: number | null` (`null` without a live pipe). `closedToday` stays until the new frontend is live, then goes. The EA ↔ backend contract does not change.
 - **Deployment day (AC 8)**: a broker with no stored start waits for the next 23:00 and meanwhile sends the present calculation. This transition and `store/closed-today.ts` are removed at the end.
 
