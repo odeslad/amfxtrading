@@ -74,8 +74,8 @@ interface AccountsProps {
 
 export function Accounts({ onSelectBroker, filters, onOptionsChange }: AccountsProps) {
   const [balances, setBalances] = useState<Balance[]>([]);
-  // Spec 064: the closed part of the Day P&L comes with each account message; null while the pipe is not live.
-  const [closedToday, setClosedToday] = useState<Record<string, number | null>>({});
+  // Spec 068: the result since 23:00 comes with each account message; null while the pipe is not live.
+  const [livePnl, setLivePnl] = useState<Record<string, number | null>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -86,21 +86,20 @@ export function Accounts({ onSelectBroker, filters, onOptionsChange }: AccountsP
       .finally(() => setLoading(false));
   }, []);
 
-  // Day P&L = closed today + the floating result (equity − balance), at the pace of the Profit.
   const dayPnl = useMemo(() => {
     const result: Record<string, number> = {};
-    for (const b of balances) {
-      const closed = closedToday[b.broker];
-      if (closed != null) result[b.broker] = closed + b.equity - b.balance;
+    for (const [broker, value] of Object.entries(livePnl)) {
+      if (value !== null) result[broker] = value;
     }
     return result;
-  }, [balances, closedToday]);
+  }, [livePnl]);
 
   const handleWsMessage = useCallback((data: unknown) => {
     if (typeof data !== 'object' || data === null) return;
-    const msg = data as { type: string; broker: string; account: Balance; closedToday?: number | null };
+    const msg = data as { type: string; broker: string; account: Balance; dayPnl?: number | null };
     if (msg.type !== 'account') return;
-    setClosedToday(prev => (prev[msg.broker] === (msg.closedToday ?? null) ? prev : { ...prev, [msg.broker]: msg.closedToday ?? null }));
+    const value = msg.dayPnl ?? null;
+    setLivePnl(prev => (prev[msg.broker] === value ? prev : { ...prev, [msg.broker]: value }));
     setBalances(prev => {
       const withoutBroker = prev.filter(b => b.broker !== msg.broker);
       // The colour is not in the EA's account message: keep the one loaded from /balances.
