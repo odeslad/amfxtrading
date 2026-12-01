@@ -23,6 +23,8 @@ import { useMaTemplates } from '../../lib/useMaTemplates';
 import { ChartSlot, type ChartSide } from './ChartSlot';
 import { useChartSymbols } from './useChartSymbols';
 import { BulkEditPanel } from '../journal/BulkEditPanel';
+import { EditOrderPanel } from '../journal/EditOrderPanel';
+import { isPending } from '../journal/utils/position';
 import { ClosePositionPanel } from '../journal/ClosePositionPanel';
 import { SplitLayoutsPanel } from './SplitLayoutsPanel';
 import { isLinkedLayout, useSplitLayouts, type SplitLayout } from '../../lib/useSplitLayouts';
@@ -58,6 +60,15 @@ interface SplitState {
 }
 
 const EMPTY_POSITIONS: Position[] = [];
+
+// Keeps the orders of an open edit panel on the live feed; one that fills leaves it, and one
+// missing from a message stays, since a broker can send an empty list for a moment.
+function followLiveOrders(edited: Position[], broker: string, rows: Position[]): Position[] {
+  if (!edited.some(p => p.broker === broker && isPending(p.type))) return edited;
+  return edited
+    .map(p => (p.broker === broker ? rows.find(r => r.ticket === p.ticket) ?? p : p))
+    .filter(p => isPending(p.type));
+}
 
 const DEFAULT_SPLIT: SplitState = { on: false, rightTimeframe: 'H4', ratio: 0.5 };
 const SPLIT_RATIO_MIN = 0.25;
@@ -180,8 +191,11 @@ export function ChartPage() {
   // read when an action on a grouped entry must reach its siblings on other brokers.
   const everyBrokerRowsRef = useRef<Record<string, Position[]>>({});
   const everyRow = useCallback((): Position[] => Object.values(everyBrokerRowsRef.current).flat(), []);
+  // The entry and the open members of its group, taken when the panel opens.
+  const [editGroup, setEditGroup] = useState<Position[]>([]);
   const acceptPositions = useCallback((positionsBroker: string, list: Position[]) => {
     everyBrokerRowsRef.current[positionsBroker] = list;
+    setEditGroup(prev => followLiveOrders(prev, positionsBroker, list));
     if (!shownBrokersRef.current.includes(positionsBroker)) return;
     const sig = positionsSignature(list);
     if (sig === positionsSigRef.current[positionsBroker]) return;
@@ -191,8 +205,6 @@ export function ChartPage() {
   const positions = positionsByBroker[broker] ?? EMPTY_POSITIONS;
   const [editPosition, setEditPosition] = useState<Position | null>(null);
   const [closePosition, setClosePosition] = useState<Position | null>(null);
-  // The entry and the open members of its group, taken when the panel opens.
-  const [editGroup, setEditGroup] = useState<Position[]>([]);
   const [closeGroup, setCloseGroup] = useState<Position[]>([]);
   const [showSpread, setShowSpread] = useState(false);
   const [trendlineAppearance, setTrendlineAppearance] = useState<TrendlineAppearance>({ color: '#8c8c8c', style: 'dashed', width: 1 });
@@ -534,13 +546,18 @@ export function ChartPage() {
     setNewTradeOrder(order ? { ...order, key: Date.now() } : undefined);
     setNewTradeOpen(true);
     setEditPosition(null);
+    setEditGroup(EMPTY_POSITIONS);
   }, []);
   const openNewTradeLeft = useCallback((tf: string, order?: { action: CommandAction; price: number }) => openNewTradeFor('left', tf, order), [openNewTradeFor]);
   const openNewTradeRight = useCallback((tf: string, order?: { action: CommandAction; price: number }) => openNewTradeFor('right', tf, order), [openNewTradeFor]);
   const closeNewTrade = useCallback(() => setNewTradeOpen(false), []);
-  const clearEdit = useCallback(() => setEditPosition(null), []);
+  const clearEdit = useCallback(() => { setEditPosition(null); setEditGroup(EMPTY_POSITIONS); }, []);
   const clearClose = useCallback(() => setClosePosition(null), []);
-  const editPositions = editPosition ? editGroup : EMPTY_POSITIONS;
+  const editingOrder = !!editPosition && isPending(editPosition.type);
+  const editPositions = editingOrder ? EMPTY_POSITIONS : editGroup;
+  const editOrders = editingOrder ? editGroup : EMPTY_POSITIONS;
+  // A new entry remounts its panel, so values typed for the previous one never reach it.
+  const editKey = editPosition ? `${editPosition.broker}:${editPosition.ticket}` : '';
   const closePositions = closePosition ? closeGroup : EMPTY_POSITIONS;
 
   const toggleAlertsFor = useCallback((side: ChartSide) => {
@@ -730,9 +747,17 @@ export function ChartPage() {
       </div>
       <NewTradePanel docked open={newTradeOpen} onClose={closeNewTrade} initialBroker={panelBroker} initialSymbol={panelSymbol} initialTimeframe={newTradeTimeframe} initialOrder={newTradeOrder} />
       <BulkEditPanel
+        key={`position:${editKey}`}
         docked
-        open={!!editPosition}
+        open={!!editPosition && !editingOrder}
         positions={editPositions}
+        onClose={clearEdit}
+      />
+      <EditOrderPanel
+        key={`order:${editKey}`}
+        docked
+        open={editOrders.length > 0}
+        orders={editOrders}
         onClose={clearEdit}
       />
       </div>
