@@ -19,6 +19,7 @@ import { syncColors } from './store/positionColors';
 import { entryGroups } from './store/entry-groups';
 import { register, isPipeLive, pipeStateOf } from './store/liveness';
 import { closedToday } from './store/closed-today';
+import { dayPnl } from './store/day-pnl';
 import { setBroadcaster } from './routes/commands';
 import { evaluateAlerts, setAlertBroadcaster } from './alerts/alert-evaluator';
 import { refreshAlerts } from './alerts/alert-store';
@@ -47,6 +48,13 @@ function startBroker(brokerName: string, bridgePath: string, wss: Wss) {
   // Spec 064: only a live pipe gets a Day P&L, so a broker whose EA is gone turns inactive.
   const closedNow = (): number | null =>
     isPipeLive(pipeStateOf(brokerName) ?? 'connected') ? closedToday.get(brokerName, brokerOffset) : null;
+  // Only the pipe may start a day: account.json can be up to a minute old (spec 068).
+  const dayPnlNow = (account: { equity: number; balance: number }, closed: number | null, fromPipe: boolean): number | null => {
+    if (!isPipeLive(pipeStateOf(brokerName) ?? 'connected')) return null;
+    const value = fromPipe ? dayPnl.update(brokerName, account.equity) : dayPnl.peek(brokerName, account.equity);
+    if (value !== 'not-started') return value;
+    return closed === null ? null : closed + account.equity - account.balance;
+  };
   const candleCloses = createCandleCloseState();
 
   pipe?.on('ticks', (batch) => {
@@ -81,7 +89,9 @@ function startBroker(brokerName: string, bridgePath: string, wss: Wss) {
   pipe?.on('account', (account) => {
     currency = account.currency ?? currency;
     setAccount(brokerName, { balance: account.balance, currency: account.currency ?? currency });
-    if (features.wsBroadcast) wss.broadcastAccount(brokerName, account, closedNow());
+    const closed = closedNow();
+    const day = dayPnlNow(account, closed, true);
+    if (features.wsBroadcast) wss.broadcastAccount(brokerName, account, closed, day);
   });
 
   // The watcher awaits each handler and logs failures with its own prefix.
@@ -93,13 +103,16 @@ function startBroker(brokerName: string, bridgePath: string, wss: Wss) {
     await syncTrades(brokerName, trades);
     await syncBalanceOperations(brokerName, operations);
     await closedToday.refresh(brokerName, brokerOffset);
+    await dayPnl.refreshOperations(brokerName);
     // The watcher only hands a history whose content changed.
     if (features.wsBroadcast) wss.broadcastTradesUpdated(brokerName);
   });
 
   watcher?.onAccount(async (account) => {
     currency = account.currency ?? currency;
-    if (features.wsBroadcast) wss.broadcastAccount(brokerName, account, closedNow());
+    const closed = closedNow();
+    const day = dayPnlNow(account, closed, false);
+    if (features.wsBroadcast) wss.broadcastAccount(brokerName, account, closed, day);
     await saveDailyBalances(brokerName, account);
   });
 

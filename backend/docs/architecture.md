@@ -144,7 +144,7 @@ Every router except `/auth` and `/health` sits behind `requireAuth`: the JWT tra
 | `/positions` | `GET /live`, `PATCH /color` | Open positions from the stores; colour per ticket |
 | `/split-layouts` | `GET`, `PUT` | Spec 063: the user's named split layouts (broker, pair and timeframe of each chart); `PUT { layouts }` replaces the whole list in a transaction (≤ 20, names unique, brokers from `brokers.json`, timeframes M5 · M15 · H1 · H4 · D1) and sends `split_layouts` to the user |
 | `/entry-groups` | `GET`, `DELETE /members` | Spec 062: groups of entries placed with a mirror preset; `DELETE` takes `{ broker, ticket }` out of its group (`404` when not grouped) |
-| `/balances` | `GET`, `PATCH /color` | Daily balance rows with the account colour (spec 055); set an account colour. The Day P&L no longer has a route: its closed part comes with the WS `account` message (spec 064) |
+| `/balances` | `GET`, `PATCH /color` | Daily balance rows with the account colour (spec 055); set an account colour. The Day P&L no longer has a route: it comes with the WS `account` message (spec 068) |
 | `/settings` | `GET`, `PUT` | EA mirror settings per broker, display settings and `visibility` (brokers and per-broker symbols hidden from the frontend; purely visual, spec 024); `display.quickOrders` (spec 054) is validated like New Trade (risk % and R need an SL, the preset must exist) |
 | `/symbols` | `GET` | Symbols with a tick per broker |
 | `/candles` | `GET` | Closed candles (`before` / `after` paging, up to 5 000) |
@@ -226,7 +226,7 @@ Every message is `{ "type", … }` with `broker` at the root (never per item):
 |--------|---------|--------|
 | `ticks` | `{ broker, ticks: [ …tick ] }` | pipe, every 100 ms, only when `FEATURE_WS_BROADCAST` is on, and only the pairs the client subscribed to (below) |
 | `positions` | `{ broker, currency, brokerOffset, positions: [ …open positions with current bid/ask and colour ] }` | pipe, every 1 s |
-| `account` | `{ broker, account, closedToday }` | pipe every 1 s, and `account.json` when its content changes. `closedToday` (spec 064) is the net result of the trades closed since the broker's midnight, kept in memory by `store/closed-today.ts` and recomputed once after each history with changes and on a new broker day; `null` while the pipe is not live or the value is not ready. Accounts shows Day P&L = `closedToday + equity − balance` |
+| `account` | `{ broker, account, closedToday, dayPnl }` | pipe every 1 s, and `account.json` when its content changes. `closedToday` (spec 064) is the net result of the trades closed since the broker's midnight, kept in memory by `store/closed-today.ts` and recomputed once after each history with changes and on a new broker day; `null` while the pipe is not live or the value is not ready. `dayPnl` (spec 068) is the equity minus the equity stored at the start of the trading day (23:00 Europe/Madrid, `account_day_starts`) minus the balance operations since; a broker without any stored start gets `closedToday + equity − balance` until its first day starts. `closedToday` goes once the frontend that reads `dayPnl` is validated |
 | `trades_updated` | `{ broker }` | the watcher synced a changed `history.json` (spec 030): History and Stats refetch |
 | `candle` | `{ broker, symbol, timeframe, time, open, high, low, close }` | a candle closed on the tick stream (`<tf>_time` changed, spec 025): stored at once unless the EA's file already wrote it, `time` in seconds |
 | `command_result` | `{ id, status, ticket?, error?, late? }` | command bridge |
@@ -281,6 +281,7 @@ Managed with **Prisma**; see `prisma/schema.prisma`. Migrations are hand-written
 | `candle_syncs` | `/candle-sync`, sync watcher | one row per broker and timeframe: `target`, `candleCount`, `lastSyncAt`, `state`, `detail`, `requestId` (spec 049) |
 | `trades` | file watcher | `createMany({ skipDuplicates })` by ticket, never updated; indexes `(broker, closeTime)`, `(closeTime)`, `(broker, symbol)` |
 | `balance_operations` | file watcher | deposits/withdrawals from `history.json`, `createMany({ skipDuplicates })` by ticket |
+| `account_day_starts` | `store/day-pnl.ts` | one row per broker and trading day (`day` = Madrid date it ends on): first pipe `equity` at or after 23:00 Madrid, `takenAt`, and `operations`, the sum of the balance operations of the previous 48 h, so later deposits are told apart without comparing times; never overwritten (spec 068) |
 | `balances` | file watcher | one `upsert` per broker and UTC `day`, `timestamp` refreshed on every poll |
 | `mirror_presets` | `/settings` | Named mirror presets, per-broker config as JSON (spec 033) |
 | `settings_display` | `/settings` | display settings (single row) plus `hiddenBrokers` (visibility, spec 024) and `hiddenSymbols` (unused since spec 056, which turned those symbols off in each `config.json`; kept until a later clean-up) and `quickOrders` (JSON or null: size lots / risk %, SL pips, TP pips or R, optional mirror preset; the chart menu's quick orders, spec 054) |
