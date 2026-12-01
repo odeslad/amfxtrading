@@ -298,14 +298,18 @@
   transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
 }
 
-.actionBtn.buy:hover,
+@media (hover: hover) {
+  .actionBtn:hover {
+    color: var(--text);
+  }
+}
+
 .actionBtn.buy.actionBtnActive {
   border-color: var(--green);
   color: var(--green);
   background: rgba(76, 175, 132, 0.1);
 }
 
-.actionBtn.sell:hover,
 .actionBtn.sell.actionBtnActive {
   border-color: var(--red);
   color: var(--red);
