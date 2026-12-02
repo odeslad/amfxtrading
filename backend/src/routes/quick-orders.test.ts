@@ -19,6 +19,11 @@ describe('parseQuickOrders', () => {
     expect(parseQuickOrders({ lotsMode: 'fixed', size: 0.1, tpMode: 'pips', tp: 30 })?.tp).toBe(30);
   });
 
+  it('accepts Risk % or a TP in R without a stop loss in pips (spec 070)', () => {
+    expect(parseQuickOrders({ lotsMode: 'risk_pct', size: 0.5 })?.slPips).toBeNull();
+    expect(parseQuickOrders({ lotsMode: 'fixed', size: 0.1, tpMode: 'r', tp: 2 })?.tp).toBe(2);
+  });
+
   it('rejects invalid values with 400', () => {
     const bad = [
       { ...valid, size: 0 },
@@ -27,8 +32,6 @@ describe('parseQuickOrders', () => {
       { ...valid, tpMode: 'r', tp: null },
       { ...valid, tpMode: null, tp: 2 },
       { ...valid, tpMode: 'ratio' },
-      { lotsMode: 'fixed', size: 0.1, tpMode: 'r', tp: 2 },
-      { lotsMode: 'risk_pct', size: 0.5 },
       { ...valid, mirrorPresetId: 0 },
     ];
     for (const value of bad) expect(() => parseQuickOrders(value)).toThrow(BadRequest);

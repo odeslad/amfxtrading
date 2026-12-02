@@ -34,8 +34,7 @@ export function parseQuickOrders(value: unknown): QuickOrders | null | undefined
     ? null : integer(row.mirrorPresetId, `${KEY}.mirrorPresetId`, { min: 1 });
 
   if ((tpMode === null) !== (tp === null)) throw new BadRequest(`${KEY}.tpMode and tp go together`);
-  if (tpMode === 'r' && slPips === null) throw new BadRequest(`${KEY}: a take profit in R needs a stop loss`);
-  if (lotsMode === 'risk_pct' && slPips === null) throw new BadRequest(`${KEY}: risk % sizing needs a stop loss`);
+  // Spec 070: with Risk % the stop loss may come from the chart click, so it is checked when the order is built.
   return { lotsMode, size, slPips, tpMode, tp, mirrorPresetId };
 }
 
