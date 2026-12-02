@@ -63,6 +63,7 @@ interface DisplayInput {
   fibLevels?: number[];
   emaTrades?: EmaTradesSettings;
   quickOrders?: QuickOrders | null;
+  hiddenAccountColumns?: AccountColumnKey[];
 }
 
 interface Visibility {
@@ -89,6 +90,7 @@ interface DisplayRow {
   emaTradesTpRatio: number;
   emaTradesLabels: string[];
   hiddenBrokers: string[];
+  hiddenAccountColumns: string[];
   hiddenSymbols: Prisma.JsonValue;
   quickOrders: Prisma.JsonValue;
 }
@@ -213,6 +215,20 @@ function emaTradesColumns(value: EmaTradesSettings) {
 const quickOrdersColumn = (value: QuickOrders | null): Prisma.InputJsonValue | typeof Prisma.DbNull =>
   value === null ? Prisma.DbNull : (value as unknown as Prisma.InputJsonValue);
 
+// Spec 069: Journal › Accounts columns that can be turned off; Broker always stays.
+const ACCOUNT_COLUMN_KEYS = [
+  'name', 'number', 'trades', 'balance', 'equity', 'profit', 'dayPnl', 'weekPnl', 'monthPnl',
+  'margin', 'freeMargin', 'leverage', 'currency',
+] as const;
+type AccountColumnKey = (typeof ACCOUNT_COLUMN_KEYS)[number];
+
+function parseHiddenAccountColumns(value: unknown): AccountColumnKey[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value)) throw new BadRequest('display.hiddenAccountColumns must be an array');
+  const keys = new Set(value.map((item, i) => oneOf(item, `display.hiddenAccountColumns[${i}]`, ACCOUNT_COLUMN_KEYS)));
+  return ACCOUNT_COLUMN_KEYS.filter(key => keys.has(key));
+}
+
 export function parseDisplay(value: unknown): DisplayInput {
   const row = bodyRecord(value);
   return {
@@ -226,6 +242,7 @@ export function parseDisplay(value: unknown): DisplayInput {
     fibLevels: parseFibLevels(row.fibLevels),
     emaTrades: parseEmaTrades(row.emaTrades),
     quickOrders: parseQuickOrders(row.quickOrders),
+    hiddenAccountColumns: parseHiddenAccountColumns(row.hiddenAccountColumns),
   };
 }
 
@@ -281,6 +298,7 @@ function toResponse(presets: PresetRow[], display: DisplayRow | null) {
       fibLevels: display?.fibLevels ?? DEFAULT_FIB_LEVELS,
       emaTrades: emaTradesOf(display),
       quickOrders: readQuickOrders(display?.quickOrders, presets.map(p => p.id)),
+      hiddenAccountColumns: display?.hiddenAccountColumns ?? [],
     },
     visibility: {
       hiddenBrokers: display?.hiddenBrokers ?? [],
@@ -346,6 +364,7 @@ router.put('/', asyncRoute(async (req, res) => {
       ...(display.fibLevels !== undefined ? { fibLevels: display.fibLevels } : {}),
       ...(display.emaTrades !== undefined ? emaTradesColumns(display.emaTrades) : {}),
       ...(display.quickOrders !== undefined ? { quickOrders: quickOrdersColumn(display.quickOrders) } : {}),
+      ...(display.hiddenAccountColumns !== undefined ? { hiddenAccountColumns: display.hiddenAccountColumns } : {}),
     };
     // Spec 056: hidden symbols became pairs turned off in each EA's config.json; an old client's list is ignored.
     const visibilityFields = visibility === undefined ? {} : { hiddenBrokers: visibility.hiddenBrokers };
@@ -365,6 +384,7 @@ router.put('/', asyncRoute(async (req, res) => {
           fibLevels: display?.fibLevels ?? DEFAULT_FIB_LEVELS,
           ...emaTradesColumns(display?.emaTrades ?? DEFAULT_EMA_TRADES),
           ...(display?.quickOrders ? { quickOrders: quickOrdersColumn(display.quickOrders) } : {}),
+          hiddenAccountColumns: display?.hiddenAccountColumns ?? [],
           ...visibilityFields,
         },
       })

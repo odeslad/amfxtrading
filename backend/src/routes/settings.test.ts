@@ -123,3 +123,21 @@ describe('parsePresets', () => {
     expect(() => parsePresets([{ name: 'A', brokers: [{ ...broker, lotsMode: 'all' }] }])).toThrow(BadRequest);
   });
 });
+
+describe('parseDisplay hiddenAccountColumns', () => {
+  it('leaves it undefined when absent, so the stored value is kept', () => {
+    expect(parseDisplay({ pnlMode: 'net' }).hiddenAccountColumns).toBeUndefined();
+  });
+
+  it('accepts known keys, deduplicated and in canonical order', () => {
+    expect(parseDisplay({ pnlMode: 'net', hiddenAccountColumns: ['leverage', 'number', 'leverage'] }).hiddenAccountColumns)
+      .toEqual(['number', 'leverage']);
+    expect(parseDisplay({ pnlMode: 'net', hiddenAccountColumns: [] }).hiddenAccountColumns).toEqual([]);
+  });
+
+  it('rejects broker, an unknown key or a non-array with 400', () => {
+    expect(() => parseDisplay({ pnlMode: 'net', hiddenAccountColumns: ['broker'] })).toThrow(BadRequest);
+    expect(() => parseDisplay({ pnlMode: 'net', hiddenAccountColumns: ['xxx'] })).toThrow(BadRequest);
+    expect(() => parseDisplay({ pnlMode: 'net', hiddenAccountColumns: 'number' })).toThrow(BadRequest);
+  });
+});
