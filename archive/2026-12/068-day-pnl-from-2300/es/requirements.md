@@ -1,6 +1,6 @@
 # 068 — Day P&L desde las 23:00
 
-> Estado: **aprobada**
+> Estado: **cerrada**
 
 ## Contexto
 Diario › Accounts muestra un Day P&L por broker: las operaciones cerradas hoy (día del broker) más todo el resultado flotante de las posiciones abiertas (spec 064). Una posición abierta en un día anterior mete en hoy todo su flotante y, al cerrarse, cuenta hoy su resultado completo. El Day P&L debe mostrar solo lo que la cuenta ha ganado o perdido desde las 23:00 (hora de España) de la jornada actual.

@@ -1,6 +1,6 @@
 # 068 — Day P&L since 23:00
 
-> Status: **approved**
+> Status: **closed**
 
 ## Context
 Journal › Accounts shows a Day P&L per broker: the trades closed today (broker day) plus the whole floating result of the open positions (spec 064). A position opened on an earlier day brings all its floating result into today, and when it closes, its whole result counts today. The Day P&L must show only what the account has won or lost since 23:00 (Spain time) of the current trading day.

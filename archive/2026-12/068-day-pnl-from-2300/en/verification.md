@@ -6,7 +6,8 @@
 | 2 | vitest + lint/typecheck/test/build | ✅ | 2.5 SP | 1.25 SP |
 $&
 $&
-| 5 | vitest + lint/typecheck/test/build + deploy | ✅ (deploy 🕐) | 0.5 SP | 0.25 SP |
+$&
+| 6 | manual | ✅ | 0.25 SP | 0.25 SP |
 
 ## Task 1 — [db] account_day_starts
 - `prisma generate` ✅ · `migrate diff` from the committed schema to the new one gives exactly the SQL of the migration ✅ · backend build ✅. Not applied to any database yet.
@@ -28,3 +29,9 @@ $&
 ## Task 5 — [backend] remove closedToday
 - `store/closed-today.ts` and its tests removed; `closedToday` leaves the WS `account` message (the frontend no longer read it). The deployment-day transition is gone: a broker without a start for the day takes its first pipe reading, like a broker that was offline at 23:00.
 - lint ✅ · typecheck ✅ · 282 tests ✅ · build ✅.
+- Deploy green. After the restart no start was taken again: the 9 stored starts were loaded, so the figure kept its value.
+
+## Task 6 — [specs] close
+- Backend build ✅ · frontend build ✅. Total: estimated 4.25 SP, actual 2.75 SP. Calibration: backend logic with good unit tests takes about half of the estimate.
+- Agreed change: balance operations compared by their sum over 48 h, not by their time (task 2).
+- solidary and solidary III have no start: their accounts send equity 0, so they get no Day P&L until they hold money. FTMO and solidary isa are offline; they take their start at their first reading once connected.

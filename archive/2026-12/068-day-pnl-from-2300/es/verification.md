@@ -6,7 +6,8 @@
 | 2 | vitest + lint/typecheck/test/build | ✅ | 2.5 SP | 1.25 SP |
 $&
 $&
-| 5 | vitest + lint/typecheck/test/build + despliegue | ✅ (despliegue 🕐) | 0.5 SP | 0.25 SP |
+$&
+| 6 | manual | ✅ | 0.25 SP | 0.25 SP |
 
 ## Tarea 1 — [db] account_day_starts
 - `prisma generate` ✅ · `migrate diff` del esquema en git al nuevo da exactamente el SQL de la migración ✅ · build del backend ✅. Sin aplicar aún a ninguna base de datos.
@@ -28,3 +29,9 @@ $&
 ## Tarea 5 — [backend] quitar closedToday
 - `store/closed-today.ts` y sus tests eliminados; `closedToday` sale del mensaje WS `account` (el frontend ya no lo leía). Desaparece la transición del día del despliegue: un broker sin inicio para la jornada toma su primera lectura del pipe, como uno que estaba apagado a las 23:00.
 - lint ✅ · typecheck ✅ · 282 tests ✅ · build ✅.
+- Despliegue en verde. Tras el reinicio no se tomó ningún inicio de nuevo: se cargaron los 9 guardados, así que la cifra conservó su valor.
+
+## Tarea 6 — [specs] cierre
+- Build del backend ✅ · build del frontend ✅. Total: estimado 4.25 SP, real 2.75 SP. Calibración: la lógica de backend con buenos tests unitarios lleva cerca de la mitad de lo estimado.
+- Cambio acordado: las operaciones de balance se comparan por su suma en 48 h, no por su hora (tarea 2).
+- solidary y solidary III no tienen inicio: sus cuentas envían equity 0, así que no tienen Day P&L hasta que tengan dinero. FTMO y solidary isa están apagados; tomarán su inicio con la primera lectura al conectarse.
