@@ -199,7 +199,7 @@ export function SettingsPage() {
   }, []);
 
   const validateSettings = useCallback((body: typeof settingsBody): string | null =>
-    quickOrdersError(body.display.quickOrders) ?? (body.presets.some(p => p.name === '') ? 'A preset needs a name' : null), []);
+    quickOrdersError(body.display.quickOrders, body.presets.filter((p): p is typeof p & { id: number } => p.id !== undefined)) ?? (body.presets.some(p => p.name === '') ? 'A preset needs a name' : null), []);
 
   const settingsSave = useAutosave(settingsBody, { save: saveSettings, validate: validateSettings, enabled: loaded });
 

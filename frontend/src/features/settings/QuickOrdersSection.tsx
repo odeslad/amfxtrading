@@ -19,7 +19,7 @@ const TP_MODES: SegmentOption<QuickTpMode>[] = [{ value: 'pips', label: 'Pips' }
 
 export function QuickOrdersSection({ value, presets, onChange }: QuickOrdersSectionProps) {
   const savedPresets = presets.filter((p): p is MirrorPreset & { id: number } => p.id !== undefined);
-  const error = quickOrdersError(value);
+  const error = quickOrdersError(value, savedPresets);
   const sizeFromPreset = value?.mirrorPresetId != null;
 
   const patch = (next: Partial<QuickOrders>) => value && onChange({ ...value, ...next });
