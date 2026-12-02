@@ -1,14 +1,16 @@
-import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useEffect, useState, useCallback, useMemo, type ReactNode } from 'react';
 import { apiFetch, errorMessage } from '../../lib/api';
 import { useWs } from '../../lib/useWs';
 import { useSort, type SortColumn } from '../../lib/useSort';
 import { isVisible, useVisibility, visibleBrokers } from '../../lib/visibility';
+import { useDisplaySettings } from '../../lib/useDisplaySettings';
 import { useLivePositions } from './useLivePositions';
 import { fmt, currencySymbol, isPending } from './utils/position';
 import { AccountCard } from './AccountCard';
 import { matchesColorFilter } from './utils/colorFilter';
 import { ColorSwatchButton } from './ColorBadge';
 import { apiSend } from '../../lib/api';
+import { ACCOUNT_COLUMNS, NO_PNL, PERIOD_OF, isColumnShown, type AccountColumnKey, type PeriodPnl } from './accountColumns';
 import styles from './JournalPage.module.css';
 
 interface Balance {
@@ -30,13 +32,6 @@ interface Balance {
 
 const countsLabel = (c: AccountCounts): string => `${c.trades} / ${c.orders}`;
 
-const dayPnlClass = (value: number): string =>
-  value === 0 ? styles.muted : value > 0 ? styles.profit : styles.loss;
-
-type ColumnKey =
-  | 'broker' | 'name' | 'number' | 'trades' | 'balance' | 'equity' | 'profit'
-  | 'dayPnl' | 'margin' | 'freeMargin' | 'leverage' | 'currency';
-
 // Spec 055: open positions and pending orders per broker, from the live feed.
 export interface AccountCounts {
   trades: number;
@@ -45,20 +40,38 @@ export interface AccountCounts {
 
 const NO_COUNTS: AccountCounts = { trades: 0, orders: 0 };
 
-const buildColumns = (dayPnl: Record<string, number>, counts: Map<string, AccountCounts>): SortColumn<Balance, ColumnKey>[] => [
-  { key: 'broker', label: 'Broker', value: b => b.broker },
-  { key: 'name', label: 'Account', value: b => b.name },
-  { key: 'number', label: 'Number', value: b => b.number },
-  { key: 'trades', label: 'Tr. / Or.', value: b => counts.get(b.broker)?.trades ?? 0 },
-  { key: 'balance', label: 'Balance', value: b => b.balance },
-  { key: 'equity', label: 'Equity', value: b => b.equity },
-  { key: 'profit', label: 'Profit', value: b => b.profit },
-  { key: 'dayPnl', label: 'Day P&L', value: b => dayPnl[b.broker] },
-  { key: 'margin', label: 'Margin', value: b => b.margin },
-  { key: 'freeMargin', label: 'Free Margin', value: b => b.freeMargin },
-  { key: 'leverage', label: 'Leverage', value: b => b.leverage },
-  { key: 'currency', label: 'Currency', value: b => b.currency },
-];
+const sortValue = (key: AccountColumnKey, b: Balance, pnl: PeriodPnl, counts: Map<string, AccountCounts>): string | number | null => {
+  const period = PERIOD_OF[key];
+  if (period) return pnl[period];
+  switch (key) {
+    case 'broker': return b.broker;
+    case 'name': return b.name;
+    case 'number': return b.number;
+    case 'trades': return counts.get(b.broker)?.trades ?? 0;
+    case 'balance': return b.balance;
+    case 'equity': return b.equity;
+    case 'profit': return b.profit;
+    case 'margin': return b.margin;
+    case 'freeMargin': return b.freeMargin;
+    case 'leverage': return b.leverage;
+    default: return b.currency;
+  }
+};
+
+const buildColumns = (
+  hidden: readonly string[], livePnl: Record<string, PeriodPnl>, counts: Map<string, AccountCounts>,
+): SortColumn<Balance, AccountColumnKey>[] =>
+  ACCOUNT_COLUMNS.filter(c => isColumnShown(hidden, c.key)).map(c => ({
+    key: c.key,
+    label: c.label,
+    value: b => sortValue(c.key, b, livePnl[b.broker] ?? NO_PNL, counts),
+  }));
+
+const signedMoney = (value: number | null, currency: string): string =>
+  value == null ? '—' : `${value >= 0 ? '+' : ''}${fmt(value, 2)} ${currencySymbol(currency)}`;
+
+const pnlClass = (value: number | null): string =>
+  value == null || value === 0 ? styles.muted : value > 0 ? styles.profit : styles.loss;
 
 export interface AccountFilters {
   broker: string;
@@ -74,8 +87,9 @@ interface AccountsProps {
 
 export function Accounts({ onSelectBroker, filters, onOptionsChange }: AccountsProps) {
   const [balances, setBalances] = useState<Balance[]>([]);
-  // Spec 068: the result since 23:00 comes with each account message; null while the pipe is not live.
-  const [livePnl, setLivePnl] = useState<Record<string, number | null>>({});
+  // Specs 068/069: the results since the day, week and month started come with each account message;
+  // null while the pipe is not live.
+  const [livePnl, setLivePnl] = useState<Record<string, PeriodPnl>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -86,20 +100,19 @@ export function Accounts({ onSelectBroker, filters, onOptionsChange }: AccountsP
       .finally(() => setLoading(false));
   }, []);
 
-  const dayPnl = useMemo(() => {
-    const result: Record<string, number> = {};
-    for (const [broker, value] of Object.entries(livePnl)) {
-      if (value !== null) result[broker] = value;
-    }
-    return result;
-  }, [livePnl]);
-
   const handleWsMessage = useCallback((data: unknown) => {
     if (typeof data !== 'object' || data === null) return;
-    const msg = data as { type: string; broker: string; account: Balance; dayPnl?: number | null };
+    const msg = data as {
+      type: string; broker: string; account: Balance;
+      dayPnl?: number | null; weekPnl?: number | null; monthPnl?: number | null;
+    };
     if (msg.type !== 'account') return;
-    const value = msg.dayPnl ?? null;
-    setLivePnl(prev => (prev[msg.broker] === value ? prev : { ...prev, [msg.broker]: value }));
+    const value: PeriodPnl = { day: msg.dayPnl ?? null, week: msg.weekPnl ?? null, month: msg.monthPnl ?? null };
+    setLivePnl(prev => {
+      const old = prev[msg.broker];
+      const same = old !== undefined && old.day === value.day && old.week === value.week && old.month === value.month;
+      return same ? prev : { ...prev, [msg.broker]: value };
+    });
     setBalances(prev => {
       const withoutBroker = prev.filter(b => b.broker !== msg.broker);
       // The colour is not in the EA's account message: keep the one loaded from /balances.
@@ -129,7 +142,11 @@ export function Accounts({ onSelectBroker, filters, onOptionsChange }: AccountsP
     }
     return map;
   }, [positions, visibility]);
-  const columns = useMemo(() => buildColumns(dayPnl, counts), [dayPnl, counts]);
+  const { hiddenAccountColumns } = useDisplaySettings();
+  const columns = useMemo(
+    () => buildColumns(hiddenAccountColumns, livePnl, counts),
+    [hiddenAccountColumns, livePnl, counts],
+  );
   const nameQuery = filters.name.trim().toLowerCase();
   const filtered = useMemo(
     () => visible.filter(b => (!filters.broker || b.broker === filters.broker) && (!nameQuery || b.name.toLowerCase().includes(nameQuery)) && matchesColorFilter(filters.color, b.color)),
@@ -144,6 +161,30 @@ export function Accounts({ onSelectBroker, filters, onOptionsChange }: AccountsP
     });
   }, [optionsKey, onOptionsChange]);
   const { sorted, sort, toggle } = useSort(filtered, columns, { key: 'broker', dir: 'asc' });
+
+  const colorButton = (b: Balance) => (
+    <ColorSwatchButton color={b.color} label={`${b.broker} colour`} onChange={c => setColor(b.broker, c)} onCycle={saveColor(b.broker)} />
+  );
+
+  const cellOf = (key: AccountColumnKey, b: Balance): [string | undefined, ReactNode] => {
+    const pnl = livePnl[b.broker] ?? NO_PNL;
+    const period = PERIOD_OF[key];
+    if (period) return [pnlClass(pnl[period]), signedMoney(pnl[period], b.currency)];
+    const money = (value: number) => `${fmt(value, 2)} ${currencySymbol(b.currency)}`;
+    switch (key) {
+      case 'broker': return [styles.broker, b.broker];
+      case 'name': return [undefined, <span className={styles.symbolCell}>{colorButton(b)}{b.name}</span>];
+      case 'number': return [undefined, b.number];
+      case 'trades': return [undefined, countsLabel(counts.get(b.broker) ?? NO_COUNTS)];
+      case 'balance': return [undefined, money(b.balance)];
+      case 'equity': return [undefined, money(b.equity)];
+      case 'profit': return [b.profit >= 0 ? styles.profit : styles.loss, signedMoney(b.profit, b.currency)];
+      case 'margin': return [undefined, money(b.margin)];
+      case 'freeMargin': return [undefined, money(b.freeMargin)];
+      case 'leverage': return [undefined, `1:${b.leverage}`];
+      default: return [undefined, b.currency];
+    }
+  };
 
   if (loading) return <div className={styles.empty}>Loading...</div>;
   if (error) return <div className={styles.empty}>{error}</div>;
@@ -175,34 +216,15 @@ export function Accounts({ onSelectBroker, filters, onOptionsChange }: AccountsP
                 key={b.broker}
                 className={[
                   onSelectBroker ? styles.accountRow : '',
-                  dayPnl[b.broker] == null ? styles.inactiveRow : '',
+                  (livePnl[b.broker] ?? NO_PNL).day == null ? styles.inactiveRow : '',
                 ].join(' ')}
                 onDoubleClick={() => onSelectBroker?.(b.broker)}
                 title={onSelectBroker ? 'Double-click to see positions' : undefined}
               >
-                <td className={styles.broker}>{b.broker}</td>
-                <td>
-                  <span className={styles.symbolCell}>
-                    <ColorSwatchButton color={b.color} label={`${b.broker} colour`} onChange={c => setColor(b.broker, c)} onCycle={saveColor(b.broker)} />
-                    {b.name}
-                  </span>
-                </td>
-                <td>{b.number}</td>
-                <td>{countsLabel(counts.get(b.broker) ?? NO_COUNTS)}</td>
-                <td>{fmt(b.balance, 2)} {currencySymbol(b.currency)}</td>
-                <td>{fmt(b.equity, 2)} {currencySymbol(b.currency)}</td>
-                <td className={b.profit >= 0 ? styles.profit : styles.loss}>
-                  {b.profit >= 0 ? '+' : ''}{fmt(b.profit, 2)} {currencySymbol(b.currency)}
-                </td>
-                <td className={dayPnl[b.broker] != null ? dayPnlClass(dayPnl[b.broker]) : styles.muted}>
-                  {dayPnl[b.broker] != null
-                    ? `${dayPnl[b.broker] >= 0 ? '+' : ''}${fmt(dayPnl[b.broker], 2)} ${currencySymbol(b.currency)}`
-                    : '—'}
-                </td>
-                <td>{fmt(b.margin, 2)} {currencySymbol(b.currency)}</td>
-                <td>{fmt(b.freeMargin, 2)} {currencySymbol(b.currency)}</td>
-                <td>1:{b.leverage}</td>
-                <td>{b.currency}</td>
+                {columns.map(c => {
+                  const [className, content] = cellOf(c.key, b);
+                  return <td key={c.key} className={className}>{content}</td>;
+                })}
               </tr>
             ))}
           </tbody>
@@ -211,7 +233,15 @@ export function Accounts({ onSelectBroker, filters, onOptionsChange }: AccountsP
 
       <div className={styles.cards}>
         {sorted.map(b => (
-          <AccountCard key={b.broker} balance={b} dayPnl={dayPnl[b.broker]} counts={countsLabel(counts.get(b.broker) ?? NO_COUNTS)} colorBadge={<ColorSwatchButton color={b.color} label={`${b.broker} colour`} onChange={c => setColor(b.broker, c)} onCycle={saveColor(b.broker)} />} onSelect={onSelectBroker ? () => onSelectBroker(b.broker) : undefined} />
+          <AccountCard
+            key={b.broker}
+            balance={b}
+            pnl={livePnl[b.broker] ?? NO_PNL}
+            hiddenColumns={hiddenAccountColumns}
+            counts={countsLabel(counts.get(b.broker) ?? NO_COUNTS)}
+            colorBadge={colorButton(b)}
+            onSelect={onSelectBroker ? () => onSelectBroker(b.broker) : undefined}
+          />
         ))}
       </div>
     </>
