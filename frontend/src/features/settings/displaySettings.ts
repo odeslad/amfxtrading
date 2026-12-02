@@ -14,6 +14,7 @@ export interface DisplaySettingsForm {
   fibLevels: number[];
   emaTrades: EmaTradesSettings;
   quickOrders: QuickOrders | null;
+  hiddenAccountColumns: string[];
 }
 
 export interface DisplaySettingsProps {

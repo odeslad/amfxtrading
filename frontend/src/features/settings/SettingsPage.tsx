@@ -13,6 +13,7 @@ import type { DisplaySettingsForm } from './displaySettings';
 import { ChartSettings } from './ChartSettings';
 import { CrossTradesSettings } from './CrossTradesSettings';
 import { SetupLevelsSettings } from './SetupLevelsSettings';
+import { JournalSettings } from './JournalSettings';
 import { MaTemplatesSection } from './MaTemplatesSection';
 import { SplitLayoutsSection, type SplitLayoutForm } from './SplitLayoutsSection';
 import { fetchSplitLayouts, saveSplitLayouts, type SplitLayout } from '../../lib/useSplitLayouts';
@@ -35,12 +36,13 @@ import { IconButton, NavList, SaveStatus, type NavItem } from '../../shared/ui';
 import styles from './SettingsPage.module.css';
 import { IconChevron } from '../../shared/ui/icons';
 
-const SECTIONS = ['trading', 'chart', 'indicators', 'alerts', 'brokers', 'system'] as const;
+const SECTIONS = ['trading', 'chart', 'journal', 'indicators', 'alerts', 'brokers', 'system'] as const;
 type SettingsSection = (typeof SECTIONS)[number];
 
 const SECTION_ITEMS: NavItem<SettingsSection>[] = [
   { id: 'trading', label: 'Trading', summary: 'Mirror presets · Quick orders · New trade' },
   { id: 'chart', label: 'Chart', summary: 'P&L · Drawings · Price · Split layouts' },
+  { id: 'journal', label: 'Journal', summary: 'Accounts columns' },
   { id: 'indicators', label: 'Indicators', summary: 'MA templates · Cross trades · SL / TP labels' },
   { id: 'alerts', label: 'Alerts & notifications', summary: 'Rules · Devices' },
   { id: 'brokers', label: 'Brokers & data', summary: 'Brokers · Pairs · Candle history' },
@@ -95,7 +97,7 @@ const toFormPreset = (preset: SavedPreset, brokerNames: string[]): MirrorPreset 
   };
 };
 
-const DEFAULT_DISPLAY: DisplaySettingsForm = { pnlMode: 'net', trendlineColor: '#8c8c8c', trendlineStyle: 'dashed', trendlineWidth: 1, rectLabels: true, showSpread: false, setupLevels: [...SETUP_LEVEL_KEYS], fibLevels: DEFAULT_FIB_LEVELS, emaTrades: DEFAULT_EMA_TRADES, quickOrders: null };
+const DEFAULT_DISPLAY: DisplaySettingsForm = { pnlMode: 'net', trendlineColor: '#8c8c8c', trendlineStyle: 'dashed', trendlineWidth: 1, rectLabels: true, showSpread: false, setupLevels: [...SETUP_LEVEL_KEYS], fibLevels: DEFAULT_FIB_LEVELS, emaTrades: DEFAULT_EMA_TRADES, quickOrders: null, hiddenAccountColumns: [] };
 
 export function SettingsPage() {
   // The section lives in the URL (?section=…), so links and the browser's back button work.
@@ -346,6 +348,8 @@ export function SettingsPage() {
             />
           </>
         );
+      case 'journal':
+        return <JournalSettings display={display} onChange={updateDisplay} />;
       case 'indicators':
         return (
           <>

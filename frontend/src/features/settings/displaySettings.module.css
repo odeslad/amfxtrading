@@ -34,6 +34,11 @@
   width: 80px;
 }
 
+.columnFlow {
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, auto);
+}
+
 @media (max-width: 768px) {
   .cardGrid {
     grid-template-columns: 1fr;
@@ -45,6 +50,11 @@
 
   .fieldGrid {
     grid-template-columns: 1fr;
+  }
+
+  .columnFlow {
+    grid-auto-flow: row;
+    grid-template-rows: none;
   }
 
   .number {
