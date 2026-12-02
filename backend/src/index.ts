@@ -18,7 +18,7 @@ import { setAccount } from './store/accounts';
 import { syncColors } from './store/positionColors';
 import { entryGroups } from './store/entry-groups';
 import { register, isPipeLive, pipeStateOf } from './store/liveness';
-import { dayPnl } from './store/day-pnl';
+import { dayPnl, type PnlValues } from './store/day-pnl';
 import { setBroadcaster } from './routes/commands';
 import { evaluateAlerts, setAlertBroadcaster } from './alerts/alert-evaluator';
 import { refreshAlerts } from './alerts/alert-store';
@@ -46,8 +46,8 @@ function startBroker(brokerName: string, bridgePath: string, wss: Wss) {
   let brokerOffset = 0;
   // Only a live pipe gets a Day P&L, so a broker whose EA is gone turns inactive; only the pipe
   // may start a day, since account.json can be up to a minute old (spec 068).
-  const dayPnlNow = (equity: number, fromPipe: boolean): number | null => {
-    if (!isPipeLive(pipeStateOf(brokerName) ?? 'connected')) return null;
+  const dayPnlNow = (equity: number, fromPipe: boolean): PnlValues => {
+    if (!isPipeLive(pipeStateOf(brokerName) ?? 'connected')) return { day: null, week: null, month: null };
     return fromPipe ? dayPnl.update(brokerName, equity) : dayPnl.peek(brokerName, equity);
   };
   const candleCloses = createCandleCloseState();

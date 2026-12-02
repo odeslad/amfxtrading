@@ -4,6 +4,7 @@ import type { Duplex } from 'stream';
 import jwt from 'jsonwebtoken';
 import { config } from '../config';
 import { getBid, getAsk } from '../store/ticks';
+import type { PnlValues } from '../store/day-pnl';
 import { isAllowedOrigin, tokenFromCookie, sendDecision, parseSubscription, tickKey, HEARTBEAT_MS, SUBSCRIBE_MAX_PAYLOAD } from './policy';
 
 interface Client extends WebSocket {
@@ -124,9 +125,9 @@ export function createWss(server: Server) {
       }));
       broadcast('positions', { broker, currency, brokerOffset, positions: enriched });
     },
-    // Spec 068: dayPnl is the result since 23:00 Madrid; null while the pipe is not live.
-    broadcastAccount(broker: string, account: unknown, dayPnl: number | null) {
-      broadcast('account', { broker, account, dayPnl });
+    // Spec 068/069: results since 23:00 Madrid of the day, Monday and day 1; null while the pipe is not live.
+    broadcastAccount(broker: string, account: unknown, pnl: PnlValues) {
+      broadcast('account', { broker, account, dayPnl: pnl.day, weekPnl: pnl.week, monthPnl: pnl.month });
     },
     // A candle closed on the tick stream (spec 025); `time` in seconds like the REST candles.
     broadcastCandle(broker: string, candle: { symbol: string; timeframe: string; time: number; open: number; high: number; low: number; close: number }) {

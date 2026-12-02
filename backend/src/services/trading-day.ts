@@ -24,3 +24,17 @@ export function tradingDayAt(nowMs: number): TradingDay {
   // Clock changes happen at 01:00 UTC, never near 23:00 Madrid.
   return { start: wallStart - (madridWallMs(wallStart) - wallStart), day };
 }
+
+// Spec 069: the first trading day of the week (Monday) and of the month (day 1).
+const DAY_MS = 24 * HOUR_MS;
+const tradingDayOf = (day: number): TradingDay => tradingDayAt(day + 11 * HOUR_MS);
+
+export function tradingWeekAt(nowMs: number): TradingDay {
+  const { day } = tradingDayAt(nowMs);
+  return tradingDayOf(day.getTime() - ((day.getUTCDay() + 6) % 7) * DAY_MS);
+}
+
+export function tradingMonthAt(nowMs: number): TradingDay {
+  const { day } = tradingDayAt(nowMs);
+  return tradingDayOf(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), 1));
+}
