@@ -1,6 +1,6 @@
 # 069 — Week y Month P&L, y columnas de Accounts
 
-> Estado: **borrador**
+> Estado: **cerrada**
 
 ## Contexto
 Diario › Accounts muestra un Day P&L por cuenta medido desde el equity al empezar la jornada, a las 23:00 de España ([spec 068](../../../archive/2026-12/068-day-pnl-from-2300/es/requirements.md)). El trader quiere también el resultado de la semana y del mes en curso, medido igual. Con dos cifras más la tabla se llena, así que las columnas de Accounts pasan a configurarse en Settings.

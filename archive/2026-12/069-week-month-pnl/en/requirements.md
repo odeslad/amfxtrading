@@ -1,6 +1,6 @@
 # 069 — Week and Month P&L, and Accounts columns
 
-> Status: **draft**
+> Status: **closed**
 
 ## Context
 Journal › Accounts shows a Day P&L per account measured from the equity at the start of the trading day, 23:00 Spain time ([spec 068](../../../archive/2026-12/068-day-pnl-from-2300/en/requirements.md)). The trader also wants the result of the current week and month measured the same way. With two more figures the table gets crowded, so the columns of Accounts become configurable in Settings.
