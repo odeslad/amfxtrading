@@ -162,6 +162,8 @@ model SettingsDisplay {
   // Spec 054: { lotsMode, size, slPips, tpMode, tp, mirrorPresetId }; null = not configured
   quickOrders    Json?
   hiddenBrokers  String[] @default([])
+  // Spec 069: keys of the Journal › Accounts columns turned off
+  hiddenAccountColumns String[] @default([])
   hiddenSymbols  Json     @default("{}")
   updatedAt      DateTime @updatedAt
 
