@@ -124,10 +124,9 @@ export function createWss(server: Server) {
       }));
       broadcast('positions', { broker, currency, brokerOffset, positions: enriched });
     },
-    // Spec 064: closedToday is the closed part of the Day P&L; null while the pipe is not live.
-    // Spec 068: dayPnl is the result since 23:00 Madrid, also null while the pipe is not live.
-    broadcastAccount(broker: string, account: unknown, closedToday: number | null, dayPnl: number | null) {
-      broadcast('account', { broker, account, closedToday, dayPnl });
+    // Spec 068: dayPnl is the result since 23:00 Madrid; null while the pipe is not live.
+    broadcastAccount(broker: string, account: unknown, dayPnl: number | null) {
+      broadcast('account', { broker, account, dayPnl });
     },
     // A candle closed on the tick stream (spec 025); `time` in seconds like the REST candles.
     broadcastCandle(broker: string, candle: { symbol: string; timeframe: string; time: number; open: number; high: number; low: number; close: number }) {

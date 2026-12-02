@@ -13,18 +13,15 @@ export interface DayStart {
 
 export interface DayPnlDb {
   load(broker: string, day: Date): Promise<DayStart | null>;
-  hasAny(broker: string): Promise<boolean>;
   // Never overwrites; answers the stored row.
   insert(broker: string, day: Date, start: DayStart): Promise<DayStart>;
   sumOperations(broker: string, from: Date): Promise<number>;
 }
 
-// A broker without any stored start waits for the next day with the previous calculation.
-export type DayPnlValue = number | null | 'not-started';
 
 interface Entry {
   day: TradingDay;
-  phase: 'load' | 'take' | 'wait' | 'ready';
+  phase: 'load' | 'take' | 'ready';
   equity: number | null;
   takenAt: Date | null;
   startOperations: number | null;
@@ -74,7 +71,7 @@ export function createDayPnl(store: DayPnlDb, now: () => number = Date.now, log:
   const load = (broker: string, entry: Entry): Promise<void> => run(broker, entry, async () => {
     const stored = await store.load(broker, entry.day.day);
     if (stored) await adopt(broker, entry, stored);
-    else entry.phase = (await store.hasAny(broker)) ? 'take' : 'wait';
+    else entry.phase = 'take';
   });
 
   const save = (broker: string, entry: Entry, equity: number, takenAt: Date): Promise<void> => run(broker, entry, async () => {
@@ -84,15 +81,14 @@ export function createDayPnl(store: DayPnlDb, now: () => number = Date.now, log:
     log(`[DAYPNL] ${broker} day started`);
   });
 
-  const valueOf = (entry: Entry | undefined, equity: number): DayPnlValue => {
+  const valueOf = (entry: Entry | undefined, equity: number): number | null => {
     if (!entry || !isValidEquity(equity)) return null;
-    if (entry.phase === 'wait') return 'not-started';
     if (entry.equity === null) return null;
     const moved = entry.operations === null || entry.startOperations === null ? 0 : entry.operations - entry.startOperations;
     return equity - entry.equity - moved;
   };
 
-  const update = (broker: string, equity: number): DayPnlValue => {
+  const update = (broker: string, equity: number): number | null => {
     if (!isValidEquity(equity)) return null;
     const day = tradingDayAt(now());
     let entry = entries.get(broker);
@@ -109,7 +105,7 @@ export function createDayPnl(store: DayPnlDb, now: () => number = Date.now, log:
     return valueOf(entry, equity);
   };
 
-  const peek = (broker: string, equity: number): DayPnlValue => valueOf(entries.get(broker), equity);
+  const peek = (broker: string, equity: number): number | null => valueOf(entries.get(broker), equity);
 
   const refreshOperations = async (broker: string): Promise<void> => {
     const entry = entries.get(broker);
@@ -126,7 +122,6 @@ export function createDayPnl(store: DayPnlDb, now: () => number = Date.now, log:
 
 const prismaStore: DayPnlDb = {
   load: (broker, day) => db.accountDayStart.findUnique({ where: { broker_day: { broker, day } } }),
-  hasAny: async broker => (await db.accountDayStart.findFirst({ where: { broker }, select: { id: true } })) !== null,
   insert: async (broker, day, start) => {
     await db.accountDayStart.createMany({ data: [{ broker, day, ...start }], skipDuplicates: true });
     return db.accountDayStart.findUniqueOrThrow({ where: { broker_day: { broker, day } } });

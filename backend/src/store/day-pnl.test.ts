@@ -14,7 +14,6 @@ function setup(rows: Record<string, DayStart> = {}) {
   const key = (broker: string, day: Date) => `${broker}|${day.toISOString().slice(0, 10)}`;
   const store: DayPnlDb = {
     load: vi.fn(async (b: string, d: Date) => rows[key(b, d)] ?? null),
-    hasAny: vi.fn(async (b: string) => Object.keys(rows).some(k => k.startsWith(`${b}|`))),
     insert: vi.fn(async (b: string, d: Date, s: DayStart) => (rows[key(b, d)] ??= s)),
     sumOperations: vi.fn(async () => operations),
   };
@@ -29,11 +28,13 @@ function setup(rows: Record<string, DayStart> = {}) {
 const row = (equity: number, operations = 0): DayStart => ({ equity, takenAt: new Date(NOON - 3_600_000), operations });
 
 describe('day pnl', () => {
-  it('waits for the next day when the broker has no start yet', async () => {
+  it('starts at the first reading when the broker has no start yet', async () => {
     const t = setup();
     expect(t.pnl.update('ic', 1000)).toBeNull();
     await flush();
-    expect(t.pnl.update('ic', 1010)).toBe('not-started');
+    expect(t.pnl.update('ic', 1010)).toBe(0);
+    await flush();
+    expect(t.rows['ic|2026-12-01']?.equity).toBe(1010);
     t.setClock(NEXT);
     expect(t.pnl.update('ic', 1020)).toBe(0);
     await flush();

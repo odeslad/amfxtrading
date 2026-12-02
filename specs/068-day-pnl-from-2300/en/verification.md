@@ -5,7 +5,8 @@
 | 1 | prisma generate + migrate diff + backend build | ✅ | 0.25 SP | 0.25 SP |
 | 2 | vitest + lint/typecheck/test/build | ✅ | 2.5 SP | 1.25 SP |
 $&
-| 4 | manual (user) + stored starts | ✅ | 0.5 SP | 0.5 SP |
+$&
+| 5 | vitest + lint/typecheck/test/build + deploy | ✅ (deploy 🕐) | 0.5 SP | 0.25 SP |
 
 ## Task 1 — [db] account_day_starts
 - `prisma generate` ✅ · `migrate diff` from the committed schema to the new one gives exactly the SQL of the migration ✅ · backend build ✅. Not applied to any database yet.
@@ -23,3 +24,7 @@ $&
 - At 23:00 Madrid (2026-12-01 22:00 UTC) the start of the 9 live brokers was stored; FTMO and solidary isa are offline on purpose and have none.
 - demo checked against the database: start equity 8136.81 (with +19.91 floating from positions carried over), a trade closed today −18.54, Profit +85.98 → Day P&L +47.53 = equity 8184.34 − 8136.81. The user accepted the figure since 23:00 over Profit + closed trades (67.44).
 - A backend restart keeping the figure is checked with the deploy of task 5.
+
+## Task 5 — [backend] remove closedToday
+- `store/closed-today.ts` and its tests removed; `closedToday` leaves the WS `account` message (the frontend no longer read it). The deployment-day transition is gone: a broker without a start for the day takes its first pipe reading, like a broker that was offline at 23:00.
+- lint ✅ · typecheck ✅ · 282 tests ✅ · build ✅.
