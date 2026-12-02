@@ -1,6 +1,6 @@
 import type { CommandAction } from '../../lib/commands';
 import { orderTypeAt, type Side } from '../../lib/orderType';
-import { isBuySide, isPending, pricePrecision, type Position } from '../journal/utils/position';
+import { isBuySide, isPending, pipSize, pricePrecision, type Position } from '../journal/utils/position';
 import type { MenuItem, MenuSection } from './ChartContextMenu';
 import type { ChartContextRequest } from './LightweightChart';
 import type { QuickOrders } from '../../lib/quickOrders';
@@ -13,6 +13,7 @@ export interface ChartMenuContext {
   locked: boolean;
   quickOrders: QuickOrders | null;
   quickPresetName: string | null;
+  slFromClick: boolean;        // spec 070: the clicked price is the stop loss of a market quick order
 }
 
 export interface ChartMenuHandlers {
@@ -23,7 +24,7 @@ export interface ChartMenuHandlers {
   onClosePosition: (ticket: number) => void;
   onModifyPosition: (ticket: number, sl: number, tp: number) => void;
   onClearDrawings: () => void;
-  onQuickOrder: (side: Side, price: number | null) => void;
+  onQuickOrder: (side: Side, price: number | null, slPrice?: number) => void;
 }
 
 const ORDER_LABEL: Partial<Record<CommandAction, string>> = {
@@ -43,7 +44,7 @@ function positionSection(p: Position, priceText: (v: number) => string, handlers
 }
 
 export function buildChartMenu(ctx: ChartMenuContext, handlers: ChartMenuHandlers): MenuSection[] {
-  const { symbol, request, position, locked, quickOrders, quickPresetName } = ctx;
+  const { symbol, request, position, locked, quickOrders, quickPresetName, slFromClick } = ctx;
   const { price, bid, ask, target, drawingCount } = request;
   const priceText = (v: number) => v.toFixed(pricePrecision(symbol));
   const hasQuote = bid !== null && ask !== null;
@@ -66,7 +67,16 @@ export function buildChartMenu(ctx: ChartMenuContext, handlers: ChartMenuHandler
   const drawingLabel = target?.kind === 'drawing' ? 'Delete drawing' : 'Delete selected drawing';
 
   const quickSize = !quickOrders ? '' : quickPresetName ?? (quickOrders.lotsMode === 'fixed' ? `${quickOrders.size} lots` : `${quickOrders.size}%`);
-  const quickItems: MenuItem[] = !quickOrders || locked || !hasQuote ? [] : [
+  const slSide: Side | null = !hasQuote ? null : price < bid ? 'buy' : price > ask ? 'sell' : null;
+  const slPips = (entry: number) => (Math.abs(entry - price) / pipSize(symbol)).toFixed(1);
+  const quickFromClick: MenuItem[] = slSide === null ? [] : [{
+    key: `quick-${slSide}-sl`,
+    label: `Quick ${slSide} · SL ${price}`,
+    hint: `${slPips(slSide === 'buy' ? ask ?? price : bid ?? price)} pips · ${quickSize}`,
+    tone: slSide,
+    onSelect: () => handlers.onQuickOrder(slSide, null, price),
+  }];
+  const quickItems: MenuItem[] = !quickOrders || locked || !hasQuote ? [] : slFromClick ? quickFromClick : [
     { key: 'quick-buy', label: 'Quick buy', hint: `market · ${quickSize}`, tone: 'buy', onSelect: () => handlers.onQuickOrder('buy', null) },
     { key: 'quick-sell', label: 'Quick sell', hint: `market · ${quickSize}`, tone: 'sell', onSelect: () => handlers.onQuickOrder('sell', null) },
     { key: 'quick-buy-at', label: `Quick buy at ${price}`, hint: ORDER_LABEL[orderTypeAt('buy', price, bid, ask)], tone: 'buy', onSelect: () => handlers.onQuickOrder('buy', price) },

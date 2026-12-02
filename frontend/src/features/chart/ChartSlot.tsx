@@ -12,7 +12,7 @@ import { ConfirmPanel } from '../journal/ConfirmPanel';
 import { buildChartMenu } from './chartMenu';
 import type { CommandAction } from '../../lib/commands';
 import type { NewAlert } from '../../lib/useAlerts';
-import { buildQuickOrder, type QuickOrderPlan } from '../../lib/quickOrders';
+import { buildQuickOrder, slFromClick, type QuickOrderPlan } from '../../lib/quickOrders';
 import type { QuickOrderSetup } from '../../lib/useQuickOrders';
 import { addToast } from '../../lib/toast';
 import { errorMessage } from '../../lib/api';
@@ -348,6 +348,7 @@ export function ChartSlot({
     symbol, request: menu, position: menuPosition, locked,
     quickOrders: quickOrders?.config ?? null,
     quickPresetName: quickOrders?.presets.find(p => p.id === quickOrders.config.mirrorPresetId)?.name ?? null,
+    slFromClick: quickOrders ? slFromClick(quickOrders.config, quickOrders.presets) : false,
   }, {
     onOrderAt: (action, price) => onNewTrade(timeframe, { action, price }),
     onNewTrade: openNewTrade,
@@ -358,9 +359,9 @@ export function ChartSlot({
     onClosePosition,
     onModifyPosition,
     onClearDrawings: () => setConfirmClear(() => menu.clearDrawings),
-    onQuickOrder: (side, price) => {
+    onQuickOrder: (side, price, slPrice) => {
       if (!quickOrders || menu.bid === null || menu.ask === null) return;
-      const result = buildQuickOrder(quickOrders.config, { side, broker, symbol, price, bid: menu.bid, ask: menu.ask, presets: quickOrders.presets });
+      const result = buildQuickOrder(quickOrders.config, { side, broker, symbol, price, slPrice, bid: menu.bid, ask: menu.ask, presets: quickOrders.presets });
       if ('error' in result) addToast(result.error, 'error');
       else onQuickOrder(symbol, result.plan);
     },

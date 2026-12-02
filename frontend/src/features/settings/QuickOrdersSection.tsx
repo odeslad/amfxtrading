@@ -1,4 +1,4 @@
-import { DEFAULT_QUICK_ORDERS, quickOrdersError, type QuickLotsMode, type QuickOrders, type QuickTpMode } from '../../lib/quickOrders';
+import { DEFAULT_QUICK_ORDERS, quickOrdersError, slFromClick, type QuickLotsMode, type QuickOrders, type QuickTpMode } from '../../lib/quickOrders';
 import { Button, Field, Hint, Section, Segmented, Select, TextInput, type SegmentOption } from '../../shared/ui';
 import type { MirrorPreset } from './MirrorTab';
 import styles from './QuickOrdersSection.module.css';
@@ -21,6 +21,7 @@ export function QuickOrdersSection({ value, presets, onChange }: QuickOrdersSect
   const savedPresets = presets.filter((p): p is MirrorPreset & { id: number } => p.id !== undefined);
   const error = quickOrdersError(value, savedPresets);
   const sizeFromPreset = value?.mirrorPresetId != null;
+  const slFromChart = value !== null && slFromClick(value, savedPresets);
 
   const patch = (next: Partial<QuickOrders>) => value && onChange({ ...value, ...next });
 
@@ -55,9 +56,10 @@ export function QuickOrdersSection({ value, presets, onChange }: QuickOrdersSect
             <Field label="Stop loss · pips (optional)">
               <TextInput
                 inputMode="decimal" aria-label="Stop loss in pips" placeholder="optional"
-                defaultValue={value.slPips ?? ''}
+                disabled={slFromChart} defaultValue={value.slPips ?? ''}
                 onChange={e => patch({ slPips: numberOrNull(e.target.value) })}
               />
+              {slFromChart && <Hint tone="muted">SL from the chart click (Risk %)</Hint>}
             </Field>
 
             <Field label="Take profit (optional)">
@@ -88,7 +90,7 @@ export function QuickOrdersSection({ value, presets, onChange }: QuickOrdersSect
             </Field>
           </div>
           <Hint tone={error ? 'error' : 'muted'}>
-            {error ?? 'Risk % and a take profit in R need a stop loss. With a preset, each enabled broker uses its own size from the preset.'}
+            {error ?? 'With Risk %, right click at the stop loss level: the order goes in at market. A take profit in R needs a stop loss. With a preset, each enabled broker uses its own size from the preset.'}
           </Hint>
         </div>
       )}
