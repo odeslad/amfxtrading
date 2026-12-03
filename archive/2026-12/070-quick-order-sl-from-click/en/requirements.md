@@ -1,6 +1,6 @@
 # 070 — Quick orders: stop loss from the chart click
 
-> Status: **draft**
+> Status: **closed**
 
 ## Context
 Quick orders (spec 054) open from the chart's context menu with one saved configuration: size, stop loss in pips, take profit and an optional mirror preset. When the size depends on risk (the configuration's own Risk % or a preset broker in Risk %), the lots come from the distance to the stop loss, so today the stop loss is a fixed number of pips set in Settings. The operator wants to place that stop loss where they click on the chart instead.

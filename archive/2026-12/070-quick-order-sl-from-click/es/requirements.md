@@ -1,6 +1,6 @@
 # 070 — Órdenes rápidas: stop loss desde el clic del gráfico
 
-> Estado: **borrador**
+> Estado: **cerrada**
 
 ## Contexto
 Las órdenes rápidas (spec 054) se abren desde el menú contextual del gráfico con una configuración guardada: tamaño, stop loss en pips, take profit y un mirror preset opcional. Cuando el tamaño depende del riesgo (Risk % de la propia configuración o un broker del preset en Risk %), los lotes salen de la distancia al stop loss, así que hoy el stop loss es un número fijo de pips puesto en Settings. El operador quiere poner ese stop loss donde hace clic en el gráfico.
