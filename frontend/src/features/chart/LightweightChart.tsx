@@ -141,6 +141,13 @@ interface ChartAlert {
   direction: 'above' | 'below';
 }
 
+// Spec 071: a canvas in device pixels for its CSS size, as the drawings canvas does.
+function sizeOverlay(canvas: HTMLCanvasElement, width: number, height: number): void {
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
+}
+
 const alertLevelId = (alertId: number) => `alert-${alertId}`;
 // Unselected alerts have no line: only their marker and label next to the price axis grab the pointer.
 const ALERT_MARKER_HIT_W = 110;
@@ -723,6 +730,9 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    // Spec 071: the backing store is in device pixels, the drawing in CSS pixels, so labels stay sharp.
+    const ratio = canvas.width / (canvas.clientWidth || canvas.width);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     const tf = timeframeRef.current;
@@ -733,7 +743,7 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
     const monthStarts = showMonthly ? getMonthStartTimes(data) : new Set<number>();
 
     // stop lines before the time axis so they don't overlap the date labels
-    const bottom = canvas.height - chart.timeScale().height();
+    const bottom = canvas.height / ratio - chart.timeScale().height();
 
     // Snap a target time to a candle that is actually on the chart axis.
     // Weekend bars are filtered out of the series, so a month-start landing on a
@@ -951,8 +961,7 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
     seriesRef.current = series;
 
     if (overlayRef.current && containerRef.current) {
-      overlayRef.current.width = containerRef.current.clientWidth;
-      overlayRef.current.height = containerRef.current.clientHeight;
+      sizeOverlay(overlayRef.current, containerRef.current.clientWidth, containerRef.current.clientHeight);
     }
 
     // trendline canvas
@@ -1007,8 +1016,7 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
       const w = containerRef.current.clientWidth;
       const h = containerRef.current.clientHeight;
       chart.resize(w, h);
-      overlayRef.current.width = w;
-      overlayRef.current.height = h;
+      sizeOverlay(overlayRef.current, w, h);
       trendlineManagerRef.current?.resize(w, h);
       drawRollovers();
       afterScaleChangeRef.current();
@@ -1024,7 +1032,11 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
     };
     const onPixelRatioChange = () => {
       watchPixelRatio();
-      if (containerRef.current) trendlineManagerRef.current?.resize(containerRef.current.clientWidth, containerRef.current.clientHeight);
+      if (!containerRef.current) return;
+      const { clientWidth, clientHeight } = containerRef.current;
+      trendlineManagerRef.current?.resize(clientWidth, clientHeight);
+      if (overlayRef.current) sizeOverlay(overlayRef.current, clientWidth, clientHeight);
+      drawRolloversRef.current();
     };
     watchPixelRatio();
 
