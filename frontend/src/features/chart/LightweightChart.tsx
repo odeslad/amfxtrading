@@ -516,8 +516,8 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
     if (!list || list.length === 0) { syncAlertLine(null); return; }
 
     const priceAxisW = chart.priceScale('right').width();
-    const right = ctx.canvas.width - priceAxisW;
-    const bottom = ctx.canvas.height - chart.timeScale().height();
+    const right = ctx.canvas.clientWidth - priceAxisW;
+    const bottom = ctx.canvas.clientHeight - chart.timeScale().height();
 
     ctx.font = '9px "DM Mono", monospace';
     ctx.textBaseline = 'middle';
@@ -607,8 +607,8 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
     if (trades.length === 0 || data.length === 0) return;
 
     const timeScale = chart.timeScale();
-    const right = ctx.canvas.width - chart.priceScale('right').width();
-    const bottom = ctx.canvas.height - timeScale.height();
+    const right = ctx.canvas.clientWidth - chart.priceScale('right').width();
+    const bottom = ctx.canvas.clientHeight - timeScale.height();
     const tfSec = TF_SECONDS[timeframeRef.current] ?? 3600;
     const lastTime = data[data.length - 1].time;
     const lastX = timeScale.timeToCoordinate(lastTime as Time);
@@ -743,7 +743,7 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
     const monthStarts = showMonthly ? getMonthStartTimes(data) : new Set<number>();
 
     // stop lines before the time axis so they don't overlap the date labels
-    const bottom = canvas.height / ratio - chart.timeScale().height();
+    const bottom = canvas.clientHeight - chart.timeScale().height();
 
     // Snap a target time to a candle that is actually on the chart axis.
     // Weekend bars are filtered out of the series, so a month-start landing on a
