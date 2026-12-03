@@ -146,6 +146,8 @@ function sizeOverlay(canvas: HTMLCanvasElement, width: number, height: number): 
   const ratio = window.devicePixelRatio || 1;
   canvas.width = Math.round(width * ratio);
   canvas.height = Math.round(height * ratio);
+  canvas.style.width = `${width}px`;
+  canvas.style.height = `${height}px`;
 }
 
 const alertLevelId = (alertId: number) => `alert-${alertId}`;
