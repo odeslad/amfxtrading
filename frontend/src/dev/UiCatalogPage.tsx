@@ -7,6 +7,7 @@ import {
   Menu,
   SidePanel,
   Toaster,
+  AlertNotices,
   Card,
   Gauge,
   Legend,
@@ -147,6 +148,12 @@ export function UiCatalogPage() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [dockedOpen, setDockedOpen] = useState(true);
+  const [demoNotices, setDemoNotices] = useState<{ id: string; title: string; text: string }[]>([]);
+  const addDemoNotice = () => setDemoNotices(current => [
+    { id: String(Date.now()), title: 'Price alert', text: 'DARWINEX · EURUSD crossed above 1.10000' },
+    ...current,
+  ]);
+  const closeDemoNotice = (id: string) => setDemoNotices(current => current.filter(n => n.id !== id));
   const [calendarDay, setCalendarDay] = useState('2026-11-27');
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -621,6 +628,8 @@ export function UiCatalogPage() {
           <Button variant="buyOutline" onClick={() => addToast('Order sent', 'success')}>Toast success</Button>
           <Button variant="danger" onClick={() => addToast('Command timed out', 'error')}>Toast error</Button>
           <Button onClick={() => addToast('Sync started')}>Toast info</Button>
+          <Button onClick={addDemoNotice}>Alert notice</Button>
+          <AlertNotices notices={demoNotices} onClose={closeDemoNotice} onView={closeDemoNotice} />
           <Button onClick={() => setDockedOpen((current) => !current)}>Toggle docked</Button>
         </div>
         <div className={styles.dockedDemo}>

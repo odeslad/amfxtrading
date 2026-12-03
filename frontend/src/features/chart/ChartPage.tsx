@@ -135,10 +135,21 @@ export function ChartPage() {
     setStored({ broker, symbol, timeframe });
   }, [broker, symbol, timeframe, setStored]);
 
+  // Spec 071: a link opened while the chart is already on screen (an alert notice's View).
+  const linkKey = searchParams.toString();
+  const [appliedLink, setAppliedLink] = useState('');
+  if (linkKey !== appliedLink) {
+    setAppliedLink(linkKey);
+    const linkBroker = searchParams.get('broker');
+    const linkSymbol = searchParams.get('symbol');
+    const linkTimeframe = searchParams.get('timeframe');
+    if (linkBroker) setBroker(linkBroker);
+    if (linkSymbol) setSymbol(linkSymbol);
+    if (linkTimeframe) setTimeframe(linkTimeframe);
+  }
   useEffect(() => {
-    if (searchParams.toString()) setSearchParams({}, { replace: true });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (linkKey) setSearchParams({}, { replace: true });
+  }, [linkKey, setSearchParams]);
 
   // Last bid of the selected symbol: seeds the alerts panel price when it opens.
   const lastBidsRef = useRef<Record<string, number>>({});

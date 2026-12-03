@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../features/auth/useAuth';
 import { IconJournal, IconNotebook, IconChart, IconStats, IconBook, IconSettings, IconSignOut } from '../../shared/ui/icons';
 import { Toaster } from '../../shared/ui/Toast/Toaster';
+import { AlertNotices } from '../../shared/ui/AlertNotices/AlertNotices';
+import { addAlertNotice, alertNoticeLink, closeAlertNotice, crossAlertNotice, priceAlertNotice, useAlertNotices } from '../../lib/alertNotices';
 import { subscribe } from '../../lib/ws';
 import { addToast } from '../../lib/toast';
 import { takeBatchResult } from '../../lib/commandBatch';
@@ -12,6 +14,8 @@ import { loadEntryGroups, setEntryGroups } from '../../lib/useEntryGroups';
 import type { EntryGroup } from '../../lib/entryGroups';
 import { loadVisibility, setBrokerSymbols, type BrokerSymbolsState } from '../../lib/visibility';
 import styles from './AppLayout.module.css';
+
+const DESKTOP_QUERY = '(min-width: 769px)';
 
 const NAV = [
   { label: 'Journal', to: '/journal', icon: <IconJournal /> },
@@ -25,6 +29,8 @@ const NAV = [
 export function AppLayout() {
   const { user, logout } = useAuth();
   const build = useBuildInfo();
+  const navigate = useNavigate();
+  const alertNotices = useAlertNotices();
 
   useEffect(() => {
     const ac = new AbortController();
@@ -35,11 +41,25 @@ export function AppLayout() {
 
   useEffect(() => unlockAlertSound(), []);
 
+  const viewAlertNotice = (id: string) => {
+    const notice = alertNotices.find(n => n.id === id);
+    closeAlertNotice(id);
+    if (notice) navigate(alertNoticeLink(notice));
+  };
+
   useEffect(() => subscribe((data) => {
     if (typeof data !== 'object' || data === null) return;
     const msg = data as { type: string; id: string; status: string; ticket?: number; error?: string };
     // A price or moving average alert of this user: audible on any screen, even in the background.
-    if (msg.type === 'alert' || msg.type === 'ema_alert') playAlertBeep();
+    if (msg.type === 'alert' || msg.type === 'ema_alert') {
+      playAlertBeep();
+      // Spec 071: on desktop, a notice says which alert fired.
+      if (window.matchMedia(DESKTOP_QUERY).matches) {
+        addAlertNotice(msg.type === 'alert'
+          ? priceAlertNotice(data as Parameters<typeof priceAlertNotice>[0])
+          : crossAlertNotice(data as Parameters<typeof crossAlertNotice>[0]));
+      }
+    }
     if (msg.type === 'entry_groups') {
       setEntryGroups((data as { groups: EntryGroup[] }).groups);
       return;
@@ -105,6 +125,7 @@ export function AppLayout() {
       </footer>
 
       <Toaster />
+      <AlertNotices notices={alertNotices} onClose={closeAlertNotice} onView={viewAlertNotice} />
 
       {/* Mobile bottom nav */}
       <nav className={styles.bottomNav}>
