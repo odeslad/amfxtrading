@@ -5,7 +5,7 @@ import { IconJournal, IconNotebook, IconChart, IconStats, IconBook, IconSettings
 import { Toaster } from '../../shared/ui/Toast/Toaster';
 import { AlertNotices } from '../../shared/ui/AlertNotices/AlertNotices';
 import { addAlertNotice, alertNoticeLink, closeAlertNotice, crossAlertNotice, priceAlertNotice, useAlertNotices } from '../../lib/alertNotices';
-import { subscribe } from '../../lib/ws';
+import { subscribe, subscribeResync } from '../../lib/ws';
 import { addToast } from '../../lib/toast';
 import { takeBatchResult } from '../../lib/commandBatch';
 import { playAlertBeep, unlockAlertSound } from '../../lib/beep';
@@ -36,7 +36,14 @@ export function AppLayout() {
     const ac = new AbortController();
     loadVisibility(ac.signal);
     loadEntryGroups(ac.signal);
-    return () => ac.abort();
+    const stopResync = subscribeResync(() => {
+      loadVisibility(ac.signal);
+      loadEntryGroups(ac.signal);
+    });
+    return () => {
+      stopResync();
+      ac.abort();
+    };
   }, []);
 
   useEffect(() => unlockAlertSound(), []);
