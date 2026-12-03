@@ -963,6 +963,8 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
       manager.setOnChange(() => onDrawingsChangeRef.current?.(manager.getPersisted()));
       if (trendlineAppearanceRef.current) manager.setAppearance(trendlineAppearanceRef.current);
       manager.setLocked(lockedRef.current);
+      // Spec 071: a selected drawing leaves no alert selected, so Del deletes only one of them.
+      manager.setOnSelectionChange(hasSelection => { if (hasSelection) releaseLevelsRef.current(); });
       trendlineManagerRef.current = manager;
       if (candlesRef.current.length > 0) {
         const filtered = candlesRef.current.filter(c => {

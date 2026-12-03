@@ -185,6 +185,19 @@ export function ChartSlot({
     [alerts],
   );
   const selectedAlert = selectedAlertId === null ? null : alerts.find(a => a.id === selectedAlertId) ?? null;
+  // Spec 071: Del deletes the selected alert, as it does with a selected drawing.
+  useEffect(() => {
+    if (!selectedAlert || locked) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Delete' && e.key !== 'Backspace') return;
+      if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+      onDeleteAlert(selectedAlert);
+      setSelectedAlertId(null);
+      addToast('Alert deleted');
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [selectedAlert, locked, onDeleteAlert]);
   const editAlertById = useCallback((id: number) => {
     const alert = alerts.find(a => a.id === id);
     if (alert) onEditAlertPrice(alert);
