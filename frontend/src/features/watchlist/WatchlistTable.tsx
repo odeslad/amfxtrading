@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Badge, EmptyState, Loading, Select, Table, type TableColumn, type TableSort } from '../../shared/ui';
-import { isBrokerVisible, isSymbolVisible, useVisibility } from '../../lib/visibility';
+import { Badge, EmptyState, Loading, Table, type TableColumn, type TableSort } from '../../shared/ui';
 import { useLocalStorage } from '../../lib/useLocalStorage';
 import type { WatchlistRow } from './useWatchlist';
 import styles from './WatchlistTable.module.css';
@@ -9,8 +8,6 @@ interface WatchlistTableProps {
   rows: WatchlistRow[];
   loading: boolean;
 }
-
-const ALL_BROKERS = '';
 
 const pips = (value: number): string => `${value > 0 ? '+' : ''}${value.toFixed(1)} p`;
 const chartLink = (row: WatchlistRow): string =>
@@ -78,28 +75,16 @@ function WatchCard({ row }: { row: WatchlistRow }) {
 }
 
 export function WatchlistTable({ rows, loading }: WatchlistTableProps) {
-  const visibility = useVisibility();
-  const [broker, setBroker] = useLocalStorage('watchlist.broker', ALL_BROKERS);
   const [sort, setSort] = useLocalStorage<TableSort | null>('watchlist.sort', null);
   if (loading) return <Loading />;
 
-  const visible = rows.filter(row => isBrokerVisible(visibility, row.broker) && isSymbolVisible(visibility, row.broker, row.symbol));
-  const brokers = [...new Set(visible.map(row => row.broker))].sort((a, b) => a.localeCompare(b));
-  const selected = brokers.includes(broker) ? broker : ALL_BROKERS;
-  const shown = selected === ALL_BROKERS ? visible : visible.filter(row => row.broker === selected);
-  const sorted = [...shown].sort(sort && SORT_VALUE[sort.key] ? byColumn(sort) : byReadiness);
+  const sorted = [...rows].sort(sort && SORT_VALUE[sort.key] ? byColumn(sort) : byReadiness);
   // A new column sorts ascending; the same column flips, then goes back to the default order.
   const changeSort = (key: string) => setSort(current =>
     current?.key !== key ? { key, direction: 'asc' } : current.direction === 'asc' ? { key, direction: 'desc' } : null);
   return (
     <>
-      <div className={styles.toolbar}>
-        <Select size="sm" value={selected} onChange={e => setBroker(e.target.value)} aria-label="Broker" className={styles.brokerSelect}>
-          <option value={ALL_BROKERS}>All brokers</option>
-          {brokers.map(b => <option key={b} value={b}>{b.toUpperCase()}</option>)}
-        </Select>
-        <p className={styles.note}>Day from 23:00 · {shown.length} {shown.length === 1 ? 'pair' : 'pairs'} · live</p>
-      </div>
+      <p className={styles.note}>Day from 23:00 · {rows.length} {rows.length === 1 ? 'pair' : 'pairs'} · live</p>
       <Table
         columns={COLUMNS}
         rows={sorted}
