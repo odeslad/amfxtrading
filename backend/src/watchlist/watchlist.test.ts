@@ -69,6 +69,13 @@ describe('detailOf', () => {
     expect(signals[2].mfeR).toBeCloseTo(3.06, 2);
   });
 
+  it('gives a stopped last signal -1R even with M5 against again', () => {
+    const stopped = { ...replay, signals: [{ ...replay.signals[1], stoppedAt: t(7, 5) }] };
+    const [signal] = detailOf(stopped, 'AUDCAD', 0.9425, true).signals;
+    expect(signal.r).toBe(-1);
+    expect(signal.resultPips).toBe(-9.4);
+  });
+
   it('says there is no data and no entry for an empty day', () => {
     expect(detailOf({ joined: null, emas: null, signals: [] }, 'AUDCAD', null, false)).toEqual({ hasData: false, joined: null, signals: [] });
   });

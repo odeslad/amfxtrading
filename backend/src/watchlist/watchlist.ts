@@ -264,7 +264,7 @@ export function detailOf(replay: Pick<DayReplay, 'signals' | 'joined' | 'emas'>,
     const m5Against = !next && replay.emas !== null && price !== null
       ? isAgainst(s.direction, liveEma(replay.emas.m5Fast, M5_FAST, price), liveEma(replay.emas.m5Slow, M5_SLOW, price))
       : false;
-    const r = at === null ? null : signalR(s.direction, levels, at, m5Against);
+    const r = s.stoppedAt ? -1 : at === null ? null : signalR(s.direction, levels, at, m5Against);
     const riskPips = round1(Math.abs(s.price - s.stop) / pip);
     const mfe = rMultiple(s.direction, levels, s.best);
     return {
