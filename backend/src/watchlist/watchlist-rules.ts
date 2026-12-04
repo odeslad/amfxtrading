@@ -35,6 +35,7 @@ export interface SignalLevels {
 
 // One signal of the day as the detail shows it (spec 074); times are candle open times.
 export interface SignalRecord {
+  direction: Direction;
   crossAt: Date;
   price: number;
   stop: number;
@@ -54,6 +55,7 @@ export interface DayReplay {
   entry: WatchEntry | null;
   emas: ClosedEmas | null;
   signals: SignalRecord[];
+  joined: { at: Date; direction: Direction } | null;   // the day's first entry
   lastClose: number | null;
 }
 
@@ -139,6 +141,7 @@ export function replayDay(m5: Candle[], h1: Candle[], dayStart: number, dayEnd =
   let h = -1;
   let lastCross = 0;
   let lastClose: number | null = null;
+  let joined: DayReplay['joined'] = null;
   const signals: SignalRecord[] = [];
   for (let i = 1; i < m5.length; i++) {
     const candle = m5[i];
@@ -173,10 +176,11 @@ export function replayDay(m5: Candle[], h1: Candle[], dayStart: number, dayEnd =
     }
     const before = entry?.signals ?? 0;
     entry = stepEntry(entry, trend, touched, isAgainst, { fPrev, sPrev, fNow, sNow }, candle.time);
+    if (entry && !joined) joined = { at: entry.enteredAt, direction: entry.direction };
     if (entry && entry.signals > before) {
       const stop = signalStop(m5, m5Fast, pullbackFrom, i, entry.direction);
       entry = { ...entry, lastSignal: { price: candle.close, stop, stopped: false, best: candle.close } };
-      signals.push({ crossAt: candle.time, price: candle.close, stop, stoppedAt: null, best: candle.close, bestAt: candle.time });
+      signals.push({ direction: entry.direction, crossAt: candle.time, price: candle.close, stop, stoppedAt: null, best: candle.close, bestAt: candle.time });
     }
   }
 
@@ -185,6 +189,7 @@ export function replayDay(m5: Candle[], h1: Candle[], dayStart: number, dayEnd =
   return {
     entry,
     signals,
+    joined,
     lastClose,
     emas: emas.every(v => v !== null) ? { h1Fast: emas[0]!, h1Slow: emas[1]!, m5Fast: emas[2]!, m5Slow: emas[3]! } : null,
   };

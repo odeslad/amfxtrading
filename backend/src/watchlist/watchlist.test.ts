@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('../db/client', () => ({ db: {} }));
 
-import { rowOf } from './watchlist';
+import { detailOf, rowOf } from './watchlist';
 
 const emas = { h1Fast: 1.4266, h1Slow: 1.4263, m5Fast: 1.4271, m5Slow: 1.4272 };
 
@@ -39,5 +39,37 @@ describe('rowOf', () => {
     expect(rowOf({ broker: 'demo', symbol: 'USDCAD', bid: 1.4, emas, entry: null })).toBeNull();
     expect(rowOf({ broker: 'demo', symbol: 'USDCAD', bid: 1.4, emas: null, entry: { direction: 'buy', signals: 0, armed: true, lastSignal: null, enteredAt: new Date() } })).toBeNull();
     expect(rowOf({ broker: 'demo', symbol: 'USDCAD', bid: 0, emas, entry: { direction: 'buy', signals: 0, armed: true, lastSignal: null, enteredAt: new Date() } })).toBeNull();
+  });
+});
+
+describe('detailOf', () => {
+  const t = (h: number, m: number): Date => new Date(Date.UTC(2026, 11, 3, h, m));
+  const sell = { direction: 'sell' as const, stoppedAt: null };
+  const replay = {
+    joined: { at: t(2, 10), direction: 'sell' as const },
+    emas: { h1Fast: 0.9417, h1Slow: 0.943, m5Fast: 0.9379, m5Slow: 0.9378 },
+    signals: [
+      { ...sell, crossAt: t(3, 30), price: 0.94348, stop: 0.94577, best: 0.9366, bestAt: t(9, 35) },
+      { ...sell, crossAt: t(6, 15), price: 0.94102, stop: 0.94196, best: 0.9399, bestAt: t(6, 40), stoppedAt: t(7, 5) },
+      { ...sell, crossAt: t(10, 50), price: 0.93902, stop: 0.93981, best: 0.9366, bestAt: t(12, 5) },
+    ],
+  };
+
+  it('gives every signal with its 1R, MFE and result, and marks the open one', () => {
+    const { joined, signals, hasData } = detailOf(replay, 'AUDCAD', 0.93807, true);
+    expect(hasData).toBe(true);
+    expect(joined).toEqual({ at: '2026-12-03T02:10:00.000Z', direction: 'sell' });
+    expect(signals).toHaveLength(3);
+    expect(signals[0].riskPips).toBe(22.9);
+    expect(signals[0].r).toBeCloseTo(1.07, 2);
+    expect(signals[1].r).toBe(-1);
+    expect(signals[1].stoppedAt).toBe('2026-12-03T07:05:00.000Z');
+    expect(signals.map(s => s.open)).toEqual([false, false, true]);
+    expect(signals[2].r).toBeCloseTo(1.2, 1);
+    expect(signals[2].mfeR).toBeCloseTo(3.06, 2);
+  });
+
+  it('says there is no data and no entry for an empty day', () => {
+    expect(detailOf({ joined: null, emas: null, signals: [] }, 'AUDCAD', null, false)).toEqual({ hasData: false, joined: null, signals: [] });
   });
 });

@@ -5,7 +5,7 @@ import { getPipSize } from '../indicators/pip-size';
 import {
   H1_FAST, H1_SLOW, M5_FAST, M5_SLOW, WARMUP_CANDLES,
   isAgainst, liveEma, replayDay, advanceSignal, rMultiple, signalR, touchesZone, trendOf,
-  type ClosedEmas, type Direction, type WatchEntry,
+  type ClosedEmas, type DayReplay, type Direction, type WatchEntry,
 } from './watchlist-rules';
 
 // Spec 073: the day's watchlist. Every pair is rebuilt from its stored candles when first
@@ -53,9 +53,9 @@ let draining = false;
 const keyOf = (broker: string, symbol: string): string => `${broker}|${symbol}`;
 const round1 = (v: number): number => Math.round(v * 10) / 10;
 
-async function loadCandles(broker: string, symbol: string, timeframe: string, from: number): Promise<Candle[]> {
+async function loadCandles(broker: string, symbol: string, timeframe: string, from: number, to = 8.64e15): Promise<Candle[]> {
   return db.candle.findMany({
-    where: { broker, symbol, timeframe, time: { gte: new Date(from) } },
+    where: { broker, symbol, timeframe, time: { gte: new Date(from), lt: new Date(to) } },
     orderBy: { time: 'asc' },
     select: { time: true, open: true, high: true, low: true, close: true },
   });
@@ -192,4 +192,77 @@ export function startWatchlistBroadcast(send: (rows: WatchlistRow[]) => void): v
     last = encoded;
     send(rows);
   }, BROADCAST_MS).unref();
+}
+
+// Spec 074: every signal of one pair on one day, replayed from the stored candles.
+export interface SignalDetail {
+  direction: Direction;   // the H1 trend may flip and the pair join again the other way
+  crossAt: string;
+  price: number;
+  stop: number;
+  riskPips: number;
+  stoppedAt: string | null;
+  open: boolean;
+  mfeR: number | null;
+  mfePips: number | null;
+  bestAt: string;
+  r: number | null;
+  resultPips: number | null;
+}
+
+export interface SignalDetailResult {
+  hasData: boolean;
+  joined: { at: string; direction: Direction } | null;
+  signals: SignalDetail[];
+}
+
+const DAY_MS = 86_400_000;
+const round2 = (v: number): number => Math.round(v * 100) / 100;
+
+// A signal's result: the price when the next signal replaced it, otherwise the current one.
+export function detailOf(replay: Pick<DayReplay, 'signals' | 'joined' | 'emas'>, symbol: string, price: number | null, hasData: boolean): SignalDetailResult {
+  const pip = getPipSize(symbol);
+  const signals = replay.signals.map((s, i): SignalDetail => {
+    const next = replay.signals[i + 1];
+    const levels = { price: s.price, stop: s.stop, stopped: s.stoppedAt !== null, best: s.best };
+    const at = next ? next.price : price;
+    const m5Against = !next && replay.emas !== null && price !== null
+      ? isAgainst(s.direction, liveEma(replay.emas.m5Fast, M5_FAST, price), liveEma(replay.emas.m5Slow, M5_SLOW, price))
+      : false;
+    const r = at === null ? null : signalR(s.direction, levels, at, m5Against);
+    const riskPips = round1(Math.abs(s.price - s.stop) / pip);
+    const mfe = rMultiple(s.direction, levels, s.best);
+    return {
+      direction: s.direction,
+      crossAt: s.crossAt.toISOString(),
+      price: s.price,
+      stop: s.stop,
+      riskPips,
+      stoppedAt: s.stoppedAt?.toISOString() ?? null,
+      open: !next && s.stoppedAt === null,
+      mfeR: mfe === null ? null : round2(mfe),
+      mfePips: mfe === null ? null : round1(mfe * riskPips),
+      bestAt: s.bestAt.toISOString(),
+      r: r === null ? null : round2(r),
+      resultPips: r === null ? null : round1(round2(r) * riskPips),
+    };
+  });
+  return {
+    hasData,
+    joined: replay.joined ? { at: replay.joined.at.toISOString(), direction: replay.joined.direction } : null,
+    signals,
+  };
+}
+
+// `day` is the broker's date (its midnight is 23:00 Madrid), on the candles' clock.
+export async function getSignalDetail(broker: string, symbol: string, day: number): Promise<SignalDetailResult> {
+  const dayEnd = day + DAY_MS;
+  const [m5, h1] = await Promise.all([
+    loadCandles(broker, symbol, 'M5', day - WARMUP_CANDLES * M5_MS, dayEnd),
+    loadCandles(broker, symbol, 'H1', day - WARMUP_CANDLES * H1_MS, dayEnd),
+  ]);
+  const replay = replayDay(m5, h1, day, dayEnd);
+  const live = pairs.get(keyOf(broker, symbol));
+  const price = live && live.dayStart === day && live.bid > 0 ? live.bid : replay.lastClose;
+  return detailOf(replay, symbol, price, replay.lastClose !== null);
 }

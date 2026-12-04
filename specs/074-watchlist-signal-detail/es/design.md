@@ -27,7 +27,7 @@ El detalle reutiliza el repaso del día de la watchlist (spec 073): mismas velas
 - `SignalDetail.tsx` + `.module.css` bajo la lista (`Section` con acento superior):
   - título, `IsoDateInput` (por defecto hoy), `Select` de broker (brokers visibles), `Select` de par (pares activos del broker, la misma fuente que el gráfico), `IconButton` de cerrar;
   - línea de cabecera: "Joined at HH:MM · SIDE · N signals · updates at every M5 close" (lo último solo para hoy) o "Did not join the watchlist";
-  - `Table` con #, Cross, Entry, Stop, 1R, Stopped (hora en rojo, `opened` en naranja, `—`), MFE (R, colores de la lista), MFE p, MFE at, Result (R · pips); `renderCard` para móvil como en la maqueta;
+  - `Table` con #, Cross, Side (BUY verde · SELL rojo: la tendencia de H1 puede girar y el par volver a entrar en el otro sentido el mismo día), Entry, Stop, 1R, Stopped (hora en rojo, `opened` en naranja, `—`), MFE (R, colores de la lista), MFE p, MFE at, Result (R · pips); `renderCard` para móvil como en la maqueta;
   - `EmptyState` para "No signal that day" y "No data for that day"; `Loading` mientras carga.
 - Horas como en la lista (reloj de las velas − 1 h = Madrid). El estado del panel vive en `WatchlistPage` (no se guarda); el botón de la fila solo rellena los selectores.
 
