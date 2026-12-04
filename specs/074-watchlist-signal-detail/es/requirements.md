@@ -1,0 +1,31 @@
+# 074 — Watchlist: detalle de las señales de un par en un día
+
+> Estado: **borrador**
+> Sigue a: [073 — Watchlist](../../073-watchlist/es/requirements.md)
+
+## Contexto
+La watchlist (spec 073) muestra, para hoy, cada par que ha retrocedido a la zona de H1, con su contador de señales y la R, 1R, pips y MFE de su última señal. Para estudiar cómo evolucionan las señales de un par a lo largo de un día, el trader necesita todas las señales de ese par, no solo la última, y de cualquier día, no solo de hoy. Como la watchlist se reconstruye a partir de las velas guardadas, cualquier día pasado se puede repasar igual.
+
+## Capas afectadas
+- backend (repasa un par en un día y devuelve todas sus señales)
+- frontend (panel de detalle bajo la lista)
+
+## Historias de usuario
+- Como trader, quiero abrir el detalle de un par desde la watchlist, para ver todas sus señales del día.
+- Como trader, quiero elegir otro día, broker y par, para estudiar días pasados y pares que no están en la lista de hoy.
+
+## Criterios de aceptación
+- CA 1. CUANDO pulso el botón de detalle junto al símbolo de un par en la watchlist ENTONCES se abre un panel de detalle bajo la lista para ese broker, par y hoy.
+- CA 2. CUANDO el detalle está abierto ENTONCES tiene sus propios selectores de día (con calendario, por defecto hoy), broker y par; el botón de la fila solo los rellena.
+- CA 3. CUANDO se eligen día, broker y par ENTONCES el detalle muestra arriba si el par entró en la watchlist ese día, a qué hora y en qué sentido, o que no entró.
+- CA 4. CUANDO el par dio señales ese día ENTONCES cada señal es una fila con: hora del cruce, precio de entrada, stop, 1R en pips, si tocó el stop y a qué hora, MFE en R y en pips y su hora, y el resultado en R y en pips (ahora para hoy, al final del día para un día pasado), con las mismas reglas y colores que la spec 073 (el resultado nunca por debajo de -1R). La señal que sigue en marcha (la última, sin tocar el stop) muestra "opened" en lugar de la hora del stop.
+- CA 5. CUANDO el par no dio ninguna señal ese día ENTONCES el detalle lo dice.
+- CA 6. CUANDO el día elegido no tiene velas de ese par ENTONCES el detalle dice que no hay datos de ese día.
+- CA 7. CUANDO el día es hoy ENTONCES el detalle se actualiza al cerrar cada vela de M5.
+- CA 8. CUANDO cierro el detalle ENTONCES desaparece y la lista se queda como estaba.
+- CA 9. CUANDO estoy en móvil ENTONCES el detalle muestra las señales como tarjetas.
+
+## Fuera de alcance
+- Un gráfico en el detalle (otra spec).
+- Comparar varios pares o días a la vez.
+- Exportar las señales.
