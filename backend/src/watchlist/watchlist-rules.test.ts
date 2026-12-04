@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Candle } from '../indicators/ema';
-import { isAgainst, liveEma, replayDay, rMultiple, signalR, signalStop, touchesZone, trendOf } from './watchlist-rules';
+import { advanceSignal, isAgainst, liveEma, replayDay, rMultiple, signalR, signalStop, touchesZone, trendOf } from './watchlist-rules';
 
 const M5_MS = 300_000;
 const H1_MS = 3_600_000;
@@ -132,18 +132,28 @@ describe('signal levels', () => {
   });
 
   it('measures the price in R from the signal', () => {
-    expect(rMultiple('buy', { price: 160.848, stop: 160.730, stopped: false }, 161.074)).toBeCloseTo(1.92, 2);
-    expect(rMultiple('sell', { price: 1.2, stop: 1.21, stopped: false }, 1.18)).toBeCloseTo(2);
-    expect(rMultiple('buy', { price: 1.2, stop: 1.2, stopped: false }, 1.3)).toBeNull();
+    expect(rMultiple('buy', { price: 160.848, stop: 160.730, stopped: false, best: 0 }, 161.074)).toBeCloseTo(1.92, 2);
+    expect(rMultiple('sell', { price: 1.2, stop: 1.21, stopped: false, best: 0 }, 1.18)).toBeCloseTo(2);
+    expect(rMultiple('buy', { price: 1.2, stop: 1.2, stopped: false, best: 0 }, 1.3)).toBeNull();
   });
 
   it('caps the R at -1 at the stop and clears it once M5 turns against', () => {
-    const levels = { price: 1.2, stop: 1.19, stopped: false };
+    const levels = { price: 1.2, stop: 1.19, stopped: false, best: 0 };
     expect(signalR('buy', levels, 1.215, false)).toBeCloseTo(1.5);
     expect(signalR('buy', levels, 1.185, false)).toBe(-1);
     expect(signalR('buy', levels, 1.185, true)).toBeNull();
     expect(signalR('buy', { ...levels, stopped: true }, 1.25, false)).toBe(-1);
-    expect(signalR('sell', { price: 1.2, stop: 1.21, stopped: false }, 1.215, true)).toBeNull();
+    expect(signalR('sell', { price: 1.2, stop: 1.21, stopped: false, best: 0 }, 1.215, true)).toBeNull();
+  });
+
+  it('moves the MFE until the stop and then freezes it', () => {
+    let levels = { price: 1.2, stop: 1.19, stopped: false, best: 1.2 };
+    levels = advanceSignal('buy', levels, 1.195, 1.23);
+    expect(levels.best).toBeCloseTo(1.23);
+    levels = advanceSignal('buy', levels, 1.185, 1.21);
+    expect(levels.stopped).toBe(true);
+    expect(levels.best).toBeCloseTo(1.23);
+    expect(rMultiple('buy', levels, levels.best)).toBeCloseTo(3);
   });
 
   it('records the last signal while replaying the day', () => {

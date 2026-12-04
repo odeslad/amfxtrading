@@ -4,7 +4,7 @@ import type { Candle } from '../indicators/ema';
 import { getPipSize } from '../indicators/pip-size';
 import {
   H1_FAST, H1_SLOW, M5_FAST, M5_SLOW, WARMUP_CANDLES,
-  isAgainst, liveEma, replayDay, reachesStop, signalR, touchesZone, trendOf,
+  isAgainst, liveEma, replayDay, advanceSignal, rMultiple, signalR, touchesZone, trendOf,
   type ClosedEmas, type Direction, type WatchEntry,
 } from './watchlist-rules';
 
@@ -40,6 +40,10 @@ export interface WatchlistRow {
   m5GapPips: number;
   m5: 'against' | 'favour';
   r: number | null;   // the price measured in R from the last signal; null before any signal
+  riskPips: number | null;   // 1R of the last signal, in pips
+  resultPips: number | null; // what the last signal has made, in pips (the R times 1R)
+  mfeR: number | null;       // the furthest the last signal went in its favour, in R
+  mfePips: number | null;
 }
 
 const pairs = new Map<string, PairState>();
@@ -118,7 +122,7 @@ function onTick(broker: string, tick: TickData): void {
   }
   state.bid = tick.bid;
   const signal = state.entry?.lastSignal;
-  if (state.entry && signal && !signal.stopped && reachesStop(state.entry.direction, signal.stop, tick.bid, tick.bid)) signal.stopped = true;
+  if (state.entry && signal && !signal.stopped) state.entry.lastSignal = advanceSignal(state.entry.direction, signal, tick.bid, tick.bid);
   if (state.m5Time !== tick.m5_time) {
     state.m5Time = tick.m5_time;
     scheduleRebuild(key, REBUILD_DELAY_MS);
@@ -128,6 +132,20 @@ function onTick(broker: string, tick: TickData): void {
 
 export function evaluateWatchlist(broker: string, batch: TickBatch): void {
   for (const tick of batch) onTick(broker, tick);
+}
+
+function resultOf(entry: WatchEntry, bid: number, m5Against: boolean, pip: number): Pick<WatchlistRow, 'r' | 'riskPips' | 'resultPips' | 'mfeR' | 'mfePips'> {
+  const signal = entry.lastSignal;
+  const r = rOf(entry, bid, m5Against);
+  const riskPips = signal ? round1(Math.abs(signal.price - signal.stop) / pip) : null;
+  const mfe = signal ? rMultiple(entry.direction, signal, signal.best) : null;
+  return {
+    r,
+    riskPips,
+    resultPips: r === null || riskPips === null ? null : round1(r * riskPips),
+    mfeR: mfe === null ? null : Math.round(mfe * 100) / 100,
+    mfePips: mfe === null || riskPips === null ? null : round1(mfe * riskPips),
+  };
 }
 
 function rOf(entry: WatchEntry, bid: number, m5Against: boolean): number | null {
@@ -152,7 +170,7 @@ export function rowOf(state: Pick<PairState, 'symbol' | 'broker' | 'bid' | 'entr
     h1SlowPips: round1((bid - liveEma(emas.h1Slow, H1_SLOW, bid)) / pip),
     m5GapPips: round1((m5Fast - m5Slow) / pip),
     m5: isAgainst(entry.direction, m5Fast, m5Slow) ? 'against' : 'favour',
-    r: rOf(entry, bid, isAgainst(entry.direction, m5Fast, m5Slow)),
+    ...resultOf(entry, bid, isAgainst(entry.direction, m5Fast, m5Slow), pip),
   };
 }
 

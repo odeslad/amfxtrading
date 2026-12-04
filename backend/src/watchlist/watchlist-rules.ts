@@ -30,6 +30,7 @@ export interface SignalLevels {
   price: number;
   stop: number;
   stopped: boolean;   // the price reached the stop after the signal
+  best: number;       // the furthest price in the trade's favour before the stop (MFE)
 }
 
 export interface ClosedEmas {
@@ -98,6 +99,12 @@ export function rMultiple(direction: Direction, levels: SignalLevels, price: num
   return (direction === 'buy' ? price - levels.price : levels.price - price) / risk;
 }
 
+// A candle (or a tick, low = high) after the signal: it moves the MFE, then may reach the stop.
+export function advanceSignal(direction: Direction, levels: SignalLevels, low: number, high: number): SignalLevels {
+  const best = direction === 'buy' ? Math.max(levels.best, high) : Math.min(levels.best, low);
+  return { ...levels, best, stopped: reachesStop(direction, levels.stop, low, high) };
+}
+
 export const reachesStop = (direction: Direction, stop: number, low: number, high: number): boolean =>
   direction === 'buy' ? low <= stop : high >= stop;
 
@@ -137,13 +144,13 @@ export function replayDay(m5: Candle[], h1: Candle[], dayStart: number): DayRepl
 
     const touched = touchesZone(candle.low, candle.high, fastH, slowH);
     const open = entry?.lastSignal;
-    if (entry && open && !open.stopped && reachesStop(entry.direction, open.stop, candle.low, candle.high)) {
-      entry = { ...entry, lastSignal: { ...open, stopped: true } };
+    if (entry && open && !open.stopped) {
+      entry = { ...entry, lastSignal: advanceSignal(entry.direction, open, candle.low, candle.high) };
     }
     const before = entry?.signals ?? 0;
     entry = stepEntry(entry, trend, touched, isAgainst, { fPrev, sPrev, fNow, sNow }, candle.time);
     if (entry && entry.signals > before) {
-      entry = { ...entry, lastSignal: { price: candle.close, stop: signalStop(m5, m5Fast, pullbackFrom, i, entry.direction), stopped: false } };
+      entry = { ...entry, lastSignal: { price: candle.close, stop: signalStop(m5, m5Fast, pullbackFrom, i, entry.direction), stopped: false, best: candle.close } };
     }
   }
 
