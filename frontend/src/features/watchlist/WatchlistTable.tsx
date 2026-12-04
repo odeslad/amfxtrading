@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Badge, EmptyState, Loading, Select, Table, type TableColumn } from '../../shared/ui';
+import { Badge, EmptyState, Loading, Select, Table, type TableColumn, type TableSort } from '../../shared/ui';
 import { isBrokerVisible, isSymbolVisible, useVisibility } from '../../lib/visibility';
 import { useLocalStorage } from '../../lib/useLocalStorage';
 import type { WatchlistRow } from './useWatchlist';
@@ -27,15 +27,37 @@ function M5Badge({ row }: { row: WatchlistRow }) {
   return row.m5 === 'against' ? <Badge tone="gold">against</Badge> : <Badge tone="green">in favour</Badge>;
 }
 
+// Values each sortable column orders by.
+const SORT_VALUE: Record<string, (row: WatchlistRow) => string | number> = {
+  broker: row => row.broker,
+  symbol: row => row.symbol,
+  side: row => row.direction,
+  h1Fast: row => row.h1FastPips,
+  h1Slow: row => row.h1SlowPips,
+  m5Gap: row => row.m5GapPips,
+  m5: row => row.m5,
+  signals: row => row.signals,
+};
+
+function byColumn(sort: TableSort): (a: WatchlistRow, b: WatchlistRow) => number {
+  const value = SORT_VALUE[sort.key];
+  const sign = sort.direction === 'asc' ? 1 : -1;
+  return (a, b) => {
+    const va = value(a), vb = value(b);
+    const order = typeof va === 'number' && typeof vb === 'number' ? va - vb : String(va).localeCompare(String(vb));
+    return sign * order || byReadiness(a, b);
+  };
+}
+
 const COLUMNS: TableColumn<WatchlistRow>[] = [
-  { key: 'broker', label: 'Broker', render: row => <span className={styles.muted}>{row.broker.toUpperCase()}</span> },
-  { key: 'symbol', label: 'Pair', mono: true, render: row => <Link className={styles.pair} to={chartLink(row)}>{row.symbol}</Link> },
-  { key: 'side', label: 'Side', mono: true, render: row => <span className={sideClass(row)}>{row.direction.toUpperCase()}</span> },
-  { key: 'h1Fast', label: 'H1 EMA 24', align: 'right', mono: true, render: row => pips(row.h1FastPips) },
-  { key: 'h1Slow', label: 'H1 EMA 48', align: 'right', mono: true, render: row => pips(row.h1SlowPips) },
-  { key: 'm5Gap', label: 'M5 12 / 24', align: 'right', mono: true, render: row => pips(row.m5GapPips) },
-  { key: 'm5', label: 'M5', align: 'center', render: row => <M5Badge row={row} /> },
-  { key: 'signals', label: 'Signals', align: 'right', mono: true, render: row => row.signals },
+  { key: 'broker', sortable: true, label: 'Broker', render: row => <span className={styles.muted}>{row.broker.toUpperCase()}</span> },
+  { key: 'symbol', sortable: true, label: 'Pair', mono: true, render: row => <Link className={styles.pair} to={chartLink(row)}>{row.symbol}</Link> },
+  { key: 'side', sortable: true, label: 'Side', mono: true, render: row => <span className={sideClass(row)}>{row.direction.toUpperCase()}</span> },
+  { key: 'h1Fast', sortable: true, label: 'H1 EMA 24', align: 'right', mono: true, render: row => pips(row.h1FastPips) },
+  { key: 'h1Slow', sortable: true, label: 'H1 EMA 48', align: 'right', mono: true, render: row => pips(row.h1SlowPips) },
+  { key: 'm5Gap', sortable: true, label: 'M5 12 / 24', align: 'right', mono: true, render: row => pips(row.m5GapPips) },
+  { key: 'm5', sortable: true, label: 'M5', align: 'center', render: row => <M5Badge row={row} /> },
+  { key: 'signals', sortable: true, label: 'Signals', align: 'right', mono: true, render: row => row.signals },
 ];
 
 function WatchCard({ row }: { row: WatchlistRow }) {
@@ -58,13 +80,17 @@ function WatchCard({ row }: { row: WatchlistRow }) {
 export function WatchlistTable({ rows, loading }: WatchlistTableProps) {
   const visibility = useVisibility();
   const [broker, setBroker] = useLocalStorage('watchlist.broker', ALL_BROKERS);
+  const [sort, setSort] = useLocalStorage<TableSort | null>('watchlist.sort', null);
   if (loading) return <Loading />;
 
   const visible = rows.filter(row => isBrokerVisible(visibility, row.broker) && isSymbolVisible(visibility, row.broker, row.symbol));
   const brokers = [...new Set(visible.map(row => row.broker))].sort((a, b) => a.localeCompare(b));
   const selected = brokers.includes(broker) ? broker : ALL_BROKERS;
   const shown = selected === ALL_BROKERS ? visible : visible.filter(row => row.broker === selected);
-  const sorted = [...shown].sort(byReadiness);
+  const sorted = [...shown].sort(sort && SORT_VALUE[sort.key] ? byColumn(sort) : byReadiness);
+  // A new column sorts ascending; the same column flips, then goes back to the default order.
+  const changeSort = (key: string) => setSort(current =>
+    current?.key !== key ? { key, direction: 'asc' } : current.direction === 'asc' ? { key, direction: 'desc' } : null);
   return (
     <>
       <div className={styles.toolbar}>
@@ -78,6 +104,8 @@ export function WatchlistTable({ rows, loading }: WatchlistTableProps) {
         columns={COLUMNS}
         rows={sorted}
         rowKey={rowKey}
+        sort={sort ?? undefined}
+        onSort={changeSort}
         renderCard={row => <WatchCard row={row} />}
         empty={(
           <EmptyState>
