@@ -21,7 +21,7 @@ The backend evaluates every pair of every broker with a live pipe on its own, wh
   - At startup, and for each pair at every M5 close, the module reads the M5 and H1 candles from the start of the day (plus 300 earlier ones for the EMAs) and replays the day M5 candle by M5 candle.
   - For each M5 candle it uses the H1 EMAs of the last closed H1 candle before it. The H1 trend comes from those EMAs.
   - **Entry:** the candle's low–high range overlaps the H1 zone while M5 is against the trend. M5 being against the trend is judged at the previous M5 close.
-  - **Signal:** an M5 close where EMA 12 crosses EMA 24 in the trend's direction, once the pair is in.
+  - **Signal:** an M5 close where EMA 12 crosses EMA 24 in the trend's direction, once the pair is in and only if an M5 candle has touched the zone since the previous signal (the entry counts as a touch).
   - **Exit:** the H1 trend flips.
   - The result replaces the pair's in-memory entry, so the list always matches the candles.
 - **Live (between closes):** a tick inside the zone with M5 against the trend adds the pair at once. The next rebuild confirms it, because that M5 candle's range includes the tick.

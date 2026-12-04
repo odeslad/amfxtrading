@@ -24,7 +24,7 @@ Every day the trader looks for pairs where the price has pulled back into the H1
 ## Acceptance criteria
 - AC 1. WHEN, during the day, the price of a pair enters the H1 zone while M5 is against the H1 trend THEN the pair enters the watchlist with that trend's direction (buy for bullish, sell for bearish).
 - AC 2. WHEN the price later moves beyond the H1 EMA 48 THEN the pair stays in the watchlist.
-- AC 3. WHEN an entry signal happens on a pair in the watchlist THEN the pair stays and its signal counter goes up by 1; each new cross in the trend's direction (after M5 turned against it again) counts again.
+- AC 3. WHEN an entry signal happens on a pair in the watchlist THEN the pair stays and its signal counter goes up by 1. After a signal, the next cross in the trend's direction only counts if the price has touched the H1 zone again in between (checked with the user's USDCAD chart of 2026-12-03).
 - AC 4. WHEN the H1 EMA 24 and EMA 48 of a pair in the watchlist cross THEN the pair leaves the watchlist.
 - AC 5. WHEN a new day starts THEN the watchlist starts empty and the counters at 0.
 - AC 6. WHEN the watchlist is shown THEN each row has broker, pair, direction, pips from the current price to the H1 EMA 24 and to the H1 EMA 48, pips between the M5 EMA 12 and EMA 24, whether M5 is against the trend or already in its favour, and the signal counter; the values stay current while the screen is open.

@@ -24,6 +24,7 @@ import brokerSymbolsRouter from './routes/broker-symbols';
 import entryGroupsRouter from './routes/entry-groups';
 import splitLayoutsRouter from './routes/split-layouts';
 import notebookRouter from './routes/notebook';
+import watchlistRouter from './routes/watchlist';
 import { requireAuth } from './middleware/requireAuth';
 import { errorHandler } from './middleware/errors';
 import { version } from './version';
@@ -74,6 +75,7 @@ app.use('/broker-symbols', requireAuth, brokerSymbolsRouter);
 app.use('/entry-groups', requireAuth, entryGroupsRouter);
 app.use('/split-layouts', requireAuth, splitLayoutsRouter);
 app.use('/notebook', requireAuth, notebookRouter);
+app.use('/watchlist', requireAuth, watchlistRouter);
 
 app.use(errorHandler);
 

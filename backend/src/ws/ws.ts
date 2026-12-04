@@ -150,6 +150,9 @@ export function createWss(server: Server) {
       sendToUser(userId, 'split_layouts', {});
     },
     // Spec 062: groups of mirror entries changed; sent whole, they are few.
+    broadcastWatchlist(rows: unknown) {
+      broadcast('watchlist', { rows });
+    },
     broadcastEntryGroups(groups: unknown) {
       broadcast('entry_groups', { groups });
     },

@@ -33,6 +33,7 @@ import { setSplitLayoutsBroadcaster } from './routes/split-layouts';
 import { setBrokerSymbolsBroadcaster, setSymbolsTurnedOnHandler } from './routes/broker-symbols';
 import { setCandleSyncBroadcaster, syncNewSymbols } from './routes/candle-sync';
 import { startHiddenSymbolsRollout } from './services/hidden-symbols-rollout';
+import { evaluateWatchlist, startWatchlistBroadcast } from './watchlist/watchlist';
 
 type Wss = ReturnType<typeof createWss>;
 
@@ -68,6 +69,7 @@ function startBroker(brokerName: string, bridgePath: string, wss: Wss) {
       evaluateAlerts(brokerName, batch);
       evaluateEmaAlerts(brokerName, batch);
       evaluateEmaNotifications(brokerName, batch);
+      evaluateWatchlist(brokerName, batch);
     }
   });
 
@@ -145,6 +147,7 @@ async function main() {
   setMaTemplatesBroadcaster((userId) => wss.broadcastMaTemplates(userId));
   setSplitLayoutsBroadcaster((userId) => wss.broadcastSplitLayouts(userId));
   setBrokerSymbolsBroadcaster((state) => wss.broadcastBrokerSymbols(state));
+  if (config.features.alerts && config.features.wsBroadcast) startWatchlistBroadcast((rows) => wss.broadcastWatchlist(rows));
   if (config.features.watcher) startHiddenSymbolsRollout();
   setCandleSyncBroadcaster((broker, update) => wss.broadcastCandleSync(broker, update));
   setSymbolsTurnedOnHandler((broker, symbols) => {

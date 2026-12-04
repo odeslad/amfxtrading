@@ -2,7 +2,8 @@ import { calculateEma, type Candle } from '../indicators/ema';
 
 // Spec 073: the watchlist rules, pure. A pair joins when an M5 candle reaches the zone
 // between the H1 EMA 24 and 48 while the M5 EMAs run against the H1 trend; every M5 cross
-// in the trend's direction counts a signal; it leaves when the H1 EMAs cross.
+// in the trend's direction counts a signal, once the price has touched the zone again since
+// the previous one; it leaves when the H1 EMAs cross.
 
 export type Direction = 'buy' | 'sell';
 
@@ -18,6 +19,7 @@ export interface WatchEntry {
   direction: Direction;
   signals: number;
   enteredAt: Date;
+  armed: boolean;   // the zone was touched since the last signal
 }
 
 export interface ClosedEmas {
@@ -44,6 +46,18 @@ export const isAgainst = (direction: Direction, m5Fast: number, m5Slow: number):
 export const touchesZone = (low: number, high: number, a: number, b: number): boolean =>
   low <= Math.max(a, b) && high >= Math.min(a, b);
 
+interface M5Pair { fPrev: number; sPrev: number; fNow: number; sNow: number }
+
+function stepEntry(entry: WatchEntry | null, trend: Direction | null, touched: boolean, against: typeof isAgainst, m5: M5Pair, time: Date): WatchEntry | null {
+  let next: WatchEntry | null = entry && entry.direction === trend ? entry : null;
+  if (next && touched) next = { ...next, armed: true };
+  if (!next && trend && touched && against(trend, m5.fPrev, m5.sPrev)) next = { direction: trend, signals: 0, enteredAt: time, armed: true };
+  if (next && next.armed && against(next.direction, m5.fPrev, m5.sPrev) && !against(next.direction, m5.fNow, m5.sNow) && m5.fNow !== m5.sNow) {
+    next = { ...next, signals: next.signals + 1, armed: false };
+  }
+  return next;
+}
+
 // Replays the day M5 candle by M5 candle. Candles are closed and ascending, with enough
 // earlier ones for the EMAs; times are candle open times on one clock (dayStart included).
 export function replayDay(m5: Candle[], h1: Candle[], dayStart: number): DayReplay {
@@ -66,13 +80,8 @@ export function replayDay(m5: Candle[], h1: Candle[], dayStart: number): DayRepl
     if (fastH === null || slowH === null || fPrev === null || sPrev === null || fNow === null || sNow === null) continue;
     const trend = trendOf(fastH, slowH);
 
-    if (entry && entry.direction !== trend) entry = null;
-    if (!entry && trend && isAgainst(trend, fPrev, sPrev) && touchesZone(candle.low, candle.high, fastH, slowH)) {
-      entry = { direction: trend, signals: 0, enteredAt: candle.time };
-    }
-    if (entry && isAgainst(entry.direction, fPrev, sPrev) && !isAgainst(entry.direction, fNow, sNow) && fNow !== sNow) {
-      entry = { ...entry, signals: entry.signals + 1 };
-    }
+    const touched = touchesZone(candle.low, candle.high, fastH, slowH);
+    entry = stepEntry(entry, trend, touched, isAgainst, { fPrev, sPrev, fNow, sNow }, candle.time);
   }
 
   const last = (values: (number | null)[]): number | null => values[values.length - 1] ?? null;

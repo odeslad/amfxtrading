@@ -24,7 +24,7 @@ Cada día el trader busca pares en los que el precio ha retrocedido dentro de la
 ## Criterios de aceptación
 - CA 1. CUANDO, durante la jornada, el precio de un par entra en la zona de H1 con M5 en contra de la tendencia de H1 ENTONCES el par entra en la watchlist con el sentido de esa tendencia (compra si es alcista, venta si es bajista).
 - CA 2. CUANDO después el precio pasa más allá de la EMA 48 de H1 ENTONCES el par sigue en la watchlist.
-- CA 3. CUANDO hay una señal de entrada en un par de la watchlist ENTONCES el par sigue y su contador de señales sube 1; cada nuevo cruce a favor (después de que M5 vuelva a ponerse en contra) cuenta otra vez.
+- CA 3. CUANDO hay una señal de entrada en un par de la watchlist ENTONCES el par sigue y su contador de señales sube 1. Después de una señal, el siguiente cruce a favor solo cuenta si el precio ha vuelto a tocar la zona de H1 entre medias (contrastado con el gráfico USDCAD del usuario del 2026-12-03).
 - CA 4. CUANDO la EMA 24 y la EMA 48 de H1 de un par de la watchlist se cruzan ENTONCES el par sale de la watchlist.
 - CA 5. CUANDO empieza una jornada nueva ENTONCES la watchlist empieza vacía y los contadores a 0.
 - CA 6. CUANDO se muestra la watchlist ENTONCES cada fila tiene broker, par, sentido, pips del precio actual a la EMA 24 y a la EMA 48 de H1, pips entre la EMA 12 y la EMA 24 de M5, si M5 está en contra o ya a favor, y el contador de señales; los valores se actualizan mientras la pantalla está abierta.

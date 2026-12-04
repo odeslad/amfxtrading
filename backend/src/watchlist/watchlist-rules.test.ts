@@ -54,6 +54,13 @@ describe('replayDay', () => {
     expect(emas).not.toBeNull();
   });
 
+  it('needs a new touch of the zone before the next signal counts', () => {
+    const warm = m5Series(DAY - 300 * M5_MS, repeat(1.2, 300));
+    const dipAboveZone = repeat(zoneTop + 0.004, 30);
+    const day = m5Series(DAY, [...repeat(zoneTop - 0.001, 30), ...repeat(1.2, 30), ...dipAboveZone, ...repeat(1.2, 30)]);
+    expect(replayDay([...warm, ...day], h1Up, DAY).entry?.signals).toBe(1);
+  });
+
   it('keeps the pair when the price falls past the EMA 48', () => {
     const warm = m5Series(DAY - 300 * M5_MS, repeat(1.2, 300));
     const day = m5Series(DAY, [...repeat(zoneTop - 0.001, 3), ...repeat(1.0, 40)]);

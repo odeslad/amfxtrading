@@ -21,7 +21,7 @@ El backend evalúa por su cuenta todos los pares de todos los brokers que tienen
   - Al arrancar y, para cada par, en cada cierre de M5, el módulo lee las velas de M5 y H1 desde el inicio de la jornada (más 300 anteriores para las EMA) y repite el día vela a vela de M5.
   - Para cada vela de M5 usa las EMA de H1 de la última vela de H1 cerrada antes de ella. La tendencia de H1 sale de esas EMA.
   - **Entrada:** el rango mínimo–máximo de la vela toca la zona de H1 con M5 en contra de la tendencia. Que M5 esté en contra se mira en el cierre de M5 anterior.
-  - **Señal:** un cierre de M5 en el que la EMA 12 cruza la EMA 24 a favor de la tendencia, con el par ya dentro.
+  - **Señal:** un cierre de M5 en el que la EMA 12 cruza la EMA 24 a favor de la tendencia, con el par ya dentro y solo si una vela de M5 ha tocado la zona desde la señal anterior (la entrada cuenta como toque).
   - **Salida:** la tendencia de H1 cambia.
   - El resultado sustituye a la entrada del par en memoria, así la lista siempre coincide con las velas.
 - **En vivo (entre cierres):** un tick dentro de la zona con M5 en contra añade el par al momento. La siguiente reconstrucción lo confirma, porque el rango de esa vela de M5 incluye ese tick.

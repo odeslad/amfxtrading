@@ -1,0 +1,167 @@
+import type { TickBatch, TickData } from '../bridge/pipe-reader';
+import { db } from '../db/client';
+import type { Candle } from '../indicators/ema';
+import { getPipSize } from '../indicators/pip-size';
+import {
+  H1_FAST, H1_SLOW, M5_FAST, M5_SLOW, WARMUP_CANDLES,
+  isAgainst, liveEma, replayDay, touchesZone, trendOf,
+  type ClosedEmas, type Direction, type WatchEntry,
+} from './watchlist-rules';
+
+// Spec 073: the day's watchlist. Every pair is rebuilt from its stored candles when first
+// seen and after each M5 close; ticks between closes only add a pair at once and move the
+// distances. The day is the broker's D1 candle (its open is 23:00 Madrid).
+
+const M5_MS = 300_000;
+const H1_MS = 3_600_000;
+// The closed candle reaches the DB right after the rollover (spec 025).
+const REBUILD_DELAY_MS = 3_000;
+const BROADCAST_MS = 1_000;
+
+interface PairState {
+  broker: string;
+  symbol: string;
+  dayStart: number;
+  m5Time: number;
+  bid: number;
+  entry: WatchEntry | null;
+  emas: ClosedEmas | null;
+  replayedUntil: number;
+}
+
+export interface WatchlistRow {
+  broker: string;
+  symbol: string;
+  direction: Direction;
+  signals: number;
+  enteredAt: string;
+  h1FastPips: number;
+  h1SlowPips: number;
+  m5GapPips: number;
+  m5: 'against' | 'favour';
+}
+
+const pairs = new Map<string, PairState>();
+const queue: string[] = [];
+let draining = false;
+
+const keyOf = (broker: string, symbol: string): string => `${broker}|${symbol}`;
+const round1 = (v: number): number => Math.round(v * 10) / 10;
+
+async function loadCandles(broker: string, symbol: string, timeframe: string, from: number): Promise<Candle[]> {
+  return db.candle.findMany({
+    where: { broker, symbol, timeframe, time: { gte: new Date(from) } },
+    orderBy: { time: 'asc' },
+    select: { time: true, open: true, high: true, low: true, close: true },
+  });
+}
+
+async function rebuild(state: PairState): Promise<void> {
+  const { broker, symbol, dayStart } = state;
+  const [m5, h1] = await Promise.all([
+    loadCandles(broker, symbol, 'M5', dayStart - WARMUP_CANDLES * M5_MS),
+    loadCandles(broker, symbol, 'H1', dayStart - WARMUP_CANDLES * H1_MS),
+  ]);
+  if (state.dayStart !== dayStart) return;
+  const replay = replayDay(m5, h1, dayStart);
+  const lastClose = m5.length > 0 ? m5[m5.length - 1].time.getTime() + M5_MS : 0;
+  // A live entry made after the last stored candle stays until a replay can see it.
+  const liveOnly = !replay.entry && state.entry && state.entry.enteredAt.getTime() >= lastClose;
+  state.entry = liveOnly ? state.entry : replay.entry;
+  state.emas = replay.emas;
+  state.replayedUntil = lastClose;
+}
+
+async function drain(): Promise<void> {
+  if (draining) return;
+  draining = true;
+  try {
+    while (queue.length > 0) {
+      const state = pairs.get(queue.shift()!);
+      if (!state) continue;
+      await rebuild(state).catch(err =>
+        console.error(`[WATCHLIST] rebuild ${state.broker} ${state.symbol}:`, err instanceof Error ? err.message : String(err)));
+    }
+  } finally {
+    draining = false;
+  }
+}
+
+function scheduleRebuild(key: string, delayMs: number): void {
+  setTimeout(() => {
+    if (!queue.includes(key)) queue.push(key);
+    void drain();
+  }, delayMs);
+}
+
+// Between closes: a tick inside the live H1 zone, with M5 against the trend at the last
+// close, adds the pair at once.
+function liveEntry(state: PairState, now: Date): void {
+  if (state.entry || !state.emas) return;
+  const h1Fast = liveEma(state.emas.h1Fast, H1_FAST, state.bid);
+  const h1Slow = liveEma(state.emas.h1Slow, H1_SLOW, state.bid);
+  const trend = trendOf(h1Fast, h1Slow);
+  if (!trend || !isAgainst(trend, state.emas.m5Fast, state.emas.m5Slow)) return;
+  if (touchesZone(state.bid, state.bid, h1Fast, h1Slow)) state.entry = { direction: trend, signals: 0, enteredAt: now, armed: true };
+}
+
+function onTick(broker: string, tick: TickData): void {
+  if (!(tick.d1_time > 0) || !(tick.m5_time > 0)) return;
+  const key = keyOf(broker, tick.symbol);
+  let state = pairs.get(key);
+  if (!state || state.dayStart !== tick.d1_time) {
+    state = { broker, symbol: tick.symbol, dayStart: tick.d1_time, m5Time: tick.m5_time, bid: tick.bid, entry: null, emas: null, replayedUntil: 0 };
+    pairs.set(key, state);
+    scheduleRebuild(key, 0);
+    return;
+  }
+  state.bid = tick.bid;
+  if (state.m5Time !== tick.m5_time) {
+    state.m5Time = tick.m5_time;
+    scheduleRebuild(key, REBUILD_DELAY_MS);
+  }
+  liveEntry(state, new Date());
+}
+
+export function evaluateWatchlist(broker: string, batch: TickBatch): void {
+  for (const tick of batch) onTick(broker, tick);
+}
+
+export function rowOf(state: Pick<PairState, 'symbol' | 'broker' | 'bid' | 'entry' | 'emas'>): WatchlistRow | null {
+  const { entry, emas, bid } = state;
+  if (!entry || !emas || !(bid > 0)) return null;
+  const pip = getPipSize(state.symbol);
+  const m5Fast = liveEma(emas.m5Fast, M5_FAST, bid);
+  const m5Slow = liveEma(emas.m5Slow, M5_SLOW, bid);
+  return {
+    broker: state.broker,
+    symbol: state.symbol,
+    direction: entry.direction,
+    signals: entry.signals,
+    enteredAt: entry.enteredAt.toISOString(),
+    h1FastPips: round1((bid - liveEma(emas.h1Fast, H1_FAST, bid)) / pip),
+    h1SlowPips: round1((bid - liveEma(emas.h1Slow, H1_SLOW, bid)) / pip),
+    m5GapPips: round1((m5Fast - m5Slow) / pip),
+    m5: isAgainst(entry.direction, m5Fast, m5Slow) ? 'against' : 'favour',
+  };
+}
+
+export function getWatchlist(): WatchlistRow[] {
+  const rows: WatchlistRow[] = [];
+  for (const state of pairs.values()) {
+    const row = rowOf(state);
+    if (row) rows.push(row);
+  }
+  return rows.sort((a, b) => a.broker.localeCompare(b.broker) || a.symbol.localeCompare(b.symbol));
+}
+
+export function startWatchlistBroadcast(send: (rows: WatchlistRow[]) => void): void {
+  let last = '';
+  setInterval(() => {
+    const rows = getWatchlist();
+    const encoded = JSON.stringify(rows);
+    if (encoded === last) return;
+    last = encoded;
+    send(rows);
+  }, BROADCAST_MS).unref();
+}
