@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { apiFetch } from '../../lib/api';
+import { apiFetch, errorMessage } from '../../lib/api';
 import { subscribe, subscribeResync } from '../../lib/ws';
 import type { WatchDirection } from './useWatchlist';
 
@@ -52,8 +52,8 @@ export function madridTime(iso: string): string {
 const keyOf = (q: DetailQuery): string => `${q.broker}|${q.symbol}|${q.day}`;
 
 // Spec 074: every signal of one pair on one day; today's reloads at each M5 close of that pair.
-export function useSignalDetail(query: DetailQuery): { detail: SignalDetailResult | null; loading: boolean } {
-  const [loaded, setLoaded] = useState<{ key: string; detail: SignalDetailResult } | null>(null);
+export function useSignalDetail(query: DetailQuery): { detail: SignalDetailResult | null; loading: boolean; error: string | null } {
+  const [loaded, setLoaded] = useState<{ key: string; detail: SignalDetailResult | null; error?: string } | null>(null);
   const { broker, symbol, day } = query;
 
   useEffect(() => {
@@ -62,7 +62,7 @@ export function useSignalDetail(query: DetailQuery): { detail: SignalDetailResul
     const params = new URLSearchParams({ broker, symbol, day }).toString();
     const load = () => apiFetch<SignalDetailResult>(`/watchlist/detail?${params}`, { signal: ac.signal })
       .then(detail => setLoaded({ key, detail }))
-      .catch(() => {});
+      .catch(err => { if (!ac.signal.aborted) setLoaded(prev => (prev?.key === key && prev.detail ? prev : { key, detail: null, error: errorMessage(err) })); });
     load();
     if (day !== brokerToday()) return () => ac.abort();
     const stopMessages = subscribe(data => {
@@ -77,6 +77,6 @@ export function useSignalDetail(query: DetailQuery): { detail: SignalDetailResul
     };
   }, [broker, symbol, day]);
 
-  const detail = loaded?.key === keyOf(query) ? loaded.detail : null;
-  return { detail, loading: detail === null };
+  const current = loaded?.key === keyOf(query) ? loaded : null;
+  return { detail: current?.detail ?? null, loading: current === null, error: current?.error ?? null };
 }

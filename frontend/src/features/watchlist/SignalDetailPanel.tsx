@@ -82,7 +82,7 @@ function Empty({ title, text }: { title: string; text: string }) {
 
 // Spec 074: every signal of one pair on one day, under the watchlist.
 export function SignalDetailPanel({ query, onChange, onClose }: SignalDetailPanelProps) {
-  const { detail, loading } = useSignalDetail(query);
+  const { detail, loading, error } = useSignalDetail(query);
   const visibility = useVisibility();
   const compact = useMediaQuery('(max-width: 768px)');
   const ref = useRef<HTMLDivElement>(null);
@@ -129,7 +129,9 @@ export function SignalDetailPanel({ query, onChange, onClose }: SignalDetailPane
     </p>
   );
 
-  const body = loading ? <Loading /> : !detail?.hasData
+  const body = loading ? <Loading /> : error
+    ? <Empty title="Could not load the signals" text={`${error}. Change the day, broker or pair, or reload the page, to try again.`} />
+    : !detail?.hasData
     ? <Empty title="No data for that day" text="There are no stored candles of this pair for that day (weekend, market closed or not synced)." />
     : signals.length === 0
       ? <Empty title="No signal that day" text={detail.joined ? 'The pair joined the watchlist but the M5 EMAs never crossed in the H1 trend\'s direction after touching the zone.' : 'The price never reached the H1 zone with the M5 EMAs against the trend.'} />
