@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Candle } from '../indicators/ema';
-import { isAgainst, liveEma, replayDay, rMultiple, signalStop, touchesZone, trendOf } from './watchlist-rules';
+import { isAgainst, liveEma, replayDay, rMultiple, signalR, signalStop, touchesZone, trendOf } from './watchlist-rules';
 
 const M5_MS = 300_000;
 const H1_MS = 3_600_000;
@@ -132,9 +132,18 @@ describe('signal levels', () => {
   });
 
   it('measures the price in R from the signal', () => {
-    expect(rMultiple('buy', { price: 160.848, stop: 160.730 }, 161.074)).toBeCloseTo(1.92, 2);
-    expect(rMultiple('sell', { price: 1.2, stop: 1.21 }, 1.18)).toBeCloseTo(2);
-    expect(rMultiple('buy', { price: 1.2, stop: 1.2 }, 1.3)).toBeNull();
+    expect(rMultiple('buy', { price: 160.848, stop: 160.730, stopped: false }, 161.074)).toBeCloseTo(1.92, 2);
+    expect(rMultiple('sell', { price: 1.2, stop: 1.21, stopped: false }, 1.18)).toBeCloseTo(2);
+    expect(rMultiple('buy', { price: 1.2, stop: 1.2, stopped: false }, 1.3)).toBeNull();
+  });
+
+  it('caps the R at -1 at the stop and clears it once M5 turns against', () => {
+    const levels = { price: 1.2, stop: 1.19, stopped: false };
+    expect(signalR('buy', levels, 1.215, false)).toBeCloseTo(1.5);
+    expect(signalR('buy', levels, 1.185, false)).toBe(-1);
+    expect(signalR('buy', levels, 1.185, true)).toBeNull();
+    expect(signalR('buy', { ...levels, stopped: true }, 1.25, false)).toBe(-1);
+    expect(signalR('sell', { price: 1.2, stop: 1.21, stopped: false }, 1.215, true)).toBeNull();
   });
 
   it('records the last signal while replaying the day', () => {
@@ -145,5 +154,6 @@ describe('signal levels', () => {
     const signal = replayDay([...warm, ...day], h1, DAY).entry?.lastSignal;
     expect(signal?.price).toBeCloseTo(1.2);
     expect(signal?.stop).toBeCloseTo(zoneTop - 0.001);
+    expect(signal?.stopped).toBe(false);
   });
 });

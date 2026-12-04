@@ -4,7 +4,7 @@ import type { Candle } from '../indicators/ema';
 import { getPipSize } from '../indicators/pip-size';
 import {
   H1_FAST, H1_SLOW, M5_FAST, M5_SLOW, WARMUP_CANDLES,
-  isAgainst, liveEma, replayDay, rMultiple, touchesZone, trendOf,
+  isAgainst, liveEma, replayDay, reachesStop, signalR, touchesZone, trendOf,
   type ClosedEmas, type Direction, type WatchEntry,
 } from './watchlist-rules';
 
@@ -117,6 +117,8 @@ function onTick(broker: string, tick: TickData): void {
     return;
   }
   state.bid = tick.bid;
+  const signal = state.entry?.lastSignal;
+  if (state.entry && signal && !signal.stopped && reachesStop(state.entry.direction, signal.stop, tick.bid, tick.bid)) signal.stopped = true;
   if (state.m5Time !== tick.m5_time) {
     state.m5Time = tick.m5_time;
     scheduleRebuild(key, REBUILD_DELAY_MS);
@@ -128,9 +130,9 @@ export function evaluateWatchlist(broker: string, batch: TickBatch): void {
   for (const tick of batch) onTick(broker, tick);
 }
 
-function rOf(entry: WatchEntry, bid: number): number | null {
+function rOf(entry: WatchEntry, bid: number, m5Against: boolean): number | null {
   if (!entry.lastSignal) return null;
-  const r = rMultiple(entry.direction, entry.lastSignal, bid);
+  const r = signalR(entry.direction, entry.lastSignal, bid, m5Against);
   return r === null ? null : Math.round(r * 100) / 100;
 }
 
@@ -150,7 +152,7 @@ export function rowOf(state: Pick<PairState, 'symbol' | 'broker' | 'bid' | 'entr
     h1SlowPips: round1((bid - liveEma(emas.h1Slow, H1_SLOW, bid)) / pip),
     m5GapPips: round1((m5Fast - m5Slow) / pip),
     m5: isAgainst(entry.direction, m5Fast, m5Slow) ? 'against' : 'favour',
-    r: rOf(entry, bid),
+    r: rOf(entry, bid, isAgainst(entry.direction, m5Fast, m5Slow)),
   };
 }
 

@@ -29,6 +29,7 @@ export interface WatchEntry {
 export interface SignalLevels {
   price: number;
   stop: number;
+  stopped: boolean;   // the price reached the stop after the signal
 }
 
 export interface ClosedEmas {
@@ -97,6 +98,16 @@ export function rMultiple(direction: Direction, levels: SignalLevels, price: num
   return (direction === 'buy' ? price - levels.price : levels.price - price) / risk;
 }
 
+export const reachesStop = (direction: Direction, stop: number, low: number, high: number): boolean =>
+  direction === 'buy' ? low <= stop : high >= stop;
+
+// The R shown for a signal: -1 once its stop was reached while M5 is still with the trend,
+// nothing once M5 turned against it again (wait for the next signal).
+export function signalR(direction: Direction, levels: SignalLevels, price: number, m5Against: boolean): number | null {
+  if (levels.stopped || reachesStop(direction, levels.stop, price, price)) return m5Against ? null : -1;
+  return rMultiple(direction, levels, price);
+}
+
 // Replays the day M5 candle by M5 candle. Candles are closed and ascending, with enough
 // earlier ones for the EMAs; times are candle open times on one clock (dayStart included).
 export function replayDay(m5: Candle[], h1: Candle[], dayStart: number): DayReplay {
@@ -125,10 +136,14 @@ export function replayDay(m5: Candle[], h1: Candle[], dayStart: number): DayRepl
     const trend = trendOf(fastH, slowH);
 
     const touched = touchesZone(candle.low, candle.high, fastH, slowH);
+    const open = entry?.lastSignal;
+    if (entry && open && !open.stopped && reachesStop(entry.direction, open.stop, candle.low, candle.high)) {
+      entry = { ...entry, lastSignal: { ...open, stopped: true } };
+    }
     const before = entry?.signals ?? 0;
     entry = stepEntry(entry, trend, touched, isAgainst, { fPrev, sPrev, fNow, sNow }, candle.time);
     if (entry && entry.signals > before) {
-      entry = { ...entry, lastSignal: { price: candle.close, stop: signalStop(m5, m5Fast, pullbackFrom, i, entry.direction) } };
+      entry = { ...entry, lastSignal: { price: candle.close, stop: signalStop(m5, m5Fast, pullbackFrom, i, entry.direction), stopped: false } };
     }
   }
 
