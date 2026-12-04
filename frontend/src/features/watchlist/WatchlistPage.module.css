@@ -18,3 +18,9 @@
   text-transform: uppercase;
   color: var(--muted);
 }
+
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}

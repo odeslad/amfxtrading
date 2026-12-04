@@ -6,7 +6,8 @@ import { useLocalStorage } from '../../lib/useLocalStorage';
 import { BookPage } from '../book/BookPage';
 import { useWatchlist } from './useWatchlist';
 import { WatchlistTable } from './WatchlistTable';
-import { rowKey } from './watchlistFormat';
+import { rowKey, TARGETS, withTarget } from './watchlistFormat';
+import type { WatchlistRow } from './useWatchlist';
 import { SignalDetailPanel } from './SignalDetailPanel';
 import { brokerToday, type DetailQuery } from './useSignalDetail';
 import styles from './WatchlistPage.module.css';
@@ -20,6 +21,11 @@ const TABS: TabItem<WatchlistTab>[] = [
 
 const ALL_BROKERS = '';
 
+const dayRAt = (row: WatchlistRow, target: number): number | null => {
+  if (target === 0 || row.daySignals.length === 0) return row.dayR;
+  return Math.round(row.daySignals.reduce((sum, s) => sum + (withTarget(s.r, s.mfeR, target) ?? 0), 0) * 100) / 100;
+};
+
 // Spec 073: the Watchlist section; Schemas keeps the book as it was. The broker filter sits
 // in the tab bar, as in Stats.
 export function WatchlistPage() {
@@ -29,15 +35,24 @@ export function WatchlistPage() {
   const visibility = useVisibility();
   const [broker, setBroker] = useLocalStorage('watchlist.broker', ALL_BROKERS);
   const [detail, setDetail] = useState<DetailQuery | null>(null);
+  const [target, setTarget] = useLocalStorage('watchlist.target', 0);
 
   const visible = rows.filter(row => isBrokerVisible(visibility, row.broker) && isSymbolVisible(visibility, row.broker, row.symbol));
   const brokers = [...new Set(visible.map(row => row.broker))].sort((a, b) => a.localeCompare(b));
   const selected = brokers.includes(broker) ? broker : ALL_BROKERS;
-  const shown = selected === ALL_BROKERS ? visible : visible.filter(row => row.broker === selected);
+  const filtered = selected === ALL_BROKERS ? visible : visible.filter(row => row.broker === selected);
+  const shown = filtered.map(row => ({ ...row, dayR: dayRAt(row, target) }));
 
   const selectTab = (next: WatchlistTab) => setParams(next === 'schemas' ? { tab: 'schemas' } : {}, { replace: true });
 
   const brokerFilter = tab === 'watchlist' && (
+    <div className={styles.filters}>
+    <label className={styles.field}>
+      <span className={styles.label}>Target</span>
+      <Select size="sm" value={String(target)} onChange={e => setTarget(Number(e.target.value))}>
+        {TARGETS.map(t => <option key={t} value={t}>{t === 0 ? 'Off' : `${t}R`}</option>)}
+      </Select>
+    </label>
     <label className={styles.field}>
       <span className={styles.label}>Broker</span>
       <Select size="sm" value={selected} onChange={e => setBroker(e.target.value)}>
@@ -45,6 +60,7 @@ export function WatchlistPage() {
         {brokers.map(b => <option key={b} value={b}>{b.toUpperCase()}</option>)}
       </Select>
     </label>
+    </div>
   );
 
   return (
@@ -58,7 +74,7 @@ export function WatchlistPage() {
             detailKey={detail ? rowKey(detail) : null}
             onDetail={row => setDetail({ broker: row.broker, symbol: row.symbol, day: brokerToday() })}
           />
-          {detail && <SignalDetailPanel query={detail} onChange={setDetail} onClose={() => setDetail(null)} />}
+          {detail && <SignalDetailPanel query={detail} target={target} onChange={setDetail} onClose={() => setDetail(null)} />}
         </>
       ) : <BookPage />}
     </div>

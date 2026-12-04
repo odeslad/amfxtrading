@@ -5,11 +5,12 @@ import { useMediaQuery } from '../../lib/useMediaQuery';
 import { isBrokerVisible, useVisibility, visibleSymbols, type Visibility } from '../../lib/visibility';
 import { brokerToday, madridTime, useSignalDetail, type DetailQuery, type SignalDetail } from './useSignalDetail';
 import { RValue } from './WatchlistTable';
-import { optionalPips, riskText } from './watchlistFormat';
+import { optionalPips, riskText, withTarget } from './watchlistFormat';
 import styles from './SignalDetailPanel.module.css';
 
 interface SignalDetailPanelProps {
   query: DetailQuery;
+  target: number;
   onChange: (next: DetailQuery) => void;
   onClose: () => void;
 }
@@ -29,6 +30,13 @@ const withCurrent = (list: string[], current: string): string[] => (list.include
 
 function SideText({ side }: { side: Side }) {
   return <span className={side === 'buy' ? styles.buy : styles.sell}>{side.toUpperCase()}</span>;
+}
+
+// The result with the target R chosen above the list: reached, it closes the trade there.
+function targetResult(signal: SignalDetail, target: number): Pick<SignalDetail, 'r' | 'resultPips'> {
+  const r = withTarget(signal.r, signal.mfeR, target);
+  if (r === signal.r) return { r: signal.r, resultPips: signal.resultPips };
+  return { r, resultPips: r === null ? null : Math.round(r * signal.riskPips * 10) / 10 };
 }
 
 // How the signal ended: its stop, the next signal, the end of a past day, or still open.
@@ -85,7 +93,7 @@ function Empty({ title, text }: { title: string; text: string }) {
 }
 
 // Spec 074: every signal of one pair on one day, under the watchlist.
-export function SignalDetailPanel({ query, onChange, onClose }: SignalDetailPanelProps) {
+export function SignalDetailPanel({ query, target, onChange, onClose }: SignalDetailPanelProps) {
   const { detail, loading, error } = useSignalDetail(query);
   const visibility = useVisibility();
   const compact = useMediaQuery('(max-width: 768px)');
@@ -100,6 +108,7 @@ export function SignalDetailPanel({ query, onChange, onClose }: SignalDetailPane
   const list = detail?.signals ?? [];
   const signals: NumberedSignal[] = list.map((s, i) => ({
     ...s,
+    ...targetResult(s, target),
     index: i + 1,
     nextAt: s.stoppedAt ? null : list[i + 1]?.crossAt ?? null,
     dayClosed: !isToday,
