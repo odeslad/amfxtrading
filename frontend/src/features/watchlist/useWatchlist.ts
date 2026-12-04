@@ -15,6 +15,10 @@ export interface WatchlistRow {
   m5GapPips: number;
   m5: 'against' | 'favour';
   r: number | null;
+  riskPips: number | null;
+  resultPips: number | null;
+  mfeR: number | null;
+  mfePips: number | null;
 }
 
 interface WatchlistMessage {

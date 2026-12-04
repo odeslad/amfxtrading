@@ -11,6 +11,18 @@ interface WatchlistTableProps {
 
 const pips = (value: number): string => `${value > 0 ? '+' : ''}${value.toFixed(1)} p`;
 const rText = (r: number | null): string => (r === null ? '—' : `${r > 0 ? '+' : ''}${r.toFixed(2)}R`);
+const optionalPips = (value: number | null): string => (value === null ? '—' : pips(value));
+const riskText = (value: number | null): string => (value === null ? '—' : `${value.toFixed(1)} p`);
+// 2R or more in green, 1R or more in gold.
+const rClass = (r: number | null): string | undefined => (r === null ? undefined : r >= 2 ? styles.rStrong : r >= 1 ? styles.rFair : undefined);
+
+// One signal in green, two in orange, three or more in red.
+const signalsClass = (n: number): string | undefined => (n >= 3 ? styles.signalsMany : n === 2 ? styles.signalsTwo : n === 1 ? styles.signalsOne : undefined);
+
+function RValue({ r }: { r: number | null }) {
+  return <span className={rClass(r)}>{rText(r)}</span>;
+}
+
 const chartLink = (row: WatchlistRow): string =>
   `/chart?${new URLSearchParams({ broker: row.broker, symbol: row.symbol, timeframe: 'M5' }).toString()}`;
 const rowKey = (row: WatchlistRow): string => `${row.broker}|${row.symbol}`;
@@ -36,6 +48,10 @@ const SORT_VALUE: Record<string, (row: WatchlistRow) => string | number> = {
   m5: row => row.m5,
   signals: row => row.signals,
   r: row => row.r ?? Number.NEGATIVE_INFINITY,
+  risk: row => row.riskPips ?? Number.NEGATIVE_INFINITY,
+  result: row => row.resultPips ?? Number.NEGATIVE_INFINITY,
+  mfe: row => row.mfeR ?? Number.NEGATIVE_INFINITY,
+  mfePips: row => row.mfePips ?? Number.NEGATIVE_INFINITY,
 };
 
 function byColumn(sort: TableSort): (a: WatchlistRow, b: WatchlistRow) => number {
@@ -56,8 +72,12 @@ const COLUMNS: TableColumn<WatchlistRow>[] = [
   { key: 'h1Slow', sortable: true, label: 'H1 EMA 48', align: 'right', mono: true, render: row => pips(row.h1SlowPips) },
   { key: 'm5Gap', sortable: true, label: 'M5 12 / 24', align: 'right', mono: true, render: row => pips(row.m5GapPips) },
   { key: 'm5', sortable: true, label: 'M5', align: 'center', render: row => <M5Badge row={row} /> },
-  { key: 'signals', sortable: true, label: 'Signals', align: 'right', mono: true, render: row => row.signals },
-  { key: 'r', sortable: true, label: 'R', align: 'right', mono: true, render: row => rText(row.r) },
+  { key: 'signals', sortable: true, label: 'Signals', align: 'right', mono: true, render: row => <span className={signalsClass(row.signals)}>{row.signals}</span> },
+  { key: 'r', sortable: true, label: 'R', align: 'right', mono: true, render: row => <RValue r={row.r} /> },
+  { key: 'risk', sortable: true, label: '1R', align: 'right', mono: true, render: row => riskText(row.riskPips) },
+  { key: 'result', sortable: true, label: 'Pips', align: 'right', mono: true, render: row => optionalPips(row.resultPips) },
+  { key: 'mfe', sortable: true, label: 'MFE', align: 'right', mono: true, render: row => <RValue r={row.mfeR} /> },
+  { key: 'mfePips', sortable: true, label: 'MFE pips', align: 'right', mono: true, render: row => optionalPips(row.mfePips) },
 ];
 
 function WatchCard({ row }: { row: WatchlistRow }) {
@@ -67,12 +87,13 @@ function WatchCard({ row }: { row: WatchlistRow }) {
         <span className={styles.cardPair}>{row.symbol} <span className={sideClass(row)}>{row.direction.toUpperCase()}</span></span>
         <M5Badge row={row} />
       </div>
-      <div className={styles.cardMeta}>{row.broker.toUpperCase()} · {row.signals} {row.signals === 1 ? 'signal' : 'signals'}</div>
+      <div className={styles.cardMeta}>{row.broker.toUpperCase()} · <span className={signalsClass(row.signals)}>{row.signals}</span> {row.signals === 1 ? 'signal' : 'signals'}</div>
       <div className={styles.cardFields}>
         <div><div className={styles.fieldLabel}>H1 EMA 24</div><div className={styles.fieldValue}>{pips(row.h1FastPips)}</div></div>
         <div><div className={styles.fieldLabel}>H1 EMA 48</div><div className={styles.fieldValue}>{pips(row.h1SlowPips)}</div></div>
         <div><div className={styles.fieldLabel}>M5 12 / 24</div><div className={styles.fieldValue}>{pips(row.m5GapPips)}</div></div>
-        <div><div className={styles.fieldLabel}>R</div><div className={styles.fieldValue}>{rText(row.r)}</div></div>
+        <div><div className={styles.fieldLabel}>MFE</div><div className={styles.fieldValue}><RValue r={row.mfeR} /> · {optionalPips(row.mfePips)}</div></div>
+        <div><div className={styles.fieldLabel}>R</div><div className={styles.fieldValue}><RValue r={row.r} /> · {optionalPips(row.resultPips)}</div></div>
       </div>
     </Link>
   );

@@ -72,7 +72,7 @@
 
 .cardFields {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin-top: 10px;
 }
@@ -94,4 +94,24 @@
   margin-top: 8px;
   font-size: var(--text-sm);
   color: var(--muted);
+}
+
+.rStrong {
+  color: var(--green);
+}
+
+.rFair {
+  color: var(--gold);
+}
+
+.signalsOne {
+  color: var(--green);
+}
+
+.signalsTwo {
+  color: var(--orange);
+}
+
+.signalsMany {
+  color: var(--red);
 }
