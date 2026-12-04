@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('../db/client', () => ({ db: {} }));
 
-import { dayROf, detailOf, rowOf } from './watchlist';
+import { dayROf, detailOf, outcomesOf, rowOf } from './watchlist';
 
 const emas = { h1Fast: 1.4266, h1Slow: 1.4263, m5Fast: 1.4271, m5Slow: 1.4272 };
 
@@ -91,6 +91,13 @@ describe('dayROf', () => {
   it('counts the last signal as -1R once its live stop was reached', () => {
     const live = { price: 2.00665, stop: 2.00435, stopped: true, best: 2.0146 };
     expect(dayROf(signals, live, 2.03)).toBeCloseTo(-1 - 0.17 - 1, 1);
+  });
+
+  it('gives each signal R and MFE for an on-screen target', () => {
+    const outcomes = outcomesOf(signals, null, 2.0119);
+    expect(outcomes.map(o => o.r)).toEqual([-1, -0.17, 2.28]);
+    expect(outcomes[0].mfeR).toBeCloseTo(1.99, 1);
+    expect(outcomes[2].mfeR).toBeCloseTo(3.46, 1);
   });
 
   it('gives nothing before any signal', () => {

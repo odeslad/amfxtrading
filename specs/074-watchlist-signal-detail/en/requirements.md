@@ -25,6 +25,7 @@ The watchlist (spec 073) shows, for today, each pair that pulled back into the H
 - AC 8. WHEN I close the detail THEN it disappears and the list stays as it was.
 - AC 9. WHEN on mobile THEN the detail shows the signals as cards.
 - AC 10. WHEN the watchlist shows a pair THEN a "Day R" column adds up the R of every signal of the day: a stop counts -1R, a signal replaced by the next one counts its R at that entry, the last one moves with the current price. The "1R" column is named "Risk".
+- AC 11. WHEN I pick a target (Off, 1, 1.5, 2, 3, 4 or 5R) next to the broker filter THEN every signal whose MFE reached it counts as +target in the Day R and in the detail Result; the choice is remembered.
 
 ## Out of scope
 - A chart in the detail (a later spec).

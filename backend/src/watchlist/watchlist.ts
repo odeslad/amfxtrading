@@ -46,6 +46,12 @@ export interface WatchlistRow {
   mfeR: number | null;       // the furthest the last signal went in its favour, in R
   mfePips: number | null;
   dayR: number | null;       // every signal of the day added up, the last one at the current price
+  daySignals: SignalOutcome[];   // what makes up dayR, for a target R chosen on screen
+}
+
+export interface SignalOutcome {
+  r: number;
+  mfeR: number | null;
 }
 
 const pairs = new Map<string, PairState>();
@@ -54,6 +60,7 @@ let draining = false;
 
 const keyOf = (broker: string, symbol: string): string => `${broker}|${symbol}`;
 const round1 = (v: number): number => Math.round(v * 10) / 10;
+const round2 = (v: number): number => Math.round(v * 100) / 100;
 
 async function loadCandles(broker: string, symbol: string, timeframe: string, from: number, to?: number): Promise<Candle[]> {
   return db.candle.findMany({
@@ -158,16 +165,22 @@ function rOf(entry: WatchEntry, bid: number, m5Against: boolean): number | null 
 }
 
 // Each signal at the price that ended it (a stop counts -1R), the last one at `bid`.
-export function dayROf(signals: SignalRecord[], live: SignalLevels | null, bid: number): number | null {
-  if (signals.length === 0) return null;
-  let total = 0;
-  signals.forEach((s, i) => {
+export function outcomesOf(signals: SignalRecord[], live: SignalLevels | null, bid: number): SignalOutcome[] {
+  return signals.map((s, i) => {
     const next = signals[i + 1];
     const recorded: SignalLevels = { price: s.price, stop: s.stop, stopped: s.stoppedAt !== null, best: s.best };
     const levels = !next && live && live.price === s.price ? live : recorded;
-    total += signalR(s.direction, levels, next ? next.price : bid, false) ?? 0;
+    const mfe = rMultiple(s.direction, levels, levels.best);
+    return {
+      r: round2(signalR(s.direction, levels, next ? next.price : bid, false) ?? 0),
+      mfeR: mfe === null ? null : round2(mfe),
+    };
   });
-  return Math.round(total * 100) / 100;
+}
+
+export function dayROf(signals: SignalRecord[], live: SignalLevels | null, bid: number): number | null {
+  if (signals.length === 0) return null;
+  return round2(outcomesOf(signals, live, bid).reduce((sum, o) => sum + o.r, 0));
 }
 
 export function rowOf(state: Pick<PairState, 'symbol' | 'broker' | 'bid' | 'entry' | 'emas'> & { daySignals?: SignalRecord[] }): WatchlistRow | null {
@@ -188,6 +201,7 @@ export function rowOf(state: Pick<PairState, 'symbol' | 'broker' | 'bid' | 'entr
     m5: isAgainst(entry.direction, m5Fast, m5Slow) ? 'against' : 'favour',
     ...resultOf(entry, bid, isAgainst(entry.direction, m5Fast, m5Slow), pip),
     dayR: dayROf(state.daySignals ?? [], entry.lastSignal, bid),
+    daySignals: outcomesOf(state.daySignals ?? [], entry.lastSignal, bid),
   };
 }
 
@@ -234,7 +248,6 @@ export interface SignalDetailResult {
 }
 
 const DAY_MS = 86_400_000;
-const round2 = (v: number): number => Math.round(v * 100) / 100;
 
 // A signal's result: the price when the next signal replaced it, otherwise the current one.
 export function detailOf(replay: Pick<DayReplay, 'signals' | 'joined' | 'emas'>, symbol: string, price: number | null, hasData: boolean): SignalDetailResult {
