@@ -5,28 +5,38 @@ export type DrawingKind = 'line' | 'rect' | 'fib' | 'marker' | 'symbol' | 'text'
 export type MarkerDirection = 'buy' | 'sell';
 export type SymbolVariant = 'cross' | 'check';
 
+// Spec 072: a trendline's or rectangle's own look; a missing field follows Settings.
+export interface DrawingStyle {
+  color?: string;
+  width?: number;
+  style?: StrokeStyle;
+}
+
+export interface DrawingStyleTarget extends DrawingStyle {
+  id: string;
+  kind: 'line' | 'rect';
+}
+
 // Live drawing held in logical-index space (logical = bar position in filtered array).
 interface BaseDrawing {
   id: string;
   kind: DrawingKind;
 }
 
-export interface LineDrawing extends BaseDrawing {
+export interface LineDrawing extends BaseDrawing, DrawingStyle {
   kind: 'line';
   logical1: number;
   price1: number;
   logical2: number;
   price2: number;
-  color?: string;
 }
 
-export interface RectDrawing extends BaseDrawing {
+export interface RectDrawing extends BaseDrawing, DrawingStyle {
   kind: 'rect';
   logical1: number;
   price1: number;
   logical2: number;
   price2: number;
-  color?: string;
 }
 
 // Fibonacci retracement (spec 037): anchor 1 is the first click (level 100), anchor 2 the
@@ -70,22 +80,20 @@ interface PersistedBase {
   kind: DrawingKind;
 }
 
-export interface PersistedLine extends PersistedBase {
+export interface PersistedLine extends PersistedBase, DrawingStyle {
   kind: 'line';
   time1: number;
   price1: number;
   time2: number;
   price2: number;
-  color?: string;
 }
 
-export interface PersistedRect extends PersistedBase {
+export interface PersistedRect extends PersistedBase, DrawingStyle {
   kind: 'rect';
   time1: number;
   price1: number;
   time2: number;
   price2: number;
-  color?: string;
 }
 
 export interface PersistedFib extends PersistedBase {
@@ -989,11 +997,11 @@ export class DrawingManager {
           const px = this.segPixels(d);
           if (!px) continue;
           if (d.kind === 'rect') {
-            this.paintRect(px, selected, false, d.color);
+            this.paintRect(px, selected, false, d);
             this.paintRectPrices(px, d.price1, d.price2);
           } else if (d.kind === 'fib') {
             this.paintFib(px, d.price1, d.price2, selected, false, d.color);
-          } else this.paintLine(px, selected, false, d.color);
+          } else this.paintLine(px, selected, false, d);
         }
       }
 
@@ -1035,6 +1043,10 @@ export class DrawingManager {
     return this.appearance;
   }
 
+  private resolveStyle(own: DrawingStyle): { color: string; style: StrokeStyle; width: number } {
+    return { color: own.color ?? this.appearance.color, style: own.style ?? this.appearance.style, width: own.width ?? this.appearance.width };
+  }
+
   private inRealPixels(paint: (ctx: CanvasRenderingContext2D) => void) {
     this.ctx.save();
     this.ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -1066,9 +1078,8 @@ export class DrawingManager {
     });
   }
 
-  private paintLine(px: { x1: number; y1: number; x2: number; y2: number }, selected: boolean, preview = false, colorOverride?: string) {
-    const { color: baseColor, style, width } = this.strokeStyleFor();
-    const color = colorOverride ?? baseColor;
+  private paintLine(px: { x1: number; y1: number; x2: number; y2: number }, selected: boolean, preview = false, own: DrawingStyle = {}) {
+    const { color, style, width } = this.resolveStyle(own);
     this.strokeSegments([px], color, style, width);
 
     if (selected || preview) {
@@ -1078,9 +1089,8 @@ export class DrawingManager {
     }
   }
 
-  private paintRect(px: { x1: number; y1: number; x2: number; y2: number }, selected: boolean, preview = false, colorOverride?: string) {
-    const { color: baseColor, style, width } = this.strokeStyleFor();
-    const color = colorOverride ?? baseColor;
+  private paintRect(px: { x1: number; y1: number; x2: number; y2: number }, selected: boolean, preview = false, own: DrawingStyle = {}) {
+    const { color, style, width } = this.resolveStyle(own);
     const left = Math.min(px.x1, px.x2);
     const top = Math.min(px.y1, px.y2);
     const right = Math.max(px.x1, px.x2);
@@ -1416,6 +1426,23 @@ export class DrawingManager {
     return hit && hit.id !== RULER_ID ? hit.id : null;
   }
 
+  getDrawingStyle(id: string): DrawingStyleTarget | null {
+    const d = this.drawings.find(x => x.id === id);
+    if (!d || (d.kind !== 'line' && d.kind !== 'rect')) return null;
+    return { id, kind: d.kind, color: d.color, width: d.width, style: d.style };
+  }
+
+  // undefined drops a field, so the drawing follows Settings for it again.
+  setDrawingStyle(id: string, patch: DrawingStyle) {
+    const d = this.drawings.find(x => x.id === id);
+    if (!d || (d.kind !== 'line' && d.kind !== 'rect')) return;
+    if ('color' in patch) d.color = patch.color;
+    if ('width' in patch) d.width = patch.width;
+    if ('style' in patch) d.style = patch.style;
+    this.redraw();
+    this.onChange?.();
+  }
+
   get selectedDrawingId(): string | null {
     return this.selectedId !== null && this.selectedId !== RULER_ID ? this.selectedId : null;
   }
@@ -1539,7 +1566,9 @@ export class DrawingManager {
     const t1 = this.logicalToTime(d.logical1);
     const t2 = this.logicalToTime(d.logical2);
     if (t1 === null || t2 === null) return null;
-    return { kind: d.kind, time1: t1, price1: d.price1, time2: t2, price2: d.price2, color: d.color };
+    const base = { time1: t1, price1: d.price1, time2: t2, price2: d.price2, color: d.color };
+    if (d.kind === 'fib') return { kind: 'fib', ...base };
+    return { kind: d.kind, ...base, width: d.width, style: d.style };
   }
 
   private applyPersisted(d: Drawing, snap: PersistedDrawing) {
@@ -1592,6 +1621,8 @@ export class DrawingManager {
           kind: it.kind,
           logical1: l1, price1: it.price1, logical2: l2, price2: it.price2,
           ...(it.color ? { color: it.color } : {}),
+          ...(it.kind !== 'fib' && it.width ? { width: it.width } : {}),
+          ...(it.kind !== 'fib' && it.style ? { style: it.style } : {}),
         });
       }
     });
