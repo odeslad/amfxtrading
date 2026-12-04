@@ -19,10 +19,10 @@ const rClass = (r: number | null): string | undefined => (r === null ? undefined
 // One signal in green, two in orange, three or more in red.
 const signalsClass = (n: number): string | undefined => (n >= 3 ? styles.signalsMany : n === 2 ? styles.signalsTwo : n === 1 ? styles.signalsOne : undefined);
 
-// How close the M5 EMAs are: under 0.5 pip green, 1 to 2 gold, over 2 red.
-const gapClass = (gap: number): string | undefined => {
+// How close the M5 EMAs are: under 1 pip green, 1 to 2 gold, over 2 red.
+const gapClass = (gap: number): string => {
   const size = Math.abs(gap);
-  return size < 0.5 ? styles.gapClose : size > 2 ? styles.gapFar : size >= 1 ? styles.gapMid : undefined;
+  return size < 1 ? styles.gapClose : size > 2 ? styles.gapFar : styles.gapMid;
 };
 
 function GapValue({ gap }: { gap: number }) {
