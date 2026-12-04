@@ -32,6 +32,7 @@ Cada día el trader busca pares en los que el precio ha retrocedido dentro de la
 - CA 8. CUANDO abro el menú ENTONCES Schemas pasa a ser **Watchlist**, una sección con dos pestañas: Watchlist (la lista) y Schemas (el libro de esquemas de hoy, sin cambios).
 - CA 9. CUANDO un par no tiene velas o precio en vivo ENTONCES no se evalúa y no rompe la lista.
 - CA 10. CUANDO pulso una fila ENTONCES se abre el gráfico en ese broker y par.
+- CA 11. CUANDO un par de la watchlist ha dado una señal ENTONCES una columna R muestra el precio actual medido en R desde esa última señal: entrada al cierre de la vela del cruce, 1R hasta el stop, el extremo a dos velas o menos del último valle (compra) o pico (venta) de la EMA 12 de M5 antes del cruce; positiva cuando el precio va a favor; vacía (—) antes de la primera señal. Añadido tras el primer deploy, contrastado con el gráfico USDJPY del usuario del 2026-12-04 (stop dibujado 160.730, calculado 160.733).
 
 ## Fuera de alcance
 - Sonido, push o cualquier aviso cuando un par entra o da una señal.

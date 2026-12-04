@@ -12,6 +12,7 @@ export const H1_SLOW = 48;
 export const M5_FAST = 12;
 export const M5_SLOW = 24;
 export const WARMUP_CANDLES = 300;
+export const VALLEY_REACH = 2;
 
 const H1_MS = 3_600_000;
 
@@ -20,6 +21,14 @@ export interface WatchEntry {
   signals: number;
   enteredAt: Date;
   armed: boolean;   // the zone was touched since the last signal
+  lastSignal: SignalLevels | null;
+}
+
+// The last signal as a trade: entry at the cross candle's close, stop at the extreme next to
+// the M5 EMA 12 valley (buy) or peak (sell) of the pullback before it.
+export interface SignalLevels {
+  price: number;
+  stop: number;
 }
 
 export interface ClosedEmas {
@@ -51,11 +60,41 @@ interface M5Pair { fPrev: number; sPrev: number; fNow: number; sNow: number }
 function stepEntry(entry: WatchEntry | null, trend: Direction | null, touched: boolean, against: typeof isAgainst, m5: M5Pair, time: Date): WatchEntry | null {
   let next: WatchEntry | null = entry && entry.direction === trend ? entry : null;
   if (next && touched) next = { ...next, armed: true };
-  if (!next && trend && touched && against(trend, m5.fPrev, m5.sPrev)) next = { direction: trend, signals: 0, enteredAt: time, armed: true };
+  if (!next && trend && touched && against(trend, m5.fPrev, m5.sPrev)) next = { direction: trend, signals: 0, enteredAt: time, armed: true, lastSignal: null };
   if (next && next.armed && against(next.direction, m5.fPrev, m5.sPrev) && !against(next.direction, m5.fNow, m5.sNow) && m5.fNow !== m5.sNow) {
     next = { ...next, signals: next.signals + 1, armed: false };
   }
   return next;
+}
+
+// Stop of a signal at candle i: the extreme within VALLEY_REACH candles of the last EMA 12
+// valley (buy) or peak (sell) before the signal, after the last cross against the trend; with
+// no turn in that stretch, its lowest (highest) EMA 12.
+export function signalStop(m5: Candle[], fast: (number | null)[], from: number, i: number, direction: Direction): number {
+  const deeper = (a: number, b: number): boolean => (direction === 'buy' ? a < b : a > b);
+  let valley = -1;
+  for (let k = i - 1; k > from && valley < 0; k--) {
+    const v = fast[k], before = fast[k - 1], after = fast[k + 1];
+    if (v !== null && before !== null && after !== null && deeper(v, before) && !deeper(after, v)) valley = k;
+  }
+  if (valley < 0) {
+    valley = i;
+    for (let k = from; k <= i; k++) {
+      const v = fast[k], best = fast[valley];
+      if (v !== null && best !== null && deeper(v, best)) valley = k;
+    }
+  }
+  const lo = Math.max(0, valley - VALLEY_REACH), hi = Math.min(i, valley + VALLEY_REACH);
+  let stop = direction === 'buy' ? m5[lo].low : m5[lo].high;
+  for (let k = lo + 1; k <= hi; k++) stop = direction === 'buy' ? Math.min(stop, m5[k].low) : Math.max(stop, m5[k].high);
+  return stop;
+}
+
+// R of a price against a signal: positive when it moved in the trade's favour.
+export function rMultiple(direction: Direction, levels: SignalLevels, price: number): number | null {
+  const risk = Math.abs(levels.price - levels.stop);
+  if (risk === 0) return null;
+  return (direction === 'buy' ? price - levels.price : levels.price - price) / risk;
 }
 
 // Replays the day M5 candle by M5 candle. Candles are closed and ascending, with enough
@@ -68,10 +107,15 @@ export function replayDay(m5: Candle[], h1: Candle[], dayStart: number): DayRepl
 
   let entry: WatchEntry | null = null;
   let h = -1;
+  let lastCross = 0;
   for (let i = 1; i < m5.length; i++) {
     const candle = m5[i];
     const time = candle.time.getTime();
     while (h + 1 < h1.length && h1[h + 1].time.getTime() + H1_MS <= time) h++;
+    const pf = m5Fast[i - 1], ps = m5Slow[i - 1], nf = m5Fast[i], ns = m5Slow[i];
+    const crossedHere = pf !== null && ps !== null && nf !== null && ns !== null && Math.sign(pf - ps) !== Math.sign(nf - ns);
+    const pullbackFrom = lastCross;
+    if (crossedHere) lastCross = i;
     if (time < dayStart) continue;
 
     const fastH = h >= 0 ? h1Fast[h] : null;
@@ -81,7 +125,11 @@ export function replayDay(m5: Candle[], h1: Candle[], dayStart: number): DayRepl
     const trend = trendOf(fastH, slowH);
 
     const touched = touchesZone(candle.low, candle.high, fastH, slowH);
+    const before = entry?.signals ?? 0;
     entry = stepEntry(entry, trend, touched, isAgainst, { fPrev, sPrev, fNow, sNow }, candle.time);
+    if (entry && entry.signals > before) {
+      entry = { ...entry, lastSignal: { price: candle.close, stop: signalStop(m5, m5Fast, pullbackFrom, i, entry.direction) } };
+    }
   }
 
   const last = (values: (number | null)[]): number | null => values[values.length - 1] ?? null;

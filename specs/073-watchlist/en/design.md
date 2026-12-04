@@ -24,6 +24,7 @@ The backend evaluates every pair of every broker with a live pipe on its own, wh
   - **Signal:** an M5 close where EMA 12 crosses EMA 24 in the trend's direction, once the pair is in and only if an M5 candle has touched the zone since the previous signal (the entry counts as a touch).
   - **Exit:** the H1 trend flips.
   - The result replaces the pair's in-memory entry, so the list always matches the candles.
+- **Last signal levels (AC 11):** at each signal the replay keeps the cross candle's close as the price and a stop: the last local valley (buy) or peak (sell) of the M5 EMA 12 between the last cross against the trend and the signal (its deepest point when there is no turn), then the lowest low (highest high) within two candles of it. The row adds `r = (bid − price) / |price − stop|` (mirrored for sells), `null` before any signal.
 - **Live (between closes):** a tick inside the zone with M5 against the trend adds the pair at once. The next rebuild confirms it, because that M5 candle's range includes the tick.
 - **Day (AC 5):** the day is `tradingDayAt(now)` (spec 068: 23:00 Madrid). The trading day line on the chart marks the same rollover. Entries belong to their day, so a new day starts with an empty list. The day is checked on every evaluation.
 - **Snapshot:**

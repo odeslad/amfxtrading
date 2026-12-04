@@ -24,6 +24,7 @@ El backend evalúa por su cuenta todos los pares de todos los brokers que tienen
   - **Señal:** un cierre de M5 en el que la EMA 12 cruza la EMA 24 a favor de la tendencia, con el par ya dentro y solo si una vela de M5 ha tocado la zona desde la señal anterior (la entrada cuenta como toque).
   - **Salida:** la tendencia de H1 cambia.
   - El resultado sustituye a la entrada del par en memoria, así la lista siempre coincide con las velas.
+- **Niveles de la última señal (CA 11):** en cada señal el repaso guarda el cierre de la vela del cruce como precio y un stop: el último valle (compra) o pico (venta) local de la EMA 12 de M5 entre el último cruce en contra y la señal (su punto más extremo si no hay giro), y después el mínimo más bajo (máximo más alto) a dos velas o menos de él. La fila añade `r = (bid − precio) / |precio − stop|` (al revés en ventas), `null` antes de la primera señal.
 - **En vivo (entre cierres):** un tick dentro de la zona con M5 en contra añade el par al momento. La siguiente reconstrucción lo confirma, porque el rango de esa vela de M5 incluye ese tick.
 - **Jornada (CA 5):** la jornada es `tradingDayAt(now)` (spec 068: 23:00 de Madrid). La línea de la jornada en el gráfico marca el mismo rollover. Las entradas pertenecen a su jornada, así que un día nuevo empieza con la lista vacía. La jornada se comprueba en cada evaluación.
 - **Instantánea:**

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Candle } from '../indicators/ema';
-import { isAgainst, liveEma, replayDay, touchesZone, trendOf } from './watchlist-rules';
+import { isAgainst, liveEma, replayDay, rMultiple, signalStop, touchesZone, trendOf } from './watchlist-rules';
 
 const M5_MS = 300_000;
 const H1_MS = 3_600_000;
@@ -103,5 +103,47 @@ describe('replayDay', () => {
     const result = replayDay(day, h1Up.slice(-10), DAY);
     expect(result.entry).toBeNull();
     expect(result.emas).toBeNull();
+  });
+});
+
+describe('signal levels', () => {
+  const candles = [1.10, 1.08, 1.05, 1.06, 1.09, 1.12].map((c, i) => bar(DAY + i * M5_MS, c - 0.005, c + 0.005, c));
+
+  it('puts a buy stop at the lowest low next to the EMA 12 valley', () => {
+    const fast = [1.10, 1.09, 1.07, 1.065, 1.07, 1.09];
+    expect(signalStop(candles, fast, 0, 5, 'buy')).toBeCloseTo(1.045);
+  });
+
+  it('ignores a lower low farther than two candles from the valley', () => {
+    const lows = [1.0, 1.08, 1.08, 1.07, 1.075, 1.08, 1.09].map((l, i) => bar(DAY + i * M5_MS, l, l + 0.01, l + 0.005));
+    const fast = [1.1, 1.09, 1.085, 1.084, 1.083, 1.082, 1.09];
+    expect(signalStop(lows, fast, 0, 6, 'buy')).toBeCloseTo(1.07);
+  });
+
+  it('takes the last valley before the signal, not the deepest one', () => {
+    const lows = [1.10, 1.02, 1.08, 1.09, 1.06, 1.08, 1.10, 1.11, 1.12].map((l, i) => bar(DAY + i * M5_MS, l, l + 0.01, l + 0.005));
+    const fast = [1.10, 1.05, 1.06, 1.08, 1.07, 1.075, 1.08, 1.09, 1.10];
+    expect(signalStop(lows, fast, 0, 8, 'buy')).toBeCloseTo(1.06);
+  });
+
+  it('puts a sell stop at the highest high next to the EMA 12 peak', () => {
+    const fast = [1.10, 1.11, 1.12, 1.115, 1.11, 1.10];
+    expect(signalStop(candles, fast, 0, 5, 'sell')).toBeCloseTo(1.105);
+  });
+
+  it('measures the price in R from the signal', () => {
+    expect(rMultiple('buy', { price: 160.848, stop: 160.730 }, 161.074)).toBeCloseTo(1.92, 2);
+    expect(rMultiple('sell', { price: 1.2, stop: 1.21 }, 1.18)).toBeCloseTo(2);
+    expect(rMultiple('buy', { price: 1.2, stop: 1.2 }, 1.3)).toBeNull();
+  });
+
+  it('records the last signal while replaying the day', () => {
+    const h1 = h1Series(DAY, 300, 1.1, 0.0003);
+    const zoneTop = 1.1 + 299 * 0.0003 - 0.004;
+    const warm = m5Series(DAY - 300 * M5_MS, repeat(1.2, 300));
+    const day = m5Series(DAY, [...repeat(zoneTop - 0.001, 30), ...repeat(1.2, 30)]);
+    const signal = replayDay([...warm, ...day], h1, DAY).entry?.lastSignal;
+    expect(signal?.price).toBeCloseTo(1.2);
+    expect(signal?.stop).toBeCloseTo(zoneTop - 0.001);
   });
 });

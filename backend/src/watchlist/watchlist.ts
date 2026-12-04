@@ -4,7 +4,7 @@ import type { Candle } from '../indicators/ema';
 import { getPipSize } from '../indicators/pip-size';
 import {
   H1_FAST, H1_SLOW, M5_FAST, M5_SLOW, WARMUP_CANDLES,
-  isAgainst, liveEma, replayDay, touchesZone, trendOf,
+  isAgainst, liveEma, replayDay, rMultiple, touchesZone, trendOf,
   type ClosedEmas, type Direction, type WatchEntry,
 } from './watchlist-rules';
 
@@ -39,6 +39,7 @@ export interface WatchlistRow {
   h1SlowPips: number;
   m5GapPips: number;
   m5: 'against' | 'favour';
+  r: number | null;   // the price measured in R from the last signal; null before any signal
 }
 
 const pairs = new Map<string, PairState>();
@@ -102,7 +103,7 @@ function liveEntry(state: PairState, now: Date): void {
   const h1Slow = liveEma(state.emas.h1Slow, H1_SLOW, state.bid);
   const trend = trendOf(h1Fast, h1Slow);
   if (!trend || !isAgainst(trend, state.emas.m5Fast, state.emas.m5Slow)) return;
-  if (touchesZone(state.bid, state.bid, h1Fast, h1Slow)) state.entry = { direction: trend, signals: 0, enteredAt: now, armed: true };
+  if (touchesZone(state.bid, state.bid, h1Fast, h1Slow)) state.entry = { direction: trend, signals: 0, enteredAt: now, armed: true, lastSignal: null };
 }
 
 function onTick(broker: string, tick: TickData): void {
@@ -127,6 +128,12 @@ export function evaluateWatchlist(broker: string, batch: TickBatch): void {
   for (const tick of batch) onTick(broker, tick);
 }
 
+function rOf(entry: WatchEntry, bid: number): number | null {
+  if (!entry.lastSignal) return null;
+  const r = rMultiple(entry.direction, entry.lastSignal, bid);
+  return r === null ? null : Math.round(r * 100) / 100;
+}
+
 export function rowOf(state: Pick<PairState, 'symbol' | 'broker' | 'bid' | 'entry' | 'emas'>): WatchlistRow | null {
   const { entry, emas, bid } = state;
   if (!entry || !emas || !(bid > 0)) return null;
@@ -143,6 +150,7 @@ export function rowOf(state: Pick<PairState, 'symbol' | 'broker' | 'bid' | 'entr
     h1SlowPips: round1((bid - liveEma(emas.h1Slow, H1_SLOW, bid)) / pip),
     m5GapPips: round1((m5Fast - m5Slow) / pip),
     m5: isAgainst(entry.direction, m5Fast, m5Slow) ? 'against' : 'favour',
+    r: rOf(entry, bid),
   };
 }
 
