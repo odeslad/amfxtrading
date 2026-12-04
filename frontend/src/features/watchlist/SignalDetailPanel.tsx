@@ -19,6 +19,7 @@ interface NumberedSignal extends SignalDetail {
   index: number;
   nextAt: string | null;   // the cross of the signal that replaced it
   dayClosed: boolean;      // a past day: an open signal ended at 23:00
+  targetAt: string | null; // when it reached the chosen target R
 }
 
 type Side = SignalDetail['direction'];
@@ -41,6 +42,7 @@ function targetResult(signal: SignalDetail, target: number): Pick<SignalDetail, 
 
 // How the signal ended: its stop, the next signal, the end of a past day, or still open.
 function Exit({ signal }: { signal: NumberedSignal }) {
+  if (signal.targetAt) return <span className={styles.buy}>target {madridTime(signal.targetAt)}</span>;
   if (signal.stoppedAt) return <span className={styles.sell}>stop {madridTime(signal.stoppedAt)}</span>;
   if (signal.nextAt) return <span className={styles.muted}>next {madridTime(signal.nextAt)}</span>;
   if (signal.dayClosed) return <span className={styles.muted}>23:00</span>;
@@ -112,6 +114,7 @@ export function SignalDetailPanel({ query, target, onChange, onClose }: SignalDe
     index: i + 1,
     nextAt: s.stoppedAt ? null : list[i + 1]?.crossAt ?? null,
     dayClosed: !isToday,
+    targetAt: s.targetsAt.find(t => t.r === target)?.at ?? null,
   }));
 
   const changeBroker = (broker: string) => {

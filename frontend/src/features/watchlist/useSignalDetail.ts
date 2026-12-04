@@ -14,6 +14,7 @@ export interface SignalDetail {
   mfeR: number | null;
   mfePips: number | null;
   bestAt: string;
+  targetsAt: { r: number; at: string }[];
   r: number | null;
   resultPips: number | null;
 }

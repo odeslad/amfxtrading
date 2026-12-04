@@ -42,11 +42,16 @@ export function WatchlistPage() {
   const selected = brokers.includes(broker) ? broker : ALL_BROKERS;
   const filtered = selected === ALL_BROKERS ? visible : visible.filter(row => row.broker === selected);
   const shown = filtered.map(row => ({ ...row, dayR: dayRAt(row, target) }));
+  const totalR = Math.round(shown.reduce((sum, row) => sum + (row.dayR ?? 0), 0) * 100) / 100;
 
   const selectTab = (next: WatchlistTab) => setParams(next === 'schemas' ? { tab: 'schemas' } : {}, { replace: true });
 
   const brokerFilter = tab === 'watchlist' && (
     <div className={styles.filters}>
+    <span className={styles.total}>
+      <span className={styles.label}>Total</span>
+      <span className={totalR > 0 ? styles.up : totalR < 0 ? styles.down : undefined}>{totalR > 0 ? '+' : ''}{totalR.toFixed(2)}R</span>
+    </span>
     <label className={styles.field}>
       <span className={styles.label}>Target</span>
       <Select size="sm" value={String(target)} onChange={e => setTarget(Number(e.target.value))}>
