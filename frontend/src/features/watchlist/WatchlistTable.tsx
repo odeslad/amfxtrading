@@ -11,6 +11,7 @@ interface WatchlistTableProps {
   loading: boolean;
   detailKey: string | null;
   onDetail: (row: WatchlistRow) => void;
+  fromLabel: string;
 }
 
 // 2R or more in green, 1R or more in gold.
@@ -131,7 +132,7 @@ function WatchCard({ row, ...detail }: DetailProps & { row: WatchlistRow }) {
   );
 }
 
-export function WatchlistTable({ rows, loading, detailKey, onDetail }: WatchlistTableProps) {
+export function WatchlistTable({ rows, loading, detailKey, onDetail, fromLabel }: WatchlistTableProps) {
   const [sort, setSort] = useLocalStorage<TableSort | null>('watchlist.sort', null);
   if (loading) return <Loading />;
 
@@ -141,7 +142,7 @@ export function WatchlistTable({ rows, loading, detailKey, onDetail }: Watchlist
     current?.key !== key ? { key, direction: 'asc' } : current.direction === 'asc' ? { key, direction: 'desc' } : null);
   return (
     <>
-      <p className={styles.note}>Day from 23:00 · {rows.length} {rows.length === 1 ? 'pair' : 'pairs'} · live</p>
+      <p className={styles.note}>Day from {fromLabel} · {rows.length} {rows.length === 1 ? 'pair' : 'pairs'} · live</p>
       <Table
         columns={columnsOf({ detailKey, onDetail })}
         rows={sorted}

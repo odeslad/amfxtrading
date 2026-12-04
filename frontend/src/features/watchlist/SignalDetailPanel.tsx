@@ -5,12 +5,13 @@ import { useMediaQuery } from '../../lib/useMediaQuery';
 import { isBrokerVisible, useVisibility, visibleSymbols, type Visibility } from '../../lib/visibility';
 import { brokerToday, madridTime, useSignalDetail, type DetailQuery, type SignalDetail } from './useSignalDetail';
 import { RValue } from './WatchlistTable';
-import { optionalPips, riskText, withTarget } from './watchlistFormat';
+import { crossedFrom, optionalPips, riskText, withTarget } from './watchlistFormat';
 import styles from './SignalDetailPanel.module.css';
 
 interface SignalDetailPanelProps {
   query: DetailQuery;
   target: number;
+  fromHour: number;
   onChange: (next: DetailQuery) => void;
   onClose: () => void;
 }
@@ -95,7 +96,7 @@ function Empty({ title, text }: { title: string; text: string }) {
 }
 
 // Spec 074: every signal of one pair on one day, under the watchlist.
-export function SignalDetailPanel({ query, target, onChange, onClose }: SignalDetailPanelProps) {
+export function SignalDetailPanel({ query, target, fromHour, onChange, onClose }: SignalDetailPanelProps) {
   const { detail, loading, error } = useSignalDetail(query);
   const visibility = useVisibility();
   const compact = useMediaQuery('(max-width: 768px)');
@@ -115,7 +116,7 @@ export function SignalDetailPanel({ query, target, onChange, onClose }: SignalDe
     nextAt: s.stoppedAt ? null : list[i + 1]?.crossAt ?? null,
     dayClosed: !isToday,
     targetAt: s.targetsAt.find(t => t.r === target)?.at ?? null,
-  }));
+  })).filter(s => crossedFrom(s.crossAt, fromHour));
 
   const changeBroker = (broker: string) => {
     const pairs = sortedPairs(visibility, broker);
