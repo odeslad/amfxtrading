@@ -94,9 +94,11 @@ describe('dayROf', () => {
   });
 
   it('gives each signal R and MFE for an on-screen target', () => {
-    const outcomes = outcomesOf(signals, null, 2.0119);
+    const outcomes = outcomesOf(signals, null, 2.0119, 0.0001);
     expect(outcomes.map(o => o.r)).toEqual([-1, -0.17, 2.28]);
     expect(outcomes[0].mfeR).toBeCloseTo(1.99, 1);
+    expect(outcomes[1].riskPips).toBe(33.8);
+    expect(outcomes[2].crossAt).toBe('2026-12-04T06:00:00.000Z');
     expect(outcomes[2].mfeR).toBeCloseTo(3.46, 1);
   });
 

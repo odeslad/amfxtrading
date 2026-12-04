@@ -50,8 +50,10 @@ export interface WatchlistRow {
 }
 
 export interface SignalOutcome {
+  crossAt: string;
   r: number;
   mfeR: number | null;
+  riskPips: number;
 }
 
 const pairs = new Map<string, PairState>();
@@ -165,13 +167,15 @@ function rOf(entry: WatchEntry, bid: number, m5Against: boolean): number | null 
 }
 
 // Each signal at the price that ended it (a stop counts -1R), the last one at `bid`.
-export function outcomesOf(signals: SignalRecord[], live: SignalLevels | null, bid: number): SignalOutcome[] {
+export function outcomesOf(signals: SignalRecord[], live: SignalLevels | null, bid: number, pip: number): SignalOutcome[] {
   return signals.map((s, i) => {
     const next = signals[i + 1];
     const recorded: SignalLevels = { price: s.price, stop: s.stop, stopped: s.stoppedAt !== null, best: s.best };
     const levels = !next && live && live.price === s.price ? live : recorded;
     const mfe = rMultiple(s.direction, levels, levels.best);
     return {
+      crossAt: s.crossAt.toISOString(),
+      riskPips: round1(Math.abs(s.price - s.stop) / pip),
       r: round2(signalR(s.direction, levels, next ? next.price : bid, false) ?? 0),
       mfeR: mfe === null ? null : round2(mfe),
     };
@@ -180,7 +184,7 @@ export function outcomesOf(signals: SignalRecord[], live: SignalLevels | null, b
 
 export function dayROf(signals: SignalRecord[], live: SignalLevels | null, bid: number): number | null {
   if (signals.length === 0) return null;
-  return round2(outcomesOf(signals, live, bid).reduce((sum, o) => sum + o.r, 0));
+  return round2(outcomesOf(signals, live, bid, 1).reduce((sum, o) => sum + o.r, 0));
 }
 
 export function rowOf(state: Pick<PairState, 'symbol' | 'broker' | 'bid' | 'entry' | 'emas'> & { daySignals?: SignalRecord[] }): WatchlistRow | null {
@@ -201,7 +205,7 @@ export function rowOf(state: Pick<PairState, 'symbol' | 'broker' | 'bid' | 'entr
     m5: isAgainst(entry.direction, m5Fast, m5Slow) ? 'against' : 'favour',
     ...resultOf(entry, bid, isAgainst(entry.direction, m5Fast, m5Slow), pip),
     dayR: dayROf(state.daySignals ?? [], entry.lastSignal, bid),
-    daySignals: outcomesOf(state.daySignals ?? [], entry.lastSignal, bid),
+    daySignals: outcomesOf(state.daySignals ?? [], entry.lastSignal, bid, pip),
   };
 }
 

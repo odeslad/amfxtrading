@@ -26,6 +26,7 @@ The watchlist (spec 073) shows, for today, each pair that pulled back into the H
 - AC 9. WHEN on mobile THEN the detail shows the signals as cards.
 - AC 10. WHEN the watchlist shows a pair THEN a "Day R" column adds up the R of every signal of the day: a stop counts -1R, a signal replaced by the next one counts its R at that entry, the last one moves with the current price. The "1R" column is named "Risk".
 - AC 11. WHEN I pick a target (Off, 1, 1.5, 2, 3, 4 or 5R) next to the broker filter THEN every signal whose MFE reached it counts as +target in the Day R and in the detail Result; the choice is remembered. In the detail, Exit shows `target HH:MM` (green) when the signal reached it, and a Total next to the filters adds up the Day R of the pairs shown.
+- AC 12. WHEN I pick a "From" hour (23:00 by default, then 00:00 … 22:00) THEN the tracking still starts at 23:00 but the counter, R, Risk, Pips, MFE, Day R, Total and the detail count only the signals that crossed at or after that hour; a tracked pair with none since then shows 0 signals and no R.
 
 ## Out of scope
 - A chart in the detail (a later spec).

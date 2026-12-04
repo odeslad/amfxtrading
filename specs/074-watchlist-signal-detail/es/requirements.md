@@ -26,6 +26,7 @@ La watchlist (spec 073) muestra, para hoy, cada par que ha retrocedido a la zona
 - CA 9. CUANDO estoy en móvil ENTONCES el detalle muestra las señales como tarjetas.
 - CA 10. CUANDO la watchlist muestra un par ENTONCES una columna "Day R" suma la R de todas las señales del día: un stop cuenta -1R, una señal sustituida por la siguiente cuenta su R en esa entrada, la última se mueve con el precio actual. La columna "1R" se llama "Risk".
 - CA 11. CUANDO elijo un objetivo (Off, 1, 1.5, 2, 3, 4 o 5R) junto al filtro de broker ENTONCES cada señal cuyo MFE lo alcanzó cuenta +objetivo en el Day R y en el Result del detalle; la elección se recuerda. En el detalle, Exit muestra `target HH:MM` (verde) cuando la señal lo alcanzó, y un Total junto a los filtros suma el Day R de los pares mostrados.
+- CA 12. CUANDO elijo una hora "From" (23:00 por defecto, luego 00:00 … 22:00) ENTONCES el seguimiento sigue empezando a las 23:00, pero el contador, R, Risk, Pips, MFE, Day R, Total y el detalle solo cuentan las señales cuyo cruce es a esa hora o después; un par en seguimiento sin ninguna desde entonces muestra 0 señales y la R vacía.
 
 ## Fuera de alcance
 - Un gráfico en el detalle (otra spec).
