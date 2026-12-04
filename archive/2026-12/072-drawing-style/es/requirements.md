@@ -1,6 +1,6 @@
 # 072 — Estilo propio de líneas de tendencia y rectángulos
 
-> Estado: **borrador**
+> Estado: **cerrada**
 
 ## Contexto
 Las líneas de tendencia y los rectángulos toman el color, el grosor y el estilo (continuo, discontinuo, punteado) de Settings › Display, iguales para todos los dibujos. Hoy lo único propio de cada dibujo es el doble clic, que rota el color por defecto → rojo → verde. El usuario quiere dar a cada línea o rectángulo su propio color, grosor y estilo desde el propio gráfico, y que Settings siga siendo el valor por defecto de los dibujos nuevos.

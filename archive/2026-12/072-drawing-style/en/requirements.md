@@ -1,6 +1,6 @@
 # 072 — Per-drawing style for trendlines and rectangles
 
-> Status: **draft**
+> Status: **closed**
 
 ## Context
 Trendlines and rectangles take their colour, width and style (solid, dashed, dotted) from Settings › Display, the same for every drawing. The only per-drawing change today is the double click, which cycles the colour default → red → green. The user wants to give each line or rectangle its own colour, width and style from the chart itself, while Settings stays the default for new drawings.
