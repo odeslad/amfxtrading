@@ -100,7 +100,7 @@ const columnsOf = (detail: DetailProps): TableColumn<WatchlistRow>[] => [
   { key: 'm5', sortable: true, label: 'M5', align: 'center', render: row => <M5Badge row={row} /> },
   { key: 'signals', sortable: true, label: 'Signals', align: 'right', mono: true, render: row => <span className={signalsClass(row.signals)}>{row.signals}</span> },
   { key: 'r', sortable: true, label: 'R', align: 'right', mono: true, render: row => <RValue r={row.r} /> },
-  { key: 'risk', sortable: true, label: '1R', align: 'right', mono: true, render: row => riskText(row.riskPips) },
+  { key: 'risk', sortable: true, label: 'Risk', align: 'right', mono: true, render: row => riskText(row.riskPips) },
   { key: 'result', sortable: true, label: 'Pips', align: 'right', mono: true, render: row => optionalPips(row.resultPips) },
   { key: 'mfe', sortable: true, label: 'MFE', align: 'right', mono: true, render: row => <RValue r={row.mfeR} /> },
   { key: 'mfePips', sortable: true, label: 'MFE pips', align: 'right', mono: true, render: row => optionalPips(row.mfePips) },

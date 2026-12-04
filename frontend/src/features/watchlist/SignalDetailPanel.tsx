@@ -16,6 +16,8 @@ interface SignalDetailPanelProps {
 
 interface NumberedSignal extends SignalDetail {
   index: number;
+  nextAt: string | null;   // the cross of the signal that replaced it
+  dayClosed: boolean;      // a past day: an open signal ended at 23:00
 }
 
 type Side = SignalDetail['direction'];
@@ -29,10 +31,12 @@ function SideText({ side }: { side: Side }) {
   return <span className={side === 'buy' ? styles.buy : styles.sell}>{side.toUpperCase()}</span>;
 }
 
-function Stopped({ signal }: { signal: SignalDetail }) {
-  if (signal.stoppedAt) return <span className={styles.sell}>{madridTime(signal.stoppedAt)}</span>;
-  if (signal.open) return <span className={styles.opened}>opened</span>;
-  return <span className={styles.muted}>—</span>;
+// How the signal ended: its stop, the next signal, the end of a past day, or still open.
+function Exit({ signal }: { signal: NumberedSignal }) {
+  if (signal.stoppedAt) return <span className={styles.sell}>stop {madridTime(signal.stoppedAt)}</span>;
+  if (signal.nextAt) return <span className={styles.muted}>next {madridTime(signal.nextAt)}</span>;
+  if (signal.dayClosed) return <span className={styles.muted}>23:00</span>;
+  return <span className={styles.opened}>opened</span>;
 }
 
 function Result({ signal }: { signal: SignalDetail }) {
@@ -45,8 +49,8 @@ const COLUMNS: TableColumn<NumberedSignal>[] = [
   { key: 'side', label: 'Side', mono: true, render: s => <SideText side={s.direction} /> },
   { key: 'entry', label: 'Entry', align: 'right', mono: true, render: s => s.price },
   { key: 'stop', label: 'Stop', align: 'right', mono: true, render: s => s.stop },
-  { key: 'risk', label: '1R', align: 'right', mono: true, render: s => riskText(s.riskPips) },
-  { key: 'stopped', label: 'Stopped', align: 'right', mono: true, render: s => <Stopped signal={s} /> },
+  { key: 'risk', label: 'Risk', align: 'right', mono: true, render: s => riskText(s.riskPips) },
+  { key: 'exit', label: 'Exit', align: 'right', mono: true, render: s => <Exit signal={s} /> },
   { key: 'mfe', label: 'MFE', align: 'right', mono: true, render: s => <RValue r={s.mfeR} /> },
   { key: 'mfePips', label: 'MFE p', align: 'right', mono: true, render: s => optionalPips(s.mfePips) },
   { key: 'mfeAt', label: 'MFE at', align: 'right', mono: true, render: s => madridTime(s.bestAt) },
@@ -62,8 +66,8 @@ function SignalCard({ signal }: { signal: NumberedSignal }) {
       </div>
       <div className={styles.cardFields}>
         <div><div className={styles.fieldLabel}>Entry / stop</div><div className={styles.fieldValue}>{signal.price} / {signal.stop}</div></div>
-        <div><div className={styles.fieldLabel}>1R</div><div className={styles.fieldValue}>{riskText(signal.riskPips)}</div></div>
-        <div><div className={styles.fieldLabel}>Stopped</div><div className={styles.fieldValue}><Stopped signal={signal} /></div></div>
+        <div><div className={styles.fieldLabel}>Risk</div><div className={styles.fieldValue}>{riskText(signal.riskPips)}</div></div>
+        <div><div className={styles.fieldLabel}>Exit</div><div className={styles.fieldValue}><Exit signal={signal} /></div></div>
         <div><div className={styles.fieldLabel}>MFE</div><div className={styles.fieldValue}><RValue r={signal.mfeR} /> · {optionalPips(signal.mfePips)}</div></div>
         <div><div className={styles.fieldLabel}>MFE at</div><div className={styles.fieldValue}>{madridTime(signal.bestAt)}</div></div>
       </div>
@@ -93,7 +97,13 @@ export function SignalDetailPanel({ query, onChange, onClose }: SignalDetailPane
 
   const brokers = Object.keys(visibility.activeSymbols).filter(b => isBrokerVisible(visibility, b)).sort((a, b) => a.localeCompare(b));
   const isToday = query.day === brokerToday();
-  const signals: NumberedSignal[] = (detail?.signals ?? []).map((s, i) => ({ ...s, index: i + 1 }));
+  const list = detail?.signals ?? [];
+  const signals: NumberedSignal[] = list.map((s, i) => ({
+    ...s,
+    index: i + 1,
+    nextAt: s.stoppedAt ? null : list[i + 1]?.crossAt ?? null,
+    dayClosed: !isToday,
+  }));
 
   const changeBroker = (broker: string) => {
     const pairs = sortedPairs(visibility, broker);

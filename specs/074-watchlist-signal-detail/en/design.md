@@ -27,7 +27,7 @@ The detail reuses the watchlist's replay of the day (spec 073): same candles, sa
 - `SignalDetail.tsx` + `.module.css` under the list (`Section` with top accent):
   - title, `IsoDateInput` (default today), broker `Select` (visible brokers), pair `Select` (the broker's active pairs, same source as the chart), close `IconButton`;
   - header line: "Joined at HH:MM · SIDE · N signals · updates at every M5 close" (the last part only for today) or "Did not join the watchlist";
-  - `Table` with #, Cross, Side (BUY green · SELL red: the H1 trend may flip and the pair join again the other way the same day), Entry, Stop, 1R, Stopped (time in red, `opened` in orange, `—`), MFE (R, list colours), MFE p, MFE at, Result (R · pips); `renderCard` for mobile as in the mockup;
+  - `Table` with #, Cross, Side (BUY green · SELL red: the H1 trend may flip and the pair join again the other way the same day), Entry, Stop, 1R, Exit (`stop HH:MM` red, `next HH:MM` grey, `23:00` grey on a past day, `opened` orange), MFE (R, list colours), MFE p, MFE at, Result (R · pips); `renderCard` for mobile as in the mockup;
   - `EmptyState` for "No signal that day" and "No data for that day"; `Loading` while loading.
 - Times shown like the list (candle clock − 1 h = Madrid). The panel state lives in `WatchlistPage` (not persisted); the row button only fills the selectors.
 
