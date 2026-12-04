@@ -44,7 +44,7 @@ describe('rowOf', () => {
 
 describe('detailOf', () => {
   const t = (h: number, m: number): Date => new Date(Date.UTC(2026, 11, 3, h, m));
-  const sell = { direction: 'sell' as const, stoppedAt: null };
+  const sell = { direction: 'sell' as const, stoppedAt: null, targetsAt: [] };
   const replay = {
     joined: { at: t(2, 10), direction: 'sell' as const },
     emas: { h1Fast: 0.9417, h1Slow: 0.943, m5Fast: 0.9379, m5Slow: 0.9378 },
@@ -76,7 +76,7 @@ describe('detailOf', () => {
 
 describe('dayROf', () => {
   const t = (h: number): Date => new Date(Date.UTC(2026, 11, 4, h));
-  const buy = { direction: 'buy' as const, stoppedAt: null, bestAt: t(0) };
+  const buy = { direction: 'buy' as const, stoppedAt: null, bestAt: t(0), targetsAt: [] };
   const signals = [
     { ...buy, crossAt: t(0), price: 2.00561, stop: 2.00456, best: 2.0077, stoppedAt: t(2) },
     { ...buy, crossAt: t(3), price: 2.00722, stop: 2.00384, best: 2.0082 },

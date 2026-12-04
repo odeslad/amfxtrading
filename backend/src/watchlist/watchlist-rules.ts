@@ -13,6 +13,8 @@ export const M5_FAST = 12;
 export const M5_SLOW = 24;
 export const WARMUP_CANDLES = 300;
 export const VALLEY_REACH = 2;
+// The target R the screen can pick (spec 074); each signal records when its MFE first reached each.
+export const TARGET_RS = [1, 1.5, 2, 3, 4, 5];
 
 const H1_MS = 3_600_000;
 
@@ -42,6 +44,7 @@ export interface SignalRecord {
   stoppedAt: Date | null;
   best: number;
   bestAt: Date;
+  targetsAt: { r: number; at: Date }[];
 }
 
 export interface ClosedEmas {
@@ -119,6 +122,12 @@ export function advanceSignal(direction: Direction, levels: SignalLevels, low: n
   return { ...levels, best, stopped: reachesStop(direction, levels.stop, low, high) };
 }
 
+export function reachedTargets(direction: Direction, levels: SignalLevels, known: SignalRecord['targetsAt'], time: Date): SignalRecord['targetsAt'] {
+  const mfe = rMultiple(direction, levels, levels.best);
+  const fresh = TARGET_RS.filter(r => mfe !== null && mfe >= r && !known.some(k => k.r === r)).map(r => ({ r, at: time }));
+  return fresh.length > 0 ? [...known, ...fresh] : known;
+}
+
 export const reachesStop = (direction: Direction, stop: number, low: number, high: number): boolean =>
   direction === 'buy' ? low <= stop : high >= stop;
 
@@ -171,6 +180,7 @@ export function replayDay(m5: Candle[], h1: Candle[], dayStart: number, dayEnd =
         ...record,
         best: next.best,
         bestAt: next.best !== open.best ? candle.time : record.bestAt,
+        targetsAt: reachedTargets(entry.direction, next, record.targetsAt, candle.time),
         stoppedAt: next.stopped ? candle.time : null,
       };
     }
@@ -180,7 +190,7 @@ export function replayDay(m5: Candle[], h1: Candle[], dayStart: number, dayEnd =
     if (entry && entry.signals > before) {
       const stop = signalStop(m5, m5Fast, pullbackFrom, i, entry.direction);
       entry = { ...entry, lastSignal: { price: candle.close, stop, stopped: false, best: candle.close } };
-      signals.push({ direction: entry.direction, crossAt: candle.time, price: candle.close, stop, stoppedAt: null, best: candle.close, bestAt: candle.time });
+      signals.push({ direction: entry.direction, crossAt: candle.time, price: candle.close, stop, stoppedAt: null, best: candle.close, bestAt: candle.time, targetsAt: [] });
     }
   }
 

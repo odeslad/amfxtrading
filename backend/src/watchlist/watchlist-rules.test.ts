@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Candle } from '../indicators/ema';
-import { advanceSignal, isAgainst, liveEma, replayDay, rMultiple, signalR, signalStop, touchesZone, trendOf } from './watchlist-rules';
+import { advanceSignal, reachedTargets, isAgainst, liveEma, replayDay, rMultiple, signalR, signalStop, touchesZone, trendOf } from './watchlist-rules';
 
 const M5_MS = 300_000;
 const H1_MS = 3_600_000;
@@ -182,6 +182,7 @@ describe('signal levels', () => {
     expect(second.stoppedAt).toBeNull();
     expect(second.best).toBeCloseTo(1.21);
     expect(second.bestAt.getTime()).toBe(DAY + 120 * M5_MS);
+    expect(first.targetsAt).toEqual([]);
     expect(lastClose).toBeCloseTo(1.21);
   });
 
@@ -192,5 +193,15 @@ describe('signal levels', () => {
     const pullback = repeat(zoneTop - 0.001, 30);
     const day = m5Series(DAY, [...pullback, ...repeat(1.2, 30), ...pullback, ...repeat(1.2, 30)]);
     expect(replayDay([...warm, ...day], h1, DAY, DAY + 60 * M5_MS).signals).toHaveLength(1);
+  });
+
+  it('records when the MFE first reaches each target R', () => {
+    const at = new Date(DAY);
+    const later = new Date(DAY + M5_MS);
+    const levels = { price: 1.2, stop: 1.19, stopped: false, best: 1.221 };
+    const first = reachedTargets('buy', levels, [], at);
+    expect(first.map(t => t.r)).toEqual([1, 1.5, 2]);
+    const second = reachedTargets('buy', { ...levels, best: 1.231 }, first, later);
+    expect(second.map(t => [t.r, t.at.getTime()])).toEqual([[1, DAY], [1.5, DAY], [2, DAY], [3, DAY + M5_MS]]);
   });
 });

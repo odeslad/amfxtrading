@@ -237,6 +237,7 @@ export interface SignalDetail {
   mfeR: number | null;
   mfePips: number | null;
   bestAt: string;
+  targetsAt: { r: number; at: string }[];
   r: number | null;
   resultPips: number | null;
 }
@@ -273,6 +274,7 @@ export function detailOf(replay: Pick<DayReplay, 'signals' | 'joined' | 'emas'>,
       mfeR: mfe === null ? null : round2(mfe),
       mfePips: mfe === null ? null : round1(mfe * riskPips),
       bestAt: s.bestAt.toISOString(),
+      targetsAt: s.targetsAt.map(t => ({ r: t.r, at: t.at.toISOString() })),
       r: r === null ? null : round2(r),
       resultPips: r === null ? null : round1(round2(r) * riskPips),
     };
