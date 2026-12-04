@@ -166,4 +166,31 @@ describe('signal levels', () => {
     expect(signal?.stop).toBeCloseTo(zoneTop - 0.001);
     expect(signal?.stopped).toBe(false);
   });
+
+  it('keeps every signal of the day with its stop and MFE times', () => {
+    const h1 = h1Series(DAY, 300, 1.1, 0.0003);
+    const zoneTop = 1.1 + 299 * 0.0003 - 0.004;
+    const warm = m5Series(DAY - 300 * M5_MS, repeat(1.2, 300));
+    const pullback = repeat(zoneTop - 0.001, 30);
+    const day = m5Series(DAY, [...pullback, ...repeat(1.2, 30), ...pullback, ...repeat(1.2, 30), ...repeat(1.21, 5)]);
+    const { signals, lastClose } = replayDay([...warm, ...day], h1, DAY);
+    expect(signals).toHaveLength(2);
+    const [first, second] = signals;
+    expect(first.stoppedAt?.getTime()).toBe(DAY + 60 * M5_MS);
+    expect(first.bestAt.getTime()).toBe(first.crossAt.getTime());
+    expect(second.crossAt.getTime()).toBeGreaterThan(first.stoppedAt!.getTime());
+    expect(second.stoppedAt).toBeNull();
+    expect(second.best).toBeCloseTo(1.21);
+    expect(second.bestAt.getTime()).toBe(DAY + 120 * M5_MS);
+    expect(lastClose).toBeCloseTo(1.21);
+  });
+
+  it('stops the replay at the end of the day', () => {
+    const h1 = h1Series(DAY, 300, 1.1, 0.0003);
+    const zoneTop = 1.1 + 299 * 0.0003 - 0.004;
+    const warm = m5Series(DAY - 300 * M5_MS, repeat(1.2, 300));
+    const pullback = repeat(zoneTop - 0.001, 30);
+    const day = m5Series(DAY, [...pullback, ...repeat(1.2, 30), ...pullback, ...repeat(1.2, 30)]);
+    expect(replayDay([...warm, ...day], h1, DAY, DAY + 60 * M5_MS).signals).toHaveLength(1);
+  });
 });

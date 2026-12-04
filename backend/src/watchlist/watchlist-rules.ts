@@ -33,6 +33,16 @@ export interface SignalLevels {
   best: number;       // the furthest price in the trade's favour before the stop (MFE)
 }
 
+// One signal of the day as the detail shows it (spec 074); times are candle open times.
+export interface SignalRecord {
+  crossAt: Date;
+  price: number;
+  stop: number;
+  stoppedAt: Date | null;
+  best: number;
+  bestAt: Date;
+}
+
 export interface ClosedEmas {
   h1Fast: number;
   h1Slow: number;
@@ -43,6 +53,8 @@ export interface ClosedEmas {
 export interface DayReplay {
   entry: WatchEntry | null;
   emas: ClosedEmas | null;
+  signals: SignalRecord[];
+  lastClose: number | null;
 }
 
 export const liveEma = (prev: number, period: number, price: number): number =>
@@ -117,7 +129,7 @@ export function signalR(direction: Direction, levels: SignalLevels, price: numbe
 
 // Replays the day M5 candle by M5 candle. Candles are closed and ascending, with enough
 // earlier ones for the EMAs; times are candle open times on one clock (dayStart included).
-export function replayDay(m5: Candle[], h1: Candle[], dayStart: number): DayReplay {
+export function replayDay(m5: Candle[], h1: Candle[], dayStart: number, dayEnd = Infinity): DayReplay {
   const m5Fast = calculateEma(m5, M5_FAST);
   const m5Slow = calculateEma(m5, M5_SLOW);
   const h1Fast = calculateEma(h1, H1_FAST);
@@ -126,15 +138,19 @@ export function replayDay(m5: Candle[], h1: Candle[], dayStart: number): DayRepl
   let entry: WatchEntry | null = null;
   let h = -1;
   let lastCross = 0;
+  let lastClose: number | null = null;
+  const signals: SignalRecord[] = [];
   for (let i = 1; i < m5.length; i++) {
     const candle = m5[i];
     const time = candle.time.getTime();
+    if (time >= dayEnd) break;
     while (h + 1 < h1.length && h1[h + 1].time.getTime() + H1_MS <= time) h++;
     const pf = m5Fast[i - 1], ps = m5Slow[i - 1], nf = m5Fast[i], ns = m5Slow[i];
     const crossedHere = pf !== null && ps !== null && nf !== null && ns !== null && Math.sign(pf - ps) !== Math.sign(nf - ns);
     const pullbackFrom = lastCross;
     if (crossedHere) lastCross = i;
     if (time < dayStart) continue;
+    lastClose = candle.close;
 
     const fastH = h >= 0 ? h1Fast[h] : null;
     const slowH = h >= 0 ? h1Slow[h] : null;
@@ -145,12 +161,22 @@ export function replayDay(m5: Candle[], h1: Candle[], dayStart: number): DayRepl
     const touched = touchesZone(candle.low, candle.high, fastH, slowH);
     const open = entry?.lastSignal;
     if (entry && open && !open.stopped) {
-      entry = { ...entry, lastSignal: advanceSignal(entry.direction, open, candle.low, candle.high) };
+      const next = advanceSignal(entry.direction, open, candle.low, candle.high);
+      entry = { ...entry, lastSignal: next };
+      const record = signals[signals.length - 1];
+      if (record) signals[signals.length - 1] = {
+        ...record,
+        best: next.best,
+        bestAt: next.best !== open.best ? candle.time : record.bestAt,
+        stoppedAt: next.stopped ? candle.time : null,
+      };
     }
     const before = entry?.signals ?? 0;
     entry = stepEntry(entry, trend, touched, isAgainst, { fPrev, sPrev, fNow, sNow }, candle.time);
     if (entry && entry.signals > before) {
-      entry = { ...entry, lastSignal: { price: candle.close, stop: signalStop(m5, m5Fast, pullbackFrom, i, entry.direction), stopped: false, best: candle.close } };
+      const stop = signalStop(m5, m5Fast, pullbackFrom, i, entry.direction);
+      entry = { ...entry, lastSignal: { price: candle.close, stop, stopped: false, best: candle.close } };
+      signals.push({ crossAt: candle.time, price: candle.close, stop, stoppedAt: null, best: candle.close, bestAt: candle.time });
     }
   }
 
@@ -158,6 +184,8 @@ export function replayDay(m5: Candle[], h1: Candle[], dayStart: number): DayRepl
   const emas = [last(h1Fast), last(h1Slow), last(m5Fast), last(m5Slow)];
   return {
     entry,
+    signals,
+    lastClose,
     emas: emas.every(v => v !== null) ? { h1Fast: emas[0]!, h1Slow: emas[1]!, m5Fast: emas[2]!, m5Slow: emas[3]! } : null,
   };
 }
