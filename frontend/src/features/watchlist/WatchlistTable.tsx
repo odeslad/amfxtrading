@@ -19,6 +19,16 @@ const rClass = (r: number | null): string | undefined => (r === null ? undefined
 // One signal in green, two in orange, three or more in red.
 const signalsClass = (n: number): string | undefined => (n >= 3 ? styles.signalsMany : n === 2 ? styles.signalsTwo : n === 1 ? styles.signalsOne : undefined);
 
+// How close the M5 EMAs are: under 0.5 pip green, 1 to 2 gold, over 2 red.
+const gapClass = (gap: number): string | undefined => {
+  const size = Math.abs(gap);
+  return size < 0.5 ? styles.gapClose : size > 2 ? styles.gapFar : size >= 1 ? styles.gapMid : undefined;
+};
+
+function GapValue({ gap }: { gap: number }) {
+  return <span className={gapClass(gap)}>{pips(gap)}</span>;
+}
+
 function RValue({ r }: { r: number | null }) {
   return <span className={rClass(r)}>{rText(r)}</span>;
 }
@@ -70,7 +80,7 @@ const COLUMNS: TableColumn<WatchlistRow>[] = [
   { key: 'side', sortable: true, label: 'Side', mono: true, render: row => <span className={sideClass(row)}>{row.direction.toUpperCase()}</span> },
   { key: 'h1Fast', sortable: true, label: 'H1 EMA 24', align: 'right', mono: true, render: row => pips(row.h1FastPips) },
   { key: 'h1Slow', sortable: true, label: 'H1 EMA 48', align: 'right', mono: true, render: row => pips(row.h1SlowPips) },
-  { key: 'm5Gap', sortable: true, label: 'M5 12 / 24', align: 'right', mono: true, render: row => pips(row.m5GapPips) },
+  { key: 'm5Gap', sortable: true, label: 'M5 12 / 24', align: 'right', mono: true, render: row => <GapValue gap={row.m5GapPips} /> },
   { key: 'm5', sortable: true, label: 'M5', align: 'center', render: row => <M5Badge row={row} /> },
   { key: 'signals', sortable: true, label: 'Signals', align: 'right', mono: true, render: row => <span className={signalsClass(row.signals)}>{row.signals}</span> },
   { key: 'r', sortable: true, label: 'R', align: 'right', mono: true, render: row => <RValue r={row.r} /> },
@@ -91,7 +101,7 @@ function WatchCard({ row }: { row: WatchlistRow }) {
       <div className={styles.cardFields}>
         <div><div className={styles.fieldLabel}>H1 EMA 24</div><div className={styles.fieldValue}>{pips(row.h1FastPips)}</div></div>
         <div><div className={styles.fieldLabel}>H1 EMA 48</div><div className={styles.fieldValue}>{pips(row.h1SlowPips)}</div></div>
-        <div><div className={styles.fieldLabel}>M5 12 / 24</div><div className={styles.fieldValue}>{pips(row.m5GapPips)}</div></div>
+        <div><div className={styles.fieldLabel}>M5 12 / 24</div><div className={styles.fieldValue}><GapValue gap={row.m5GapPips} /></div></div>
         <div><div className={styles.fieldLabel}>MFE</div><div className={styles.fieldValue}><RValue r={row.mfeR} /> · {optionalPips(row.mfePips)}</div></div>
         <div><div className={styles.fieldLabel}>R</div><div className={styles.fieldValue}><RValue r={row.r} /> · {optionalPips(row.resultPips)}</div></div>
       </div>

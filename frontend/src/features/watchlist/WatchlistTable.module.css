@@ -115,3 +115,15 @@
 .signalsMany {
   color: var(--red);
 }
+
+.gapClose {
+  color: var(--green);
+}
+
+.gapMid {
+  color: var(--gold);
+}
+
+.gapFar {
+  color: var(--red);
+}
