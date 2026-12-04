@@ -1,18 +1,18 @@
 import { Link } from 'react-router-dom';
-import { Badge, EmptyState, Loading, Table, type TableColumn, type TableSort } from '../../shared/ui';
+import { Badge, EmptyState, IconButton, Loading, Table, type TableColumn, type TableSort } from '../../shared/ui';
+import { IconBulletList } from '../../shared/ui/icons';
 import { useLocalStorage } from '../../lib/useLocalStorage';
 import type { WatchlistRow } from './useWatchlist';
+import { optionalPips, pips, riskText, rowKey, rText } from './watchlistFormat';
 import styles from './WatchlistTable.module.css';
 
 interface WatchlistTableProps {
   rows: WatchlistRow[];
   loading: boolean;
+  detailKey: string | null;
+  onDetail: (row: WatchlistRow) => void;
 }
 
-const pips = (value: number): string => `${value > 0 ? '+' : ''}${value.toFixed(1)} p`;
-const rText = (r: number | null): string => (r === null ? '—' : `${r > 0 ? '+' : ''}${r.toFixed(2)}R`);
-const optionalPips = (value: number | null): string => (value === null ? '—' : pips(value));
-const riskText = (value: number | null): string => (value === null ? '—' : `${value.toFixed(1)} p`);
 // 2R or more in green, 1R or more in gold.
 const rClass = (r: number | null): string | undefined => (r === null ? undefined : r >= 2 ? styles.rStrong : r >= 1 ? styles.rFair : undefined);
 
@@ -29,13 +29,29 @@ function GapValue({ gap }: { gap: number }) {
   return <span className={gapClass(gap)}>{pips(gap)}</span>;
 }
 
-function RValue({ r }: { r: number | null }) {
+export function RValue({ r }: { r: number | null }) {
   return <span className={rClass(r)}>{rText(r)}</span>;
 }
 
 const chartLink = (row: WatchlistRow): string =>
   `/chart?${new URLSearchParams({ broker: row.broker, symbol: row.symbol, timeframe: 'M5' }).toString()}`;
-const rowKey = (row: WatchlistRow): string => `${row.broker}|${row.symbol}`;
+
+interface DetailProps {
+  detailKey: string | null;
+  onDetail: (row: WatchlistRow) => void;
+}
+
+function DetailButton({ row, detailKey, onDetail }: DetailProps & { row: WatchlistRow }) {
+  return (
+    <IconButton
+      icon={<IconBulletList size={12} />}
+      label={`Signal detail of ${row.symbol}`}
+      size="sm"
+      tone={detailKey === rowKey(row) ? 'active' : 'neutral'}
+      onClick={() => onDetail(row)}
+    />
+  );
+}
 
 // Against the trend first, then the closest to crossing.
 const byReadiness = (a: WatchlistRow, b: WatchlistRow): number =>
@@ -74,9 +90,9 @@ function byColumn(sort: TableSort): (a: WatchlistRow, b: WatchlistRow) => number
   };
 }
 
-const COLUMNS: TableColumn<WatchlistRow>[] = [
+const columnsOf = (detail: DetailProps): TableColumn<WatchlistRow>[] => [
   { key: 'broker', sortable: true, label: 'Broker', render: row => <span className={styles.muted}>{row.broker.toUpperCase()}</span> },
-  { key: 'symbol', sortable: true, label: 'Pair', mono: true, render: row => <Link className={styles.pair} to={chartLink(row)}>{row.symbol}</Link> },
+  { key: 'symbol', sortable: true, label: 'Pair', mono: true, render: row => <span className={styles.pairCell}><DetailButton row={row} {...detail} /><Link className={styles.pair} to={chartLink(row)}>{row.symbol}</Link></span> },
   { key: 'side', sortable: true, label: 'Side', mono: true, render: row => <span className={sideClass(row)}>{row.direction.toUpperCase()}</span> },
   { key: 'h1Fast', sortable: true, label: 'H1 EMA 24', align: 'right', mono: true, render: row => pips(row.h1FastPips) },
   { key: 'h1Slow', sortable: true, label: 'H1 EMA 48', align: 'right', mono: true, render: row => pips(row.h1SlowPips) },
@@ -90,9 +106,10 @@ const COLUMNS: TableColumn<WatchlistRow>[] = [
   { key: 'mfePips', sortable: true, label: 'MFE pips', align: 'right', mono: true, render: row => optionalPips(row.mfePips) },
 ];
 
-function WatchCard({ row }: { row: WatchlistRow }) {
+function WatchCard({ row, ...detail }: DetailProps & { row: WatchlistRow }) {
   return (
-    <Link className={styles.card} to={chartLink(row)}>
+    <div className={styles.cardWrap}>
+      <Link className={styles.card} to={chartLink(row)}>
       <div className={styles.cardTop}>
         <span className={styles.cardPair}>{row.symbol} <span className={sideClass(row)}>{row.direction.toUpperCase()}</span></span>
         <M5Badge row={row} />
@@ -105,11 +122,13 @@ function WatchCard({ row }: { row: WatchlistRow }) {
         <div><div className={styles.fieldLabel}>MFE</div><div className={styles.fieldValue}><RValue r={row.mfeR} /> · {optionalPips(row.mfePips)}</div></div>
         <div><div className={styles.fieldLabel}>R</div><div className={styles.fieldValue}><RValue r={row.r} /> · {optionalPips(row.resultPips)}</div></div>
       </div>
-    </Link>
+      </Link>
+      <span className={styles.cardDetail}><DetailButton row={row} {...detail} /></span>
+    </div>
   );
 }
 
-export function WatchlistTable({ rows, loading }: WatchlistTableProps) {
+export function WatchlistTable({ rows, loading, detailKey, onDetail }: WatchlistTableProps) {
   const [sort, setSort] = useLocalStorage<TableSort | null>('watchlist.sort', null);
   if (loading) return <Loading />;
 
@@ -121,12 +140,12 @@ export function WatchlistTable({ rows, loading }: WatchlistTableProps) {
     <>
       <p className={styles.note}>Day from 23:00 · {rows.length} {rows.length === 1 ? 'pair' : 'pairs'} · live</p>
       <Table
-        columns={COLUMNS}
+        columns={columnsOf({ detailKey, onDetail })}
         rows={sorted}
         rowKey={rowKey}
         sort={sort ?? undefined}
         onSort={changeSort}
-        renderCard={row => <WatchCard row={row} />}
+        renderCard={row => <WatchCard row={row} detailKey={detailKey} onDetail={onDetail} />}
         empty={(
           <EmptyState>
             <span className={styles.emptyTitle}>No pair on the watchlist yet today</span>

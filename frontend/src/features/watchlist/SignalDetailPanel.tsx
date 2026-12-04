@@ -1,0 +1,157 @@
+import { useEffect, useRef } from 'react';
+import { EmptyState, IconButton, IsoDateInput, Loading, Section, Select, Table, type TableColumn } from '../../shared/ui';
+import { IconCross } from '../../shared/ui/icons';
+import { useMediaQuery } from '../../lib/useMediaQuery';
+import { isBrokerVisible, useVisibility, visibleSymbols, type Visibility } from '../../lib/visibility';
+import { brokerToday, madridTime, useSignalDetail, type DetailQuery, type SignalDetail } from './useSignalDetail';
+import { RValue } from './WatchlistTable';
+import { optionalPips, riskText } from './watchlistFormat';
+import styles from './SignalDetailPanel.module.css';
+
+interface SignalDetailPanelProps {
+  query: DetailQuery;
+  onChange: (next: DetailQuery) => void;
+  onClose: () => void;
+}
+
+interface NumberedSignal extends SignalDetail {
+  index: number;
+}
+
+type Side = SignalDetail['direction'];
+
+const sortedPairs = (visibility: Visibility, broker: string): string[] =>
+  visibleSymbols(visibility, broker, visibility.activeSymbols[broker] ?? []).slice().sort((a, b) => a.localeCompare(b));
+
+const withCurrent = (list: string[], current: string): string[] => (list.includes(current) ? list : [current, ...list]);
+
+function SideText({ side }: { side: Side }) {
+  return <span className={side === 'buy' ? styles.buy : styles.sell}>{side.toUpperCase()}</span>;
+}
+
+function Stopped({ signal }: { signal: SignalDetail }) {
+  if (signal.stoppedAt) return <span className={styles.sell}>{madridTime(signal.stoppedAt)}</span>;
+  if (signal.open) return <span className={styles.opened}>opened</span>;
+  return <span className={styles.muted}>—</span>;
+}
+
+function Result({ signal }: { signal: SignalDetail }) {
+  return <><RValue r={signal.r} /> · {optionalPips(signal.resultPips)}</>;
+}
+
+const COLUMNS: TableColumn<NumberedSignal>[] = [
+  { key: 'index', label: '#', mono: true, render: s => <span className={styles.muted}>{s.index}</span> },
+  { key: 'cross', label: 'Cross', mono: true, render: s => madridTime(s.crossAt) },
+  { key: 'side', label: 'Side', mono: true, render: s => <SideText side={s.direction} /> },
+  { key: 'entry', label: 'Entry', align: 'right', mono: true, render: s => s.price },
+  { key: 'stop', label: 'Stop', align: 'right', mono: true, render: s => s.stop },
+  { key: 'risk', label: '1R', align: 'right', mono: true, render: s => riskText(s.riskPips) },
+  { key: 'stopped', label: 'Stopped', align: 'right', mono: true, render: s => <Stopped signal={s} /> },
+  { key: 'mfe', label: 'MFE', align: 'right', mono: true, render: s => <RValue r={s.mfeR} /> },
+  { key: 'mfePips', label: 'MFE p', align: 'right', mono: true, render: s => optionalPips(s.mfePips) },
+  { key: 'mfeAt', label: 'MFE at', align: 'right', mono: true, render: s => madridTime(s.bestAt) },
+  { key: 'result', label: 'Result', align: 'right', mono: true, render: s => <Result signal={s} /> },
+];
+
+function SignalCard({ signal }: { signal: NumberedSignal }) {
+  return (
+    <div className={styles.card}>
+      <div className={styles.cardTop}>
+        <span>#{signal.index} · {madridTime(signal.crossAt)} <SideText side={signal.direction} /></span>
+        <span><Result signal={signal} /></span>
+      </div>
+      <div className={styles.cardFields}>
+        <div><div className={styles.fieldLabel}>Entry / stop</div><div className={styles.fieldValue}>{signal.price} / {signal.stop}</div></div>
+        <div><div className={styles.fieldLabel}>1R</div><div className={styles.fieldValue}>{riskText(signal.riskPips)}</div></div>
+        <div><div className={styles.fieldLabel}>Stopped</div><div className={styles.fieldValue}><Stopped signal={signal} /></div></div>
+        <div><div className={styles.fieldLabel}>MFE</div><div className={styles.fieldValue}><RValue r={signal.mfeR} /> · {optionalPips(signal.mfePips)}</div></div>
+        <div><div className={styles.fieldLabel}>MFE at</div><div className={styles.fieldValue}>{madridTime(signal.bestAt)}</div></div>
+      </div>
+    </div>
+  );
+}
+
+function Empty({ title, text }: { title: string; text: string }) {
+  return (
+    <EmptyState>
+      <span className={styles.emptyTitle}>{title}</span>
+      <span className={styles.emptyText}>{text}</span>
+    </EmptyState>
+  );
+}
+
+// Spec 074: every signal of one pair on one day, under the watchlist.
+export function SignalDetailPanel({ query, onChange, onClose }: SignalDetailPanelProps) {
+  const { detail, loading } = useSignalDetail(query);
+  const visibility = useVisibility();
+  const compact = useMediaQuery('(max-width: 768px)');
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    ref.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [query.broker, query.symbol]);
+
+  const brokers = Object.keys(visibility.activeSymbols).filter(b => isBrokerVisible(visibility, b)).sort((a, b) => a.localeCompare(b));
+  const isToday = query.day === brokerToday();
+  const signals: NumberedSignal[] = (detail?.signals ?? []).map((s, i) => ({ ...s, index: i + 1 }));
+
+  const changeBroker = (broker: string) => {
+    const pairs = sortedPairs(visibility, broker);
+    onChange({ ...query, broker, symbol: pairs.includes(query.symbol) ? query.symbol : pairs[0] ?? query.symbol });
+  };
+
+  const selectors = (
+    <div className={styles.selectors}>
+      <label className={styles.field}>
+        <span className={styles.label}>Day</span>
+        <IsoDateInput size="sm" value={query.day} onChange={day => day && onChange({ ...query, day })} aria-label="Day" />
+      </label>
+      <label className={styles.field}>
+        <span className={styles.label}>Broker</span>
+        <Select size="sm" value={query.broker} onChange={e => changeBroker(e.target.value)}>
+          {withCurrent(brokers, query.broker).map(b => <option key={b} value={b}>{b.toUpperCase()}</option>)}
+        </Select>
+      </label>
+      <label className={styles.field}>
+        <span className={styles.label}>Pair</span>
+        <Select size="sm" value={query.symbol} onChange={e => onChange({ ...query, symbol: e.target.value })}>
+          {withCurrent(sortedPairs(visibility, query.broker), query.symbol).map(s => <option key={s} value={s}>{s}</option>)}
+        </Select>
+      </label>
+    </div>
+  );
+
+  const summary = detail?.hasData && (
+    <p className={styles.summary}>
+      {detail.joined
+        ? <>Joined at {madridTime(detail.joined.at)} · <SideText side={detail.joined.direction} /> · {signals.length} {signals.length === 1 ? 'signal' : 'signals'}{isToday && ' · updates at every M5 close'}</>
+        : 'Did not join the watchlist'}
+    </p>
+  );
+
+  const body = loading ? <Loading /> : !detail?.hasData
+    ? <Empty title="No data for that day" text="There are no stored candles of this pair for that day (weekend, market closed or not synced)." />
+    : signals.length === 0
+      ? <Empty title="No signal that day" text={detail.joined ? 'The pair joined the watchlist but the M5 EMAs never crossed in the H1 trend\'s direction after touching the zone.' : 'The price never reached the H1 zone with the M5 EMAs against the trend.'} />
+      : <Table columns={COLUMNS} rows={signals} rowKey={s => s.crossAt} renderCard={s => <SignalCard signal={s} />} />;
+
+  return (
+    <div ref={ref} className={styles.panel}>
+      <Section
+        title={<span className={styles.title}>Signal detail</span>}
+        accent="orange"
+        flush
+        actions={(
+          <>
+            {!compact && selectors}
+            <IconButton icon={<IconCross />} label="Close" size="sm" onClick={onClose} />
+          </>
+        )}
+      >
+        {compact && <div className={styles.compactSelectors}>{selectors}</div>}
+        {summary}
+        {body}
+      </Section>
+    </div>
+  );
+}
