@@ -14,6 +14,7 @@ export interface WatchlistRow {
   h1SlowPips: number;
   m5GapPips: number;
   m5: 'against' | 'favour';
+  r: number | null;
 }
 
 interface WatchlistMessage {
