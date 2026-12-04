@@ -78,6 +78,7 @@ const SORT_VALUE: Record<string, (row: WatchlistRow) => string | number> = {
   result: row => row.resultPips ?? Number.NEGATIVE_INFINITY,
   mfe: row => row.mfeR ?? Number.NEGATIVE_INFINITY,
   mfePips: row => row.mfePips ?? Number.NEGATIVE_INFINITY,
+  dayR: row => row.dayR ?? Number.NEGATIVE_INFINITY,
 };
 
 function byColumn(sort: TableSort): (a: WatchlistRow, b: WatchlistRow) => number {
@@ -104,6 +105,7 @@ const columnsOf = (detail: DetailProps): TableColumn<WatchlistRow>[] => [
   { key: 'result', sortable: true, label: 'Pips', align: 'right', mono: true, render: row => optionalPips(row.resultPips) },
   { key: 'mfe', sortable: true, label: 'MFE', align: 'right', mono: true, render: row => <RValue r={row.mfeR} /> },
   { key: 'mfePips', sortable: true, label: 'MFE pips', align: 'right', mono: true, render: row => optionalPips(row.mfePips) },
+  { key: 'dayR', sortable: true, label: 'Day R', align: 'right', mono: true, render: row => <RValue r={row.dayR} /> },
 ];
 
 function WatchCard({ row, ...detail }: DetailProps & { row: WatchlistRow }) {
@@ -120,6 +122,7 @@ function WatchCard({ row, ...detail }: DetailProps & { row: WatchlistRow }) {
         <div><div className={styles.fieldLabel}>H1 EMA 48</div><div className={styles.fieldValue}>{pips(row.h1SlowPips)}</div></div>
         <div><div className={styles.fieldLabel}>M5 12 / 24</div><div className={styles.fieldValue}><GapValue gap={row.m5GapPips} /></div></div>
         <div><div className={styles.fieldLabel}>MFE</div><div className={styles.fieldValue}><RValue r={row.mfeR} /> · {optionalPips(row.mfePips)}</div></div>
+        <div><div className={styles.fieldLabel}>Day R</div><div className={styles.fieldValue}><RValue r={row.dayR} /></div></div>
         <div><div className={styles.fieldLabel}>R</div><div className={styles.fieldValue}><RValue r={row.r} /> · {optionalPips(row.resultPips)}</div></div>
       </div>
       </Link>

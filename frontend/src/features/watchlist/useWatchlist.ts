@@ -19,6 +19,7 @@ export interface WatchlistRow {
   resultPips: number | null;
   mfeR: number | null;
   mfePips: number | null;
+  dayR: number | null;
 }
 
 interface WatchlistMessage {
