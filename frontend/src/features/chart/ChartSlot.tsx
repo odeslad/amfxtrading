@@ -23,7 +23,17 @@ import type { EmaTradesSettings } from './emaTrades';
 import { useEmaCrossTrades } from './useEmaCrossTrades';
 import { useChartToolState, type ChartSide } from './useChartToolState';
 import { isBuySide, type PnlMode, type Position } from '../journal/utils/position';
+import { DrawingStylePanel } from './DrawingStylePanel';
+import type { DrawingStyle, DrawingStyleTarget } from './DrawingTools';
 import styles from './ChartSlot.module.css';
+
+interface StyleEdit {
+  target: DrawingStyleTarget;
+  x: number;
+  y: number;
+  chartKey: string;
+  setStyle: (id: string, patch: DrawingStyle) => void;
+}
 
 export type { ChartSide } from './useChartToolState';
 
@@ -169,6 +179,9 @@ export function ChartSlot({
   const [selectedAlertId, setSelectedAlertId] = useState<number | null>(null);
   const [menu, setMenu] = useState<ChartContextRequest | null>(null);
   const closeMenu = useCallback(() => setMenu(null), []);
+  const [styleEdit, setStyleEdit] = useState<StyleEdit | null>(null);
+  const closeStyleEdit = useCallback(() => setStyleEdit(null), []);
+  const chartKey = `${broker}|${symbol}|${timeframe}`;
   const [drawings, setDrawings] = useState<PersistedDrawing[] | null>(null);
   const [hasMore, setHasMore] = useState(true);
   const [chartLoading, setChartLoading] = useState(() => Boolean(broker && symbol));
@@ -372,6 +385,7 @@ export function ChartSlot({
     onClosePosition,
     onModifyPosition,
     onClearDrawings: () => setConfirmClear(() => menu.clearDrawings),
+    onStyleDrawing: target => setStyleEdit({ target, x: menu.x, y: menu.y, chartKey, setStyle: menu.setDrawingStyle }),
     onQuickOrder: (side, price, slPrice) => {
       if (!quickOrders || menu.bid === null || menu.ask === null) return;
       const result = buildQuickOrder(quickOrders.config, { side, broker, symbol, price, slPrice, bid: menu.bid, ask: menu.ask, presets: quickOrders.presets });
@@ -423,6 +437,9 @@ export function ChartSlot({
           ? <ChartErrorBoundary resetKey={`${broker}-${symbol}-${timeframe}`}>
               <LightweightChart ref={chartRef} candles={candles} broker={broker} symbol={symbol} timeframe={timeframe} onLoadMore={hasMore ? loadMoreCandles : undefined} emas={emas} drawMode={drawMode} onDrawDone={clearDrawMode} positions={chartPositions} onEditPosition={onEditPosition} onClosePosition={onClosePosition} onModifyPosition={onModifyPosition} initialDrawings={drawings ?? undefined} onDrawingsChange={handleDrawingsChange} trendlineAppearance={trendlineAppearance} accountBalance={balance} pnlMode={pnlMode} showSpread={showSpread} alerts={chartAlerts} onMoveAlert={onMoveAlert} onSelectAlert={setSelectedAlertId} onEditAlert={editAlertById} locked={locked} emaCrossTrades={emaCrossTrades} onContextMenu={setMenu} />
               {menu && <ChartContextMenu x={menu.x} y={menu.y} sections={menuSections} onClose={closeMenu} />}
+              {styleEdit && styleEdit.chartKey === chartKey && !locked && (
+                <DrawingStylePanel key={styleEdit.target.id} target={styleEdit.target} defaults={trendlineAppearance} x={styleEdit.x} y={styleEdit.y} onChange={patch => styleEdit.setStyle(styleEdit.target.id, patch)} onClose={closeStyleEdit} />
+              )}
               {chartLoading && <div className={styles.chartLoadingOverlay} />}
               {selectedAlert && (
                 <AlertActionBar alert={selectedAlert} onEditPrice={onEditAlertPrice} onToggle={onToggleAlert} onDelete={onDeleteAlert} />

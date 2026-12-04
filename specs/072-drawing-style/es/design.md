@@ -15,17 +15,17 @@ Cada línea de tendencia y cada rectángulo puede llevar su propio `color`, `wid
 - El doble clic sigue rotando solo `color` (CA 8).
 
 ### `LightweightChart.tsx`
-- `ChartContextRequest` gana `styleTarget: { id; kind; color?; width?; style? } | null`. Sale del dibujo bajo el puntero o, si no hay, del seleccionado; es null para otros tipos y con el gráfico bloqueado.
+- `ChartContextRequest` gana `getDrawingStyle(id)` (el dibujo de "Style…": el que está bajo el puntero o, si no, el seleccionado; null para otros tipos).
 - Gana también `setDrawingStyle(id, patch)`, que pasa al gestor de dibujos, igual que `deleteDrawing`.
 
 ### `chartMenu.ts`
-- "Style…" encabeza la sección del dibujo cuando hay `styleTarget` (CA 1, CA 9). Handler nuevo `onStyleDrawing(target)`.
+- "Style…" encabeza la sección del dibujo cuando ese dibujo es una línea o un rectángulo y el gráfico no está bloqueado (CA 1, CA 9). Handler nuevo `onStyleDrawing(target)`.
 
 ### `DrawingStylePanel` (nuevo, `features/chart/`)
 - Props: el dibujo, los valores de Settings, `onChange(patch)` y `onClose`.
 - Hecho con `shared/ui`:
   - `Popover` en escritorio, anclado en el punto del menú.
-  - La hoja inferior `SidePanel` en móvil, como New Trade.
+  - El mismo `Popover` fijo abajo en móvil, como hoja inferior.
   - `ColorPicker` con la paleta de Settings.
   - `Segmented` para el grosor (1/2/3 px) y el estilo (Solid/Dashed/Dotted).
   - `LinkButton` "Reset to default".

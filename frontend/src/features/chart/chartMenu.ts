@@ -4,6 +4,7 @@ import { isBuySide, isPending, pipSize, pricePrecision, type Position } from '..
 import type { MenuItem, MenuSection } from './ChartContextMenu';
 import type { ChartContextRequest } from './LightweightChart';
 import type { QuickOrders } from '../../lib/quickOrders';
+import type { DrawingStyleTarget } from './DrawingTools';
 
 // Spec 054: the items of the chart's context menu for the point that was clicked.
 export interface ChartMenuContext {
@@ -24,6 +25,7 @@ export interface ChartMenuHandlers {
   onClosePosition: (ticket: number) => void;
   onModifyPosition: (ticket: number, sl: number, tp: number) => void;
   onClearDrawings: () => void;
+  onStyleDrawing: (target: DrawingStyleTarget) => void;
   onQuickOrder: (side: Side, price: number | null, slPrice?: number) => void;
 }
 
@@ -64,6 +66,7 @@ export function buildChartMenu(ctx: ChartMenuContext, handlers: ChartMenuHandler
   const alertDirection = bid !== null && price > bid ? 'above' : 'below';
   // The drawing under the pointer, else the selected one (a thin line is hard to hit exactly).
   const drawingTarget = target?.kind === 'drawing' ? target.id : request.selectedDrawingId;
+  const styleTarget = drawingTarget ? request.getDrawingStyle(drawingTarget) : null;
   const drawingLabel = target?.kind === 'drawing' ? 'Delete drawing' : 'Delete selected drawing';
 
   const quickSize = !quickOrders ? '' : quickPresetName ?? (quickOrders.lotsMode === 'fixed' ? `${quickOrders.size} lots` : `${quickOrders.size}%`);
@@ -105,6 +108,7 @@ export function buildChartMenu(ctx: ChartMenuContext, handlers: ChartMenuHandler
     {
       key: 'drawings',
       items: locked ? [] : [
+        ...(styleTarget ? [{ key: 'style-drawing', label: 'Style…', hint: 'colour · width · style', onSelect: () => handlers.onStyleDrawing(styleTarget) }] : []),
         ...(drawingTarget ? [{ key: 'delete-drawing', label: drawingLabel, hint: 'Del', tone: 'danger' as const, onSelect: () => request.deleteDrawing(drawingTarget) }] : []),
         ...(drawingCount > 0 ? [{ key: 'clear-drawings', label: 'Clear all drawings…', hint: String(drawingCount), tone: 'danger' as const, onSelect: handlers.onClearDrawings }] : []),
       ],

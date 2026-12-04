@@ -15,17 +15,17 @@ Each trendline and rectangle may carry its own `color`, `width` and `style`. Eac
 - The double click keeps cycling `color` only (AC 8).
 
 ### `LightweightChart.tsx`
-- `ChartContextRequest` gains `styleTarget: { id; kind; color?; width?; style? } | null`. It is filled from the drawing under the pointer, else the selected one; it is null for other kinds and on a locked chart.
+- `ChartContextRequest` gains `getDrawingStyle(id)` (the target for "Style…": the drawing under the pointer, else the selected one; null for other kinds).
 - It also gains `setDrawingStyle(id, patch)`, passed through to the manager, like `deleteDrawing`.
 
 ### `chartMenu.ts`
-- A "Style…" item heads the drawing section when `styleTarget` is set (AC 1, AC 9). New handler `onStyleDrawing(target)`.
+- A "Style…" item heads the drawing section when that drawing is a line or rectangle and the chart is not locked (AC 1, AC 9). New handler `onStyleDrawing(target)`.
 
 ### `DrawingStylePanel` (new, `features/chart/`)
 - Props: the target, the Settings defaults, `onChange(patch)` and `onClose`.
 - Built from `shared/ui`:
   - `Popover` on desktop, anchored at the menu's point.
-  - The bottom `SidePanel` on mobile, as New Trade uses.
+  - The same `Popover` fixed to the bottom on mobile, as a bottom sheet.
   - `ColorPicker` with the Settings palette.
   - `Segmented` for width (1/2/3 px) and style (Solid/Dashed/Dotted).
   - `LinkButton` "Reset to default".

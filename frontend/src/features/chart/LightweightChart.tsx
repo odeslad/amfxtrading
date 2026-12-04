@@ -8,7 +8,7 @@ import {
 } from 'lightweight-charts';
 import type { MovingAverage } from './chart.types';
 import type { Position } from '../journal/utils/position';
-import { DrawingManager, type PersistedDrawing, type TrendlineAppearance, type DrawingKind, type MarkerDirection, type SymbolVariant } from './DrawingTools';
+import { DrawingManager, type DrawingStyle, type DrawingStyleTarget, type PersistedDrawing, type TrendlineAppearance, type DrawingKind, type MarkerDirection, type SymbolVariant } from './DrawingTools';
 import type { EmaCrossTrade } from './useEmaCrossTrades';
 
 import { formatEntryPnl, formatLevelPnl } from './positionRisk';
@@ -255,6 +255,8 @@ export interface ChartContextRequest {
   selectedDrawingId: string | null;
   deleteDrawing: (id: string) => void;
   clearDrawings: () => void;
+  getDrawingStyle: (id: string) => DrawingStyleTarget | null;
+  setDrawingStyle: (id: string, patch: DrawingStyle) => void;
 }
 
 export type ChartMenuTarget =
@@ -1785,6 +1787,8 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
       selectedDrawingId: manager?.selectedDrawingId ?? null,
       deleteDrawing: id => manager?.deleteDrawing(id),
       clearDrawings: () => manager?.clearAll(),
+      getDrawingStyle: id => manager?.getDrawingStyle(id) ?? null,
+      setDrawingStyle: (id, patch) => manager?.setDrawingStyle(id, patch),
     });
     return true;
   };
