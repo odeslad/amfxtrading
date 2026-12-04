@@ -53,9 +53,9 @@ let draining = false;
 const keyOf = (broker: string, symbol: string): string => `${broker}|${symbol}`;
 const round1 = (v: number): number => Math.round(v * 10) / 10;
 
-async function loadCandles(broker: string, symbol: string, timeframe: string, from: number, to = 8.64e15): Promise<Candle[]> {
+async function loadCandles(broker: string, symbol: string, timeframe: string, from: number, to?: number): Promise<Candle[]> {
   return db.candle.findMany({
-    where: { broker, symbol, timeframe, time: { gte: new Date(from), lt: new Date(to) } },
+    where: { broker, symbol, timeframe, time: { gte: new Date(from), ...(to === undefined ? {} : { lt: new Date(to) }) } },
     orderBy: { time: 'asc' },
     select: { time: true, open: true, high: true, low: true, close: true },
   });
