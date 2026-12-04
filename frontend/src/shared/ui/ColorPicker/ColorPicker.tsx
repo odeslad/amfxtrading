@@ -7,6 +7,7 @@ export interface ColorPickerProps {
   onChange: (color: string) => void;
   palette: readonly string[];
   label?: string;
+  inline?: boolean;
 }
 
 const GAP = 6;
@@ -21,7 +22,7 @@ function placePopover(swatch: HTMLElement, popover: HTMLElement): void {
   popover.style.top = `${fitsBelow ? below : Math.max(GAP, anchor.top - GAP - height)}px`;
 }
 
-export function ColorPicker({ value, onChange, palette, label = 'Colour' }: ColorPickerProps) {
+export function ColorPicker({ value, onChange, palette, label = 'Colour', inline = false }: ColorPickerProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -59,6 +60,22 @@ export function ColorPicker({ value, onChange, palette, label = 'Colour' }: Colo
     setOpen(false);
   }
 
+  const cells = palette.map((color) => (
+    <button
+      key={color}
+      type="button"
+      aria-label={color}
+      aria-pressed={color === value}
+      className={`${styles.cell} ${color === value ? styles.cellActive : ''}`}
+      style={{ background: color }}
+      onClick={() => pick(color)}
+    />
+  ));
+
+  if (inline) {
+    return <div className={styles.inline} role="group" aria-label={label}>{cells}</div>;
+  }
+
   return (
     <div ref={ref} className={styles.wrap}>
       <button
@@ -71,17 +88,7 @@ export function ColorPicker({ value, onChange, palette, label = 'Colour' }: Colo
       />
       {open && createPortal(
         <div ref={popoverRef} className={styles.popover}>
-          {palette.map((color) => (
-            <button
-              key={color}
-              type="button"
-              aria-label={color}
-              aria-pressed={color === value}
-              className={`${styles.cell} ${color === value ? styles.cellActive : ''}`}
-              style={{ background: color }}
-              onClick={() => pick(color)}
-            />
-          ))}
+          {cells}
         </div>,
         document.body,
       )}

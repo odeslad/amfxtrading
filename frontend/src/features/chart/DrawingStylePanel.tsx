@@ -48,7 +48,7 @@ export function DrawingStylePanel({ target, defaults, x, y, onChange, onClose }:
         </div>
         <div>
           <div className={styles.label}><FieldLabel>Colour</FieldLabel>{target.kind === 'rect' && own.color ? <span className={styles.default}>border + fill</span> : defaultHint(own.color !== undefined)}</div>
-          <ColorPicker value={own.color ?? defaults.color} palette={TRENDLINE_COLORS} onChange={color => apply({ color })} label="Drawing colour" />
+          <ColorPicker value={own.color ?? defaults.color} palette={TRENDLINE_COLORS} onChange={color => apply({ color })} label="Drawing colour" inline />
         </div>
         <div>
           <div className={styles.label}><FieldLabel>Width</FieldLabel>{defaultHint(own.width !== undefined)}</div>
