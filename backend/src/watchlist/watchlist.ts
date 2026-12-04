@@ -5,7 +5,7 @@ import { getPipSize } from '../indicators/pip-size';
 import {
   H1_FAST, H1_SLOW, M5_FAST, M5_SLOW, WARMUP_CANDLES,
   isAgainst, liveEma, replayDay, advanceSignal, rMultiple, signalR, touchesZone, trendOf,
-  type ClosedEmas, type DayReplay, type Direction, type WatchEntry,
+  type ClosedEmas, type DayReplay, type Direction, type SignalLevels, type SignalRecord, type WatchEntry,
 } from './watchlist-rules';
 
 // Spec 073: the day's watchlist. Every pair is rebuilt from its stored candles when first
@@ -27,6 +27,7 @@ interface PairState {
   entry: WatchEntry | null;
   emas: ClosedEmas | null;
   replayedUntil: number;
+  daySignals: SignalRecord[];
 }
 
 export interface WatchlistRow {
@@ -44,6 +45,7 @@ export interface WatchlistRow {
   resultPips: number | null; // what the last signal has made, in pips (the R times 1R)
   mfeR: number | null;       // the furthest the last signal went in its favour, in R
   mfePips: number | null;
+  dayR: number | null;       // every signal of the day added up, the last one at the current price
 }
 
 const pairs = new Map<string, PairState>();
@@ -74,6 +76,7 @@ async function rebuild(state: PairState): Promise<void> {
   const liveOnly = !replay.entry && state.entry && state.entry.enteredAt.getTime() >= lastClose;
   state.entry = liveOnly ? state.entry : replay.entry;
   state.emas = replay.emas;
+  state.daySignals = replay.signals;
   state.replayedUntil = lastClose;
 }
 
@@ -115,7 +118,7 @@ function onTick(broker: string, tick: TickData): void {
   const key = keyOf(broker, tick.symbol);
   let state = pairs.get(key);
   if (!state || state.dayStart !== tick.d1_time) {
-    state = { broker, symbol: tick.symbol, dayStart: tick.d1_time, m5Time: tick.m5_time, bid: tick.bid, entry: null, emas: null, replayedUntil: 0 };
+    state = { broker, symbol: tick.symbol, dayStart: tick.d1_time, m5Time: tick.m5_time, bid: tick.bid, entry: null, emas: null, replayedUntil: 0, daySignals: [] };
     pairs.set(key, state);
     scheduleRebuild(key, 0);
     return;
@@ -154,7 +157,20 @@ function rOf(entry: WatchEntry, bid: number, m5Against: boolean): number | null 
   return r === null ? null : Math.round(r * 100) / 100;
 }
 
-export function rowOf(state: Pick<PairState, 'symbol' | 'broker' | 'bid' | 'entry' | 'emas'>): WatchlistRow | null {
+// Each signal at the price that ended it (a stop counts -1R), the last one at `bid`.
+export function dayROf(signals: SignalRecord[], live: SignalLevels | null, bid: number): number | null {
+  if (signals.length === 0) return null;
+  let total = 0;
+  signals.forEach((s, i) => {
+    const next = signals[i + 1];
+    const recorded: SignalLevels = { price: s.price, stop: s.stop, stopped: s.stoppedAt !== null, best: s.best };
+    const levels = !next && live && live.price === s.price ? live : recorded;
+    total += signalR(s.direction, levels, next ? next.price : bid, false) ?? 0;
+  });
+  return Math.round(total * 100) / 100;
+}
+
+export function rowOf(state: Pick<PairState, 'symbol' | 'broker' | 'bid' | 'entry' | 'emas'> & { daySignals?: SignalRecord[] }): WatchlistRow | null {
   const { entry, emas, bid } = state;
   if (!entry || !emas || !(bid > 0)) return null;
   const pip = getPipSize(state.symbol);
@@ -171,6 +187,7 @@ export function rowOf(state: Pick<PairState, 'symbol' | 'broker' | 'bid' | 'entr
     m5GapPips: round1((m5Fast - m5Slow) / pip),
     m5: isAgainst(entry.direction, m5Fast, m5Slow) ? 'against' : 'favour',
     ...resultOf(entry, bid, isAgainst(entry.direction, m5Fast, m5Slow), pip),
+    dayR: dayROf(state.daySignals ?? [], entry.lastSignal, bid),
   };
 }
 

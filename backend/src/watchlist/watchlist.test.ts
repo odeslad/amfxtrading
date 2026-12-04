@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('../db/client', () => ({ db: {} }));
 
-import { detailOf, rowOf } from './watchlist';
+import { dayROf, detailOf, rowOf } from './watchlist';
 
 const emas = { h1Fast: 1.4266, h1Slow: 1.4263, m5Fast: 1.4271, m5Slow: 1.4272 };
 
@@ -71,5 +71,29 @@ describe('detailOf', () => {
 
   it('says there is no data and no entry for an empty day', () => {
     expect(detailOf({ joined: null, emas: null, signals: [] }, 'AUDCAD', null, false)).toEqual({ hasData: false, joined: null, signals: [] });
+  });
+});
+
+describe('dayROf', () => {
+  const t = (h: number): Date => new Date(Date.UTC(2026, 11, 4, h));
+  const buy = { direction: 'buy' as const, stoppedAt: null, bestAt: t(0) };
+  const signals = [
+    { ...buy, crossAt: t(0), price: 2.00561, stop: 2.00456, best: 2.0077, stoppedAt: t(2) },
+    { ...buy, crossAt: t(3), price: 2.00722, stop: 2.00384, best: 2.0082 },
+    { ...buy, crossAt: t(6), price: 2.00665, stop: 2.00435, best: 2.0146 },
+  ];
+
+  it('adds a stop as -1R, a replaced signal at the next entry and the last at the price', () => {
+    // -1 + (2.00665 - 2.00722) / 0.00338 + (2.0119 - 2.00665) / 0.0023
+    expect(dayROf(signals, null, 2.0119)).toBeCloseTo(-1 - 0.17 + 2.28, 1);
+  });
+
+  it('counts the last signal as -1R once its live stop was reached', () => {
+    const live = { price: 2.00665, stop: 2.00435, stopped: true, best: 2.0146 };
+    expect(dayROf(signals, live, 2.03)).toBeCloseTo(-1 - 0.17 - 1, 1);
+  });
+
+  it('gives nothing before any signal', () => {
+    expect(dayROf([], null, 2.0)).toBeNull();
   });
 });

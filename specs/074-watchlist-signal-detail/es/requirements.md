@@ -24,6 +24,7 @@ La watchlist (spec 073) muestra, para hoy, cada par que ha retrocedido a la zona
 - CA 7. CUANDO el día es hoy ENTONCES el detalle se actualiza al cerrar cada vela de M5.
 - CA 8. CUANDO cierro el detalle ENTONCES desaparece y la lista se queda como estaba.
 - CA 9. CUANDO estoy en móvil ENTONCES el detalle muestra las señales como tarjetas.
+- CA 10. CUANDO la watchlist muestra un par ENTONCES una columna "Day R" suma la R de todas las señales del día: un stop cuenta -1R, una señal sustituida por la siguiente cuenta su R en esa entrada, la última se mueve con el precio actual. La columna "1R" se llama "Risk".
 
 ## Fuera de alcance
 - Un gráfico en el detalle (otra spec).
