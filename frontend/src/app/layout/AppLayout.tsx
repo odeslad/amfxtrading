@@ -22,7 +22,7 @@ const NAV = [
   { label: 'Notebook', to: '/notebook', icon: <IconNotebook /> },
   { label: 'Chart', to: '/chart', icon: <IconChart /> },
   { label: 'Stats', to: '/stats', icon: <IconStats /> },
-  { label: 'Schemas', to: '/schemas', icon: <IconBook /> },
+  { label: 'Watchlist', to: '/watchlist', icon: <IconBook /> },
   { label: 'Settings', to: '/settings', icon: <IconSettings /> },
 ];
 

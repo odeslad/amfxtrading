@@ -9,7 +9,7 @@ import { JournalPage } from '../features/journal/JournalPage';
 import { ChartPage } from '../features/chart/ChartPage';
 import { StatsPage } from '../features/stats/StatsPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
-import { BookPage } from '../features/book/BookPage';
+import { WatchlistPage } from '../features/watchlist/WatchlistPage';
 import { NotebookPage } from '../features/notebook/NotebookPage';
 
 const UiCatalogPage = import.meta.env.DEV
@@ -45,7 +45,8 @@ export function Router() {
               <Route path="/notebook" element={<NotebookPage />} />
               <Route path="/chart" element={<ChartPage />} />
               <Route path="/stats" element={<StatsPage />} />
-              <Route path="/schemas" element={<BookPage />} />
+              <Route path="/watchlist" element={<WatchlistPage />} />
+              <Route path="/schemas" element={<Navigate to="/watchlist?tab=schemas" replace />} />
               <Route path="/settings" element={<SettingsPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

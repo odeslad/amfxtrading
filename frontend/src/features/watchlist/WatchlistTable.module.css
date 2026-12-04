@@ -1,0 +1,97 @@
+.note {
+  margin: 0 0 8px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--muted);
+  text-align: right;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.pair {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.pair:hover {
+  color: var(--orange);
+}
+
+.pair:focus-visible,
+.card:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.buy {
+  color: var(--green);
+}
+
+.sell {
+  color: var(--red);
+}
+
+.card {
+  display: block;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  text-decoration: none;
+  margin-bottom: 8px;
+}
+
+.cardTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.cardPair {
+  font-family: var(--font-mono);
+  font-size: var(--text-lg);
+}
+
+.cardPair span {
+  font-size: var(--text-sm);
+}
+
+.cardMeta,
+.fieldLabel {
+  font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.cardMeta {
+  margin-top: 2px;
+}
+
+.cardFields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.fieldValue {
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: var(--text-base);
+}
+
+.emptyTitle {
+  display: block;
+  font-size: var(--text-md);
+  color: var(--text);
+}
+
+.emptyText {
+  display: block;
+  margin-top: 8px;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
