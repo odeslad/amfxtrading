@@ -1,6 +1,6 @@
 # 071 — Alerts: on-screen notice and delete with Del
 
-> Status: **draft**
+> Status: **closed**
 
 ## Context
 When a price alert or a moving average cross alert fires, the app plays the alert sound and the chart's bell flashes, but nothing on screen says which alert fired. On the chart an alert line can already be selected, but the Del key only deletes drawings; an alert is deleted from the alerts panel.

@@ -1,6 +1,6 @@
 # 071 — Alertas: aviso en pantalla y borrado con Supr
 
-> Estado: **borrador**
+> Estado: **cerrada**
 
 ## Contexto
 Cuando salta una alerta de precio o de cruce de medias, la app suena y la campanilla del gráfico parpadea, pero nada en pantalla dice qué alerta ha saltado. En el gráfico una línea de alerta ya se puede seleccionar, pero la tecla Supr solo borra dibujos; una alerta se borra desde el panel de alertas.
