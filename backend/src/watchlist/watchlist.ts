@@ -296,6 +296,9 @@ export interface SignalDetail {
   mfePips: number | null;
   bestAt: string;
   targetsAt: { r: number; at: string }[];
+  maeR: number | null;     // the furthest against before the MFE, never below -1R
+  maePips: number | null;
+  maeAt: string;
   r: number | null;
   resultPips: number | null;
 }
@@ -306,6 +309,12 @@ export interface SignalDetailResult {
   signals: SignalDetail[];
 }
 
+
+function maeOf(s: SignalRecord, levels: SignalLevels, riskPips: number): Pick<SignalDetail, 'maeR' | 'maePips' | 'maeAt'> {
+  const raw = rMultiple(s.direction, levels, s.mae);
+  const mae = raw === null ? null : round2(Math.max(-1, Math.min(0, raw)));
+  return { maeR: mae, maePips: mae === null ? null : round1(mae * riskPips), maeAt: s.maeAt.toISOString() };
+}
 
 // A signal's result: the price when the next signal replaced it, otherwise the current one.
 export function detailOf(replay: Pick<DayReplay, 'signals' | 'joined' | 'emas'>, symbol: string, price: number | null, hasData: boolean): SignalDetailResult {
@@ -332,6 +341,7 @@ export function detailOf(replay: Pick<DayReplay, 'signals' | 'joined' | 'emas'>,
       mfePips: mfe === null ? null : round1(mfe * riskPips),
       bestAt: s.bestAt.toISOString(),
       targetsAt: s.targetsAt.map(t => ({ r: t.r, at: t.at.toISOString() })),
+      ...maeOf(s, levels, riskPips),
       r: r === null ? null : round2(r),
       resultPips: r === null ? null : round1(round2(r) * riskPips),
     };

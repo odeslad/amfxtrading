@@ -24,6 +24,7 @@ The watchlist (073) lists today's pairs live and the detail (074) shows every si
 - AC 6. WHEN I open the detail from the list THEN its day takes the list's day; the detail keeps its own day selector afterwards.
 - AC 7. WHEN a pair's last signal crossed on the M5 candle that just closed (today, during the next 5 minutes) THEN a blinking orange dot shows next to its symbol, and it goes away when that candle closes.
 - AC 8. WHEN the list shows a past day THEN no active entry mark is shown.
+- AC 9. WHEN the detail shows a signal THEN it also shows its MAE before the MFE (the furthest the price went against the trade between the entry and the MFE, in R never below -1R and in pips) and its time; the "MFE p" column is named "MFE Pips".
 
 ## Out of scope
 - A chart in the detail.

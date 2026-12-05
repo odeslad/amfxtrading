@@ -45,6 +45,10 @@ export interface SignalRecord {
   best: number;
   bestAt: Date;
   targetsAt: { r: number; at: Date }[];
+  worst: number;      // the furthest price against the trade so far
+  worstAt: Date;
+  mae: number;        // the furthest against before the MFE (spec 075)
+  maeAt: Date;
 }
 
 export interface ClosedEmas {
@@ -128,6 +132,16 @@ export function reachedTargets(direction: Direction, levels: SignalLevels, known
   return fresh.length > 0 ? [...known, ...fresh] : known;
 }
 
+// MAE before MFE: a new best freezes the worst seen before its candle; then this candle's
+// adverse extreme joins the running worst.
+export function trackAdverse(direction: Direction, record: Pick<SignalRecord, 'worst' | 'worstAt' | 'mae' | 'maeAt'>, candle: Pick<Candle, 'low' | 'high' | 'time'>, bestMoved: boolean): Pick<SignalRecord, 'worst' | 'worstAt' | 'mae' | 'maeAt'> {
+  const mae = bestMoved ? record.worst : record.mae;
+  const maeAt = bestMoved ? record.worstAt : record.maeAt;
+  const extreme = direction === 'buy' ? candle.low : candle.high;
+  const worse = direction === 'buy' ? extreme < record.worst : extreme > record.worst;
+  return { mae, maeAt, worst: worse ? extreme : record.worst, worstAt: worse ? candle.time : record.worstAt };
+}
+
 export const reachesStop = (direction: Direction, stop: number, low: number, high: number): boolean =>
   direction === 'buy' ? low <= stop : high >= stop;
 
@@ -181,6 +195,7 @@ export function replayDay(m5: Candle[], h1: Candle[], dayStart: number, dayEnd =
         best: next.best,
         bestAt: next.best !== open.best ? candle.time : record.bestAt,
         targetsAt: reachedTargets(entry.direction, next, record.targetsAt, candle.time),
+        ...trackAdverse(entry.direction, record, candle, next.best !== open.best),
         stoppedAt: next.stopped ? candle.time : null,
       };
     }
@@ -190,7 +205,7 @@ export function replayDay(m5: Candle[], h1: Candle[], dayStart: number, dayEnd =
     if (entry && entry.signals > before) {
       const stop = signalStop(m5, m5Fast, pullbackFrom, i, entry.direction);
       entry = { ...entry, lastSignal: { price: candle.close, stop, stopped: false, best: candle.close } };
-      signals.push({ direction: entry.direction, crossAt: candle.time, price: candle.close, stop, stoppedAt: null, best: candle.close, bestAt: candle.time, targetsAt: [] });
+      signals.push({ direction: entry.direction, crossAt: candle.time, price: candle.close, stop, stoppedAt: null, best: candle.close, bestAt: candle.time, targetsAt: [], worst: candle.close, worstAt: candle.time, mae: candle.close, maeAt: candle.time });
     }
   }
 

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Candle } from '../indicators/ema';
-import { advanceSignal, reachedTargets, isAgainst, liveEma, replayDay, rMultiple, signalR, signalStop, touchesZone, trendOf } from './watchlist-rules';
+import { advanceSignal, reachedTargets, trackAdverse, isAgainst, liveEma, replayDay, rMultiple, signalR, signalStop, touchesZone, trendOf } from './watchlist-rules';
 
 const M5_MS = 300_000;
 const H1_MS = 3_600_000;
@@ -203,5 +203,17 @@ describe('signal levels', () => {
     expect(first.map(t => t.r)).toEqual([1, 1.5, 2]);
     const second = reachedTargets('buy', { ...levels, best: 1.231 }, first, later);
     expect(second.map(t => [t.r, t.at.getTime()])).toEqual([[1, DAY], [1.5, DAY], [2, DAY], [3, DAY + M5_MS]]);
+  });
+
+  it('keeps the MAE seen before each new MFE', () => {
+    const t = (i: number): Date => new Date(DAY + i * M5_MS);
+    let rec = { worst: 1.2, worstAt: t(0), mae: 1.2, maeAt: t(0) };
+    rec = trackAdverse('buy', rec, { low: 1.195, high: 1.201, time: t(1) }, false);
+    rec = trackAdverse('buy', rec, { low: 1.198, high: 1.21, time: t(2) }, true);
+    expect(rec.mae).toBeCloseTo(1.195);
+    expect(rec.maeAt).toEqual(t(1));
+    rec = trackAdverse('buy', rec, { low: 1.19, high: 1.2, time: t(3) }, false);
+    expect(rec.mae).toBeCloseTo(1.195);
+    expect(rec.worst).toBeCloseTo(1.19);
   });
 });

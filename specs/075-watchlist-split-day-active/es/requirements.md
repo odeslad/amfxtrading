@@ -24,6 +24,7 @@ La watchlist (073) lista en vivo los pares de hoy y el detalle (074) muestra tod
 - CA 6. CUANDO abro el detalle desde la lista ENTONCES su día toma el de la lista; después el detalle conserva su propio selector de día.
 - CA 7. CUANDO la última señal de un par cruzó en la vela de M5 que acaba de cerrar (hoy, durante los 5 minutos siguientes) ENTONCES aparece un punto naranja parpadeante junto a su símbolo, que desaparece al cerrar esa vela.
 - CA 8. CUANDO la lista muestra un día pasado ENTONCES no aparece ninguna marca de entrada activa.
+- CA 9. CUANDO el detalle muestra una señal ENTONCES muestra también su MAE antes del MFE (lo más que fue el precio en contra entre la entrada y el MFE, en R nunca por debajo de -1R y en pips) y su hora; la columna "MFE p" se llama "MFE Pips".
 
 ## Fuera de alcance
 - Un gráfico en el detalle.

@@ -44,7 +44,7 @@ describe('rowOf', () => {
 
 describe('detailOf', () => {
   const t = (h: number, m: number): Date => new Date(Date.UTC(2026, 11, 3, h, m));
-  const sell = { direction: 'sell' as const, stoppedAt: null, targetsAt: [] };
+  const sell = { direction: 'sell' as const, stoppedAt: null, targetsAt: [], worst: 0, worstAt: new Date(0), mae: 0, maeAt: new Date(0) };
   const replay = {
     joined: { at: t(2, 10), direction: 'sell' as const },
     emas: { h1Fast: 0.9417, h1Slow: 0.943, m5Fast: 0.9379, m5Slow: 0.9378 },
@@ -83,7 +83,7 @@ describe('detailOf', () => {
 
 describe('dayROf', () => {
   const t = (h: number): Date => new Date(Date.UTC(2026, 11, 4, h));
-  const buy = { direction: 'buy' as const, stoppedAt: null, bestAt: t(0), targetsAt: [] };
+  const buy = { direction: 'buy' as const, stoppedAt: null, bestAt: t(0), targetsAt: [], worst: 0, worstAt: new Date(0), mae: 0, maeAt: new Date(0) };
   const signals = [
     { ...buy, crossAt: t(0), price: 2.00561, stop: 2.00456, best: 2.0077, stoppedAt: t(2) },
     { ...buy, crossAt: t(3), price: 2.00722, stop: 2.00384, best: 2.0082 },
@@ -116,7 +116,7 @@ describe('dayROf', () => {
 
 describe('isActive', () => {
   const at = Date.UTC(2026, 11, 4, 9, 55);
-  const signal = { direction: 'sell' as const, crossAt: new Date(at), price: 1.08, stop: 1.081, stoppedAt: null, best: 1.08, bestAt: new Date(at), targetsAt: [] };
+  const signal = { direction: 'sell' as const, crossAt: new Date(at), price: 1.08, stop: 1.081, stoppedAt: null, best: 1.08, bestAt: new Date(at), targetsAt: [], worst: 0, worstAt: new Date(0), mae: 0, maeAt: new Date(0) };
 
   it('marks the candle right after the cross only', () => {
     expect(isActive([signal], at + 300_000)).toBe(true);
