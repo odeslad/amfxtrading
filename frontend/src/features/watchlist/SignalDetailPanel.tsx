@@ -50,6 +50,12 @@ function Exit({ signal }: { signal: NumberedSignal }) {
   return <span className={styles.opened}>opened</span>;
 }
 
+// The MAE in red once it reached the stop (-1R).
+function MaeValue({ r }: { r: number | null }) {
+  if (r === null) return <span className={styles.muted}>—</span>;
+  return <span className={r <= -1 ? styles.sell : undefined}>{r.toFixed(2)}R</span>;
+}
+
 function Result({ signal }: { signal: SignalDetail }) {
   return <><RValue r={signal.r} /> · {optionalPips(signal.resultPips)}</>;
 }
@@ -63,8 +69,11 @@ const COLUMNS: TableColumn<NumberedSignal>[] = [
   { key: 'risk', label: 'Risk', align: 'right', mono: true, render: s => riskText(s.riskPips) },
   { key: 'exit', label: 'Exit', align: 'right', mono: true, render: s => <Exit signal={s} /> },
   { key: 'mfe', label: 'MFE', align: 'right', mono: true, render: s => <RValue r={s.mfeR} /> },
-  { key: 'mfePips', label: 'MFE p', align: 'right', mono: true, render: s => optionalPips(s.mfePips) },
+  { key: 'mfePips', label: 'MFE Pips', align: 'right', mono: true, render: s => optionalPips(s.mfePips) },
   { key: 'mfeAt', label: 'MFE at', align: 'right', mono: true, render: s => madridTime(s.bestAt) },
+  { key: 'mae', label: 'MAE', align: 'right', mono: true, render: s => <MaeValue r={s.maeR} /> },
+  { key: 'maePips', label: 'MAE Pips', align: 'right', mono: true, render: s => optionalPips(s.maePips) },
+  { key: 'maeAt', label: 'MAE at', align: 'right', mono: true, render: s => madridTime(s.maeAt) },
   { key: 'result', label: 'Result', align: 'right', mono: true, render: s => <Result signal={s} /> },
 ];
 
@@ -81,6 +90,8 @@ function SignalCard({ signal }: { signal: NumberedSignal }) {
         <div><div className={styles.fieldLabel}>Exit</div><div className={styles.fieldValue}><Exit signal={signal} /></div></div>
         <div><div className={styles.fieldLabel}>MFE</div><div className={styles.fieldValue}><RValue r={signal.mfeR} /> · {optionalPips(signal.mfePips)}</div></div>
         <div><div className={styles.fieldLabel}>MFE at</div><div className={styles.fieldValue}>{madridTime(signal.bestAt)}</div></div>
+        <div><div className={styles.fieldLabel}>MAE</div><div className={styles.fieldValue}><MaeValue r={signal.maeR} /> · {optionalPips(signal.maePips)}</div></div>
+        <div><div className={styles.fieldLabel}>MAE at</div><div className={styles.fieldValue}>{madridTime(signal.maeAt)}</div></div>
       </div>
     </div>
   );
