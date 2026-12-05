@@ -12,7 +12,7 @@ Migración `NNN_watchlist_stats` (SQL a mano):
 
 - `watchlist_days` — `day` (timestamp, PK: medianoche del broker en el reloj de las velas), `stored_at`. Una fila significa "este día está guardado", aunque no tuviera señales; un día sin fila no tiene datos (fin de semana, sin velas) → sin barra (CA 9).
 - `watchlist_day_signals` — `id`, `day` (FK → `watchlist_days`, en cascada), `broker`, `symbol`, `cross_at`, `r`, `mfe_r` (nulo posible), `risk_pips`. Índice `(day, broker)`.
-- `watchlist_stats_configs` — `id`, `user_id` (FK), `name`, `position`, `broker` (nulo = todos), `from_hour` (nulo = 23:00 / día entero), `target` (nulo = Off), `range_days` (por defecto 30), `updated_at`. Mismo patrón que `split_layouts` (spec 063).
+- `watchlist_stats_configs` — `id`, `user_id` (FK), `name`, `position`, `broker` (nulo = todos), `from_hour` (por defecto 23 = día entero), `target` (por defecto 0 = Off), `range_days` (por defecto 30), `updated_at`. Mismo patrón que `split_layouts` (spec 063).
 
 ## backend
 - `watchlist/watchlist-store.ts` (nuevo):

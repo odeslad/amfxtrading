@@ -61,6 +61,49 @@ model SplitLayout {
   @@map("split_layouts")
 }
 
+// Spec 076: the closed days whose signal outcomes are stored for the watchlist stats.
+// A row means the day is stored, even with no signals. A change to the watchlist rules
+// must empty this table so the fill recomputes every day.
+model WatchlistDay {
+  day      DateTime             @id
+  storedAt DateTime             @default(now())
+  signals  WatchlistDaySignal[]
+
+  @@map("watchlist_days")
+}
+
+model WatchlistDaySignal {
+  id       Int          @id @default(autoincrement())
+  day      DateTime
+  watchDay WatchlistDay @relation(fields: [day], references: [day], onDelete: Cascade)
+  broker   String
+  symbol   String
+  crossAt  DateTime
+  r        Float
+  mfeR     Float?
+  riskPips Float
+
+  @@index([day, broker])
+  @@map("watchlist_day_signals")
+}
+
+model WatchlistStatsConfig {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  name      String
+  position  Int      @default(0)
+  broker    String? // null = every broker
+  fromHour  Int      @default(23)
+  target    Float    @default(0) // 0 = Off
+  rangeDays Int      @default(30)
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@unique([userId, name])
+  @@index([userId])
+  @@map("watchlist_stats_configs")
+}
+
 model MaTemplate {
   id        Int                @id @default(autoincrement())
   userId    Int
@@ -221,6 +264,7 @@ model User {
   emaNotifications  EmaNotification[]
   pushSubscriptions PushSubscription[]
   splitLayouts      SplitLayout[]
+  watchlistStatsConfigs WatchlistStatsConfig[]
   notebookNotes     NotebookNote[]
 
   @@map("users")

@@ -2,7 +2,7 @@
 
 Cada tarea es un commit convencional. El proyecto debe compilar tras cada tarea. Tareas de capas distintas nunca comparten commit. Orden de despliegue: db + backend (el relleno corre al arrancar) → frontend.
 
-- [ ] 1. [db] Migración y modelos Prisma `WatchlistDay`, `WatchlistDaySignal`, `WatchlistStatsConfig` · **Verificar:** `prisma generate` + `npm run build`; `prisma migrate diff` contra producción muestra solo estas tablas · **Est:** 1 SP
+- [x] 1. [db] Migración y modelos Prisma `WatchlistDay`, `WatchlistDaySignal`, `WatchlistStatsConfig` · **Verificar:** `prisma generate` + `npm run build`; `prisma migrate diff` contra producción muestra solo estas tablas · **Est:** 1 SP
 - [ ] 2. [backend] `watchlist-store.ts`: `storeDay`, `fillMissingDays` al arrancar y al cierre del día (se salta con `FEATURE_WS_BROADCAST=false`) · **Verificar:** vitest (las señales guardadas son las de `getWatchlistOfDay`, un día sin señales queda marcado como guardado, los días que faltan salen del más antiguo al más nuevo) + prueba con datos reales de un día pasado por el túnel: el Day R guardado es el de la lista · **Est:** 3 SP
 - [ ] 3. [backend] `GET /watchlist/stats` y `GET`/`PUT /watchlist/stats-configs` · **Verificar:** tests de rutas (400 con un rango malo, solo las configuraciones del usuario, PUT sustituye la lista) + lint + typecheck + build · **Est:** 2 SP
 - [ ] 4. [frontend] `statsMath.ts` + `useWatchlistStats` + `useStatsConfigs` · **Verificar:** tests de `statsMath` (From, Target, por día, por par, resumen, días sin datos) + `npm run build` · **Est:** 2 SP
