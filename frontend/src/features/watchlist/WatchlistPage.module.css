@@ -40,3 +40,19 @@
 .down {
   color: var(--red);
 }
+
+.split {
+  height: 100%;
+}
+
+.listPane {
+  flex: 2 1 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.detailPane {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+}

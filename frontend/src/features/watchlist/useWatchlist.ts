@@ -21,6 +21,7 @@ export interface WatchlistRow {
   mfePips: number | null;
   dayR: number | null;
   daySignals: { crossAt: string; r: number; mfeR: number | null; riskPips: number }[];
+  active: boolean;
 }
 
 interface WatchlistMessage {
@@ -28,18 +29,20 @@ interface WatchlistMessage {
   rows?: WatchlistRow[];
 }
 
-// Spec 073: the day's watchlist, loaded once and kept current by the `watchlist` WS message.
-export function useWatchlist(): { rows: WatchlistRow[]; loading: boolean } {
-  const [rows, setRows] = useState<WatchlistRow[]>([]);
-  const [loading, setLoading] = useState(true);
+// Spec 073: today's watchlist, loaded once and kept current by the `watchlist` WS message;
+// spec 075: a past day's (`live` false), loaded once.
+export function useWatchlist(day: string, live: boolean): { rows: WatchlistRow[]; loading: boolean } {
+  const [loaded, setLoaded] = useState<{ day: string; rows: WatchlistRow[] } | null>(null);
 
   useEffect(() => {
     const ac = new AbortController();
-    const load = () => apiFetch<{ rows: WatchlistRow[] }>('/watchlist', { signal: ac.signal })
+    const setRows = (rows: WatchlistRow[]) => setLoaded({ day, rows });
+    const path = live ? '/watchlist' : `/watchlist?${new URLSearchParams({ day }).toString()}`;
+    const load = () => apiFetch<{ rows: WatchlistRow[] }>(path, { signal: ac.signal })
       .then(data => setRows(data.rows))
-      .catch(() => {})
-      .finally(() => setLoading(false));
+      .catch(() => { if (!ac.signal.aborted) setRows([]); });
     load();
+    if (!live) return () => ac.abort();
     const stopMessages = subscribe(data => {
       const msg = data as WatchlistMessage;
       if (msg.type === 'watchlist' && Array.isArray(msg.rows)) setRows(msg.rows);
@@ -50,7 +53,8 @@ export function useWatchlist(): { rows: WatchlistRow[]; loading: boolean } {
       stopResync();
       ac.abort();
     };
-  }, []);
+  }, [day, live]);
 
-  return { rows, loading };
+  const current = loaded?.day === day ? loaded.rows : null;
+  return { rows: current ?? [], loading: current === null };
 }

@@ -34,7 +34,7 @@ export function Badge({ tone = 'neutral', children }: BadgeProps) {
   return <span className={`${styles.badge} ${styles[tone]}`}>{children}</span>;
 }
 
-export type DotState = 'ok' | 'off' | 'busy' | 'muted' | 'attention';
+export type DotState = 'ok' | 'off' | 'busy' | 'muted' | 'attention' | 'active';
 
 export interface StatusDotProps {
   state: DotState;

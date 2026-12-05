@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Select, Tabs, type TabItem } from '../../shared/ui';
+import { IsoDateInput, Select, Tabs, type TabItem } from '../../shared/ui';
+import { useMediaQuery } from '../../lib/useMediaQuery';
 import { isBrokerVisible, isSymbolVisible, useVisibility } from '../../lib/visibility';
 import { useLocalStorage } from '../../lib/useLocalStorage';
 import { BookPage } from '../book/BookPage';
@@ -36,7 +37,10 @@ function rowFrom(row: WatchlistRow, hour: number, target: number): WatchlistRow 
 export function WatchlistPage() {
   const [params, setParams] = useSearchParams();
   const tab: WatchlistTab = params.get('tab') === 'schemas' ? 'schemas' : 'watchlist';
-  const { rows, loading } = useWatchlist();
+  const [day, setDay] = useState(brokerToday);
+  const live = day === brokerToday();
+  const { rows, loading } = useWatchlist(day, live);
+  const split = useMediaQuery('(min-width: 769px)');
   const visibility = useVisibility();
   const [broker, setBroker] = useLocalStorage('watchlist.broker', ALL_BROKERS);
   const [detail, setDetail] = useState<DetailQuery | null>(null);
@@ -54,6 +58,10 @@ export function WatchlistPage() {
 
   const brokerFilter = tab === 'watchlist' && (
     <div className={styles.filters}>
+    <label className={styles.field}>
+      <span className={styles.label}>Day</span>
+      <IsoDateInput size="sm" value={day} onChange={next => next && setDay(next)} aria-label="Day" />
+    </label>
     <span className={styles.total}>
       <span className={styles.label}>Total</span>
       <span className={totalR > 0 ? styles.up : totalR < 0 ? styles.down : undefined}>{totalR > 0 ? '+' : ''}{totalR.toFixed(2)}R</span>
@@ -80,19 +88,30 @@ export function WatchlistPage() {
     </div>
   );
 
+  const [, month, date] = day.split('-');
+  const caption = `Day ${date}/${month} from ${hourLabel(fromHour)}`;
+  const splitView = split && detail !== null;
+
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} ${splitView ? styles.split : ''}`}>
       <Tabs tabs={TABS} active={tab} onChange={selectTab} label="Watchlist" actions={brokerFilter || undefined} />
       {tab === 'watchlist' ? (
         <>
+          <div className={splitView ? styles.listPane : undefined}>
           <WatchlistTable
             rows={shown}
             loading={loading}
             detailKey={detail ? rowKey(detail) : null}
-            fromLabel={hourLabel(fromHour)}
-            onDetail={row => setDetail({ broker: row.broker, symbol: row.symbol, day: brokerToday() })}
+            caption={caption}
+            live={live}
+            onDetail={row => setDetail({ broker: row.broker, symbol: row.symbol, day })}
           />
-          {detail && <SignalDetailPanel query={detail} target={target} fromHour={fromHour} onChange={setDetail} onClose={() => setDetail(null)} />}
+          </div>
+          {detail && (
+            <div className={splitView ? styles.detailPane : undefined}>
+              <SignalDetailPanel query={detail} target={target} fromHour={fromHour} onChange={setDetail} onClose={() => setDetail(null)} />
+            </div>
+          )}
         </>
       ) : <BookPage />}
     </div>

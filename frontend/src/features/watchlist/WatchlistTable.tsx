@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Badge, EmptyState, IconButton, Loading, Table, type TableColumn, type TableSort } from '../../shared/ui';
+import { Badge, EmptyState, IconButton, Loading, StatusDot, Table, type TableColumn, type TableSort } from '../../shared/ui';
 import { IconBulletList } from '../../shared/ui/icons';
 import { useLocalStorage } from '../../lib/useLocalStorage';
 import type { WatchlistRow } from './useWatchlist';
@@ -11,7 +11,8 @@ interface WatchlistTableProps {
   loading: boolean;
   detailKey: string | null;
   onDetail: (row: WatchlistRow) => void;
-  fromLabel: string;
+  caption: string;   // the day and the hour the counts start from
+  live: boolean;
 }
 
 // 2R or more in green, 1R or more in gold.
@@ -94,7 +95,7 @@ function byColumn(sort: TableSort): (a: WatchlistRow, b: WatchlistRow) => number
 
 const columnsOf = (detail: DetailProps): TableColumn<WatchlistRow>[] => [
   { key: 'broker', sortable: true, label: 'Broker', render: row => <span className={styles.muted}>{row.broker.toUpperCase()}</span> },
-  { key: 'symbol', sortable: true, label: 'Pair', mono: true, render: row => <span className={styles.pairCell}><DetailButton row={row} {...detail} /><Link className={styles.pair} to={chartLink(row)}>{row.symbol}</Link></span> },
+  { key: 'symbol', sortable: true, label: 'Pair', mono: true, render: row => <span className={styles.pairCell}><DetailButton row={row} {...detail} /><Link className={styles.pair} to={chartLink(row)}>{row.symbol}</Link><ActiveMark row={row} /></span> },
   { key: 'side', sortable: true, label: 'Side', mono: true, render: row => <span className={sideClass(row)}>{row.direction.toUpperCase()}</span> },
   { key: 'h1Fast', sortable: true, label: 'H1 EMA 24', align: 'right', mono: true, render: row => pips(row.h1FastPips) },
   { key: 'h1Slow', sortable: true, label: 'H1 EMA 48', align: 'right', mono: true, render: row => pips(row.h1SlowPips) },
@@ -109,12 +110,16 @@ const columnsOf = (detail: DetailProps): TableColumn<WatchlistRow>[] => [
   { key: 'dayR', sortable: true, label: 'Day R', align: 'right', mono: true, render: row => <RValue r={row.dayR} /> },
 ];
 
+function ActiveMark({ row }: { row: WatchlistRow }) {
+  return row.active ? <StatusDot state="active" label="Entry active" /> : null;
+}
+
 function WatchCard({ row, ...detail }: DetailProps & { row: WatchlistRow }) {
   return (
     <div className={styles.cardWrap}>
       <Link className={styles.card} to={chartLink(row)}>
       <div className={styles.cardTop}>
-        <span className={styles.cardPair}>{row.symbol} <span className={sideClass(row)}>{row.direction.toUpperCase()}</span></span>
+        <span className={styles.cardPair}>{row.symbol} <span className={sideClass(row)}>{row.direction.toUpperCase()}</span> <ActiveMark row={row} /></span>
         <M5Badge row={row} />
       </div>
       <div className={styles.cardMeta}>{row.broker.toUpperCase()} · <span className={signalsClass(row.signals)}>{row.signals}</span> {row.signals === 1 ? 'signal' : 'signals'}</div>
@@ -132,7 +137,7 @@ function WatchCard({ row, ...detail }: DetailProps & { row: WatchlistRow }) {
   );
 }
 
-export function WatchlistTable({ rows, loading, detailKey, onDetail, fromLabel }: WatchlistTableProps) {
+export function WatchlistTable({ rows, loading, detailKey, onDetail, caption, live }: WatchlistTableProps) {
   const [sort, setSort] = useLocalStorage<TableSort | null>('watchlist.sort', null);
   if (loading) return <Loading />;
 
@@ -142,7 +147,7 @@ export function WatchlistTable({ rows, loading, detailKey, onDetail, fromLabel }
     current?.key !== key ? { key, direction: 'asc' } : current.direction === 'asc' ? { key, direction: 'desc' } : null);
   return (
     <>
-      <p className={styles.note}>Day from {fromLabel} · {rows.length} {rows.length === 1 ? 'pair' : 'pairs'} · live</p>
+      <p className={styles.note}>{caption} · {rows.length} {rows.length === 1 ? 'pair' : 'pairs'} · {live ? 'live' : 'at 23:00 close'}</p>
       <Table
         columns={columnsOf({ detailKey, onDetail })}
         rows={sorted}
@@ -152,7 +157,7 @@ export function WatchlistTable({ rows, loading, detailKey, onDetail, fromLabel }
         renderCard={row => <WatchCard row={row} detailKey={detailKey} onDetail={onDetail} />}
         empty={(
           <EmptyState>
-            <span className={styles.emptyTitle}>No pair on the watchlist yet today</span>
+            <span className={styles.emptyTitle}>{live ? 'No pair on the watchlist yet today' : 'No pair on the watchlist that day'}</span>
             <span className={styles.emptyText}>A pair joins when its price reaches the zone between the H1 EMA 24 and 48 while the M5 EMAs run against the H1 trend.</span>
           </EmptyState>
         )}

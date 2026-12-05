@@ -70,6 +70,11 @@
   animation: pulse 0.7s infinite alternate;
 }
 
+.dot_active {
+  background: var(--orange);
+  animation: pulse 0.7s infinite alternate;
+}
+
 .dot_muted {
   background: var(--disabled);
 }

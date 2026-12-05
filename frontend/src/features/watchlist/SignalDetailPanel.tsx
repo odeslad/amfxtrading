@@ -161,7 +161,7 @@ export function SignalDetailPanel({ query, target, fromHour, onChange, onClose }
       : <Table columns={COLUMNS} rows={signals} rowKey={s => s.crossAt} renderCard={s => <SignalCard signal={s} />} />;
 
   return (
-    <div ref={ref} className={styles.panel}>
+    <div ref={ref}>
       <Section
         title={<span className={styles.title}>Signal detail</span>}
         accent="orange"
