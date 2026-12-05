@@ -11,12 +11,14 @@ import { crossedFrom, DAY_START_HOUR, FROM_HOURS, hourLabel, rowKey, TARGETS, wi
 import type { WatchlistRow } from './useWatchlist';
 import { SignalDetailPanel } from './SignalDetailPanel';
 import { brokerToday, type DetailQuery } from './useSignalDetail';
+import { WatchlistStats } from './stats/WatchlistStats';
 import styles from './WatchlistPage.module.css';
 
-type WatchlistTab = 'watchlist' | 'schemas';
+type WatchlistTab = 'watchlist' | 'stats' | 'schemas';
 
 const TABS: TabItem<WatchlistTab>[] = [
   { id: 'watchlist', label: 'Watchlist' },
+  { id: 'stats', label: 'Stats' },
   { id: 'schemas', label: 'Schemas' },
 ];
 
@@ -36,7 +38,8 @@ function rowFrom(row: WatchlistRow, hour: number, target: number): WatchlistRow 
 // in the tab bar, as in Stats.
 export function WatchlistPage() {
   const [params, setParams] = useSearchParams();
-  const tab: WatchlistTab = params.get('tab') === 'schemas' ? 'schemas' : 'watchlist';
+  const tabParam = params.get('tab');
+  const tab: WatchlistTab = tabParam === 'schemas' || tabParam === 'stats' ? tabParam : 'watchlist';
   const [day, setDay] = useState(brokerToday);
   const live = day === brokerToday();
   const { rows, loading } = useWatchlist(day, live);
@@ -54,7 +57,7 @@ export function WatchlistPage() {
   const shown = filtered.map(row => rowFrom(row, fromHour, target));
   const totalR = Math.round(shown.reduce((sum, row) => sum + (row.dayR ?? 0), 0) * 100) / 100;
 
-  const selectTab = (next: WatchlistTab) => setParams(next === 'schemas' ? { tab: 'schemas' } : {}, { replace: true });
+  const selectTab = (next: WatchlistTab) => setParams(next === 'watchlist' ? {} : { tab: next }, { replace: true });
 
   const brokerFilter = tab === 'watchlist' && (
     <div className={styles.filters}>
@@ -113,7 +116,7 @@ export function WatchlistPage() {
             </div>
           )}
         </>
-      ) : <BookPage />}
+      ) : tab === 'stats' ? <WatchlistStats /> : <BookPage />}
     </div>
   );
 }
