@@ -1,6 +1,10 @@
 import { Router } from 'express';
 import { asyncRoute } from '../middleware/asyncRoute';
 import { BadRequest } from '../middleware/errors';
+import { bodyRecord } from '../middleware/parse';
+import type { AuthRequest } from '../middleware/requireAuth';
+import { config } from '../config';
+import { getStats, listConfigs, parseConfigs, parseStatsQuery, replaceConfigs } from './watchlist-stats';
 import { getSignalDetail, getWatchlist, getWatchlistOfDay, liveDay } from '../watchlist/watchlist';
 
 const router = Router();
@@ -34,6 +38,21 @@ router.get('/', asyncRoute(async (req, res) => {
 router.get('/detail', asyncRoute(async (req, res) => {
   const { broker, symbol, day } = parseDetailQuery(req.query);
   res.json(await getSignalDetail(broker, symbol, day));
+}));
+
+// Spec 076: the stored signals of the closed days in a range; From and Target apply on screen.
+router.get('/stats', asyncRoute(async (req, res) => {
+  res.json(await getStats(parseStatsQuery(req.query, parseDay)));
+}));
+
+router.get('/stats-configs', asyncRoute<AuthRequest>(async (req, res) => {
+  res.json(await listConfigs(req.userId!));
+}));
+
+router.put('/stats-configs', asyncRoute<AuthRequest>(async (req, res) => {
+  const configs = parseConfigs(bodyRecord(req.body)['configs'], config.brokers.map(b => b.name));
+  await replaceConfigs(req.userId!, configs);
+  res.json(await listConfigs(req.userId!));
 }));
 
 export default router;

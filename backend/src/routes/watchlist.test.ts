@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('../db/client', () => ({ db: {} }));
+vi.mock('../config', () => ({ config: { brokers: [] } }));
 
 import { parseDay, parseDetailQuery } from './watchlist';
 import { BadRequest } from '../middleware/errors';
