@@ -1,0 +1,86 @@
+import { crossedFrom, withTarget } from '../watchlistFormat';
+
+// Spec 076: the Day R of stored days under a From hour and a Target, the same rules as the list.
+
+export interface StatsSignal {
+  day: string;
+  broker: string;
+  symbol: string;
+  crossAt: string;
+  r: number;
+  mfeR: number | null;
+  riskPips: number;
+}
+
+export interface StatsData {
+  days: string[];
+  signals: StatsSignal[];
+}
+
+export interface StatsFilter {
+  fromHour: number;
+  target: number;
+}
+
+export interface DayTotal {
+  day: string;
+  r: number;
+}
+
+export interface PairTotal {
+  broker: string;
+  symbol: string;
+  r: number;
+}
+
+export interface StatsSummary {
+  total: number;
+  average: number | null;
+  positive: number;
+  negative: number;
+  best: DayTotal | null;
+  worst: DayTotal | null;
+}
+
+const round2 = (value: number): number => Math.round(value * 100) / 100;
+
+function counted(signals: StatsSignal[], { fromHour, target }: StatsFilter): { signal: StatsSignal; r: number }[] {
+  return signals
+    .filter(signal => crossedFrom(signal.crossAt, fromHour))
+    .map(signal => ({ signal, r: withTarget(signal.r, signal.mfeR, target) ?? 0 }));
+}
+
+// Every stored day, 0R when nothing passed the filters; a day not stored has no entry.
+export function dayTotals(data: StatsData, filter: StatsFilter): DayTotal[] {
+  const sums = new Map<string, number>(data.days.map(day => [day, 0]));
+  for (const { signal, r } of counted(data.signals, filter)) {
+    if (sums.has(signal.day)) sums.set(signal.day, (sums.get(signal.day) ?? 0) + r);
+  }
+  return [...sums.entries()].map(([day, r]) => ({ day, r: round2(r) })).sort((a, b) => a.day.localeCompare(b.day));
+}
+
+export function pairTotals(data: StatsData, filter: StatsFilter): PairTotal[] {
+  const sums = new Map<string, PairTotal>();
+  for (const { signal, r } of counted(data.signals, filter)) {
+    const key = `${signal.broker}|${signal.symbol}`;
+    const pair = sums.get(key) ?? { broker: signal.broker, symbol: signal.symbol, r: 0 };
+    sums.set(key, { ...pair, r: pair.r + r });
+  }
+  return [...sums.values()]
+    .map(pair => ({ ...pair, r: round2(pair.r) }))
+    .sort((a, b) => b.r - a.r || a.symbol.localeCompare(b.symbol) || a.broker.localeCompare(b.broker));
+}
+
+export function summaryOf(days: DayTotal[]): StatsSummary {
+  const total = round2(days.reduce((sum, d) => sum + d.r, 0));
+  const pick = (better: (a: number, b: number) => boolean): DayTotal | null =>
+    days.reduce<DayTotal | null>((found, d) => (found === null || better(d.r, found.r) ? d : found), null);
+  return {
+    total,
+    average: days.length === 0 ? null : round2(total / days.length),
+    positive: days.filter(d => d.r > 0).length,
+    negative: days.filter(d => d.r < 0).length,
+    best: pick((a, b) => a > b),
+    worst: pick((a, b) => a < b),
+  };
+}
