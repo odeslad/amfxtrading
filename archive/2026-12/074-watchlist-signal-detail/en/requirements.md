@@ -1,6 +1,6 @@
 # 074 — Watchlist: signal detail of a pair on a day
 
-> Status: **draft**
+> Status: **closed**
 > Follows: [073 — Watchlist](../../073-watchlist/en/requirements.md)
 
 ## Context

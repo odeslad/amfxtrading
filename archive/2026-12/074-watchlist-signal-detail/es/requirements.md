@@ -1,6 +1,6 @@
 # 074 — Watchlist: detalle de las señales de un par en un día
 
-> Estado: **borrador**
+> Estado: **cerrada**
 > Sigue a: [073 — Watchlist](../../073-watchlist/es/requirements.md)
 
 ## Contexto
