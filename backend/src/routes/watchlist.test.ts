@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('../db/client', () => ({ db: {} }));
 
-import { parseDetailQuery } from './watchlist';
+import { parseDay, parseDetailQuery } from './watchlist';
 import { BadRequest } from '../middleware/errors';
 
 describe('parseDetailQuery', () => {
@@ -15,5 +15,13 @@ describe('parseDetailQuery', () => {
     expect(() => parseDetailQuery({ symbol: 'GBPNZD', day: '2026-12-04' })).toThrow(BadRequest);
     expect(() => parseDetailQuery({ broker: 'darwinex', day: '2026-12-04' })).toThrow(BadRequest);
     expect(() => parseDetailQuery({ broker: 'darwinex', symbol: 'GBPNZD', day: '04/12/2026' })).toThrow(BadRequest);
+  });
+});
+
+describe('parseDay', () => {
+  it('reads a day, nothing when missing, and rejects a bad one with 400', () => {
+    expect(parseDay('2026-12-03')).toBe(Date.UTC(2026, 11, 3));
+    expect(parseDay(undefined)).toBeNull();
+    expect(() => parseDay('3/12/2026')).toThrow(BadRequest);
   });
 });

@@ -9,7 +9,7 @@ Mismas reglas y repaso que 073/074, nada guardado. La lista de un día pasado es
 ### `watchlist/watchlist.ts`
 - `active: boolean` en `WatchlistRow`: la vela de cruce de la última señal es la vela M5 que acaba de cerrar, es decir `state.m5Time === lastSignal.crossAt + 5 min` (la vela en curso es la siguiente al cruce). La hora de cruce sale del último registro de `daySignals`. Falso en un día pasado.
 - `getWatchlistOfDay(day)`: los `(broker, symbol)` distintos con velas M5 en `[day, day + 24 h)`, cada uno repasado con `replayDay(m5, h1, day, dayEnd)` (el cargador de la 074); una fila por cada par con entrada al final del día, con el último cierre del día como precio y las EMAs cerradas tal cual (sin el paso de EMA en vivo). Mismos campos que las filas de hoy (`dayR`, `daySignals`, …), `active: false`.
-- Los repasos van un par detrás de otro (sin ráfaga de consultas en paralelo).
+- Los repasos van de cuatro en cuatro pares (6,4 s para 49 pares por el túnel, 26 s de uno en uno).
 
 ### `routes/watchlist.ts`
 `GET /watchlist?day=YYYY-MM-DD`: hoy o sin `day` → las filas en vivo como ahora; un día pasado → `getWatchlistOfDay`; un día mal formado → 400 (el mismo parser que `/detail`).

@@ -9,7 +9,7 @@ Same rules and replay as 073/074, nothing stored. A past day's list is the repla
 ### `watchlist/watchlist.ts`
 - `active: boolean` on `WatchlistRow`: the last signal's cross candle is the M5 candle that just closed, i.e. `state.m5Time === lastSignal.crossAt + 5 min` (the candle now forming is the one after the cross). The cross time comes from the last `daySignals` record. False on a past day.
 - `getWatchlistOfDay(day)`: the distinct `(broker, symbol)` with M5 candles in `[day, day + 24 h)`, each replayed with `replayDay(m5, h1, day, dayEnd)` (the 074 loader); a row for each pair with an entry at the end of the day, built with the day's last close as the price and the closed EMAs as they are (no live EMA step). Same fields as today's rows (`dayR`, `daySignals`, …), `active: false`.
-- The replays run one pair after another (no burst of parallel queries).
+- The replays run four pairs at a time (6.4 s for 49 pairs through the tunnel, 26 s one by one).
 
 ### `routes/watchlist.ts`
 `GET /watchlist?day=YYYY-MM-DD`: today or no `day` → the live rows as now; a past day → `getWatchlistOfDay`; a malformed day → 400 (same parser as `/detail`).

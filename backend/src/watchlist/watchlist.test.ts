@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('../db/client', () => ({ db: {} }));
 
-import { dayROf, detailOf, outcomesOf, rowOf } from './watchlist';
+import { dayROf, detailOf, isActive, outcomesOf, rowOf } from './watchlist';
 
 const emas = { h1Fast: 1.4266, h1Slow: 1.4263, m5Fast: 1.4271, m5Slow: 1.4272 };
 
@@ -111,5 +111,21 @@ describe('dayROf', () => {
 
   it('gives nothing before any signal', () => {
     expect(dayROf([], null, 2.0)).toBeNull();
+  });
+});
+
+describe('isActive', () => {
+  const at = Date.UTC(2026, 11, 4, 9, 55);
+  const signal = { direction: 'sell' as const, crossAt: new Date(at), price: 1.08, stop: 1.081, stoppedAt: null, best: 1.08, bestAt: new Date(at), targetsAt: [] };
+
+  it('marks the candle right after the cross only', () => {
+    expect(isActive([signal], at + 300_000)).toBe(true);
+    expect(isActive([signal], at)).toBe(false);
+    expect(isActive([signal], at + 600_000)).toBe(false);
+  });
+
+  it('is never active without a signal or on a past day', () => {
+    expect(isActive([], at)).toBe(false);
+    expect(isActive([signal], undefined)).toBe(false);
   });
 });
