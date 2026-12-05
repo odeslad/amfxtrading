@@ -18,7 +18,7 @@ Migración `NNN_watchlist_stats` (SQL a mano):
 - `watchlist/watchlist-store.ts` (nuevo):
   - `storeDay(day)`: `getWatchlistOfDay(day)` → en una transacción borra e inserta la fila de `watchlist_days` del día y sus señales.
   - `fillMissingDays()`: los días con velas M5 (sin contar el día en vivo) que no tienen fila en `watchlist_days`, del más antiguo al más nuevo, guardados uno a uno. Corre al arrancar (es el relleno único del CA 8, y además repara un día perdido con el backend caído) y tras cada cierre de día.
-  - Cierre de día: en `watchlist.ts`, cuando `liveDay()` pasa a un día nuevo, llama a `fillMissingDays()` tras una pequeña espera (la última vela M5 del día cerrado llega a la BD justo después del cambio, spec 025).
+  - Cierre de día: `fillMissingDays()` corre cada 5 minutos; un día cuenta como cerrado 10 minutos después de su fin en el reloj del broker (Europe/Athens), cuando su última vela M5 ya está en la BD (spec 025). Tras el primer relleno solo mira los días posteriores al último guardado.
 - `GET /watchlist/stats?from=&to=&broker=` → `{ days: string[], signals: { day, broker, symbol, crossAt, r, mfeR, riskPips }[] }`; `days` lista los días guardados del rango para que el frontend distinga "0R" de "sin datos". Validado con `parseDay` (400).
 - `GET /watchlist/stats-configs`, `PUT /watchlist/stats-configs` (sustituye la lista del usuario, como `/split-layouts`).
 - ¿Tras `FEATURE_WATCHER`? No: solo lee velas y escribe sus propias tablas. El relleno se salta cuando `FEATURE_WS_BROADCAST === 'false'`, para que un backend local no escriba en la BD de producción.
