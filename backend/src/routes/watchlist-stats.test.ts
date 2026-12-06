@@ -1,24 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { db, tx } = vi.hoisted(() => {
-  const tx = { watchlistStatsConfig: { findMany: vi.fn(), deleteMany: vi.fn(), update: vi.fn(), create: vi.fn() } };
-  const db = {
+const { db } = vi.hoisted(() => ({
+  db: {
     watchlistDay: { findMany: vi.fn() },
     watchlistDaySignal: { findMany: vi.fn() },
-    watchlistStatsConfig: { findMany: vi.fn() },
-    $transaction: vi.fn(async (fn: (t: typeof tx) => Promise<void>) => fn(tx)),
-  };
-  return { db, tx };
-});
+  },
+}));
 vi.mock('../db/client', () => ({ db }));
-vi.mock('../config', () => ({ config: { brokers: [] } }));
 
-import { getStats, parseConfigs, parseStatsQuery, replaceConfigs } from './watchlist-stats';
+import { getStats, parseStatsQuery } from './watchlist-stats';
 import { parseDay } from './watchlist';
 import { BadRequest } from '../middleware/errors';
-
-const BROKERS = ['darwinex', 'ftmo'];
-const valid = { name: 'Darwinex 23:00', broker: 'darwinex', fromHour: 23, target: 2, rangeDays: 30 };
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -47,36 +39,5 @@ describe('getStats', () => {
       signals: [{ day: '2026-12-03', broker: 'darwinex', symbol: 'EURUSD', crossAt: '2026-12-03T08:00:00.000Z', r: 1.2, mfeR: 2, riskPips: 5 }],
     });
     expect(db.watchlistDaySignal.findMany.mock.calls[0][0].where.broker).toBe('darwinex');
-  });
-});
-
-describe('parseConfigs', () => {
-  it('accepts valid configs and every broker as null', () => {
-    expect(parseConfigs([valid, { ...valid, name: 'All', broker: null, id: 3 }], BROKERS)).toEqual([valid, { ...valid, name: 'All', broker: null, id: 3 }]);
-  });
-
-  it('rejects bad values with 400', () => {
-    expect(() => parseConfigs({}, BROKERS)).toThrow(BadRequest);
-    expect(() => parseConfigs([valid, { ...valid, name: 'darwinex 23:00' }], BROKERS)).toThrow(BadRequest);
-    expect(() => parseConfigs([{ ...valid, broker: 'other' }], BROKERS)).toThrow(BadRequest);
-    expect(() => parseConfigs([{ ...valid, target: 2.5 }], BROKERS)).toThrow(BadRequest);
-    expect(() => parseConfigs([{ ...valid, fromHour: 24 }], BROKERS)).toThrow(BadRequest);
-    expect(() => parseConfigs([{ ...valid, rangeDays: 0 }], BROKERS)).toThrow(BadRequest);
-  });
-});
-
-describe('replaceConfigs', () => {
-  it('replaces the list: deletes the rest, updates kept ones, creates new ones', async () => {
-    tx.watchlistStatsConfig.findMany.mockResolvedValue([{ id: 1 }, { id: 2 }]);
-    await replaceConfigs(7, [{ ...valid, id: 2 }, { ...valid, name: 'New' }]);
-    expect(tx.watchlistStatsConfig.deleteMany).toHaveBeenCalledWith({ where: { userId: 7, id: { notIn: [2] } } });
-    expect(tx.watchlistStatsConfig.update).toHaveBeenLastCalledWith({ where: { id: 2 }, data: { name: valid.name, broker: 'darwinex', fromHour: 23, target: 2, rangeDays: 30, position: 0 } });
-    expect(tx.watchlistStatsConfig.create).toHaveBeenCalledWith({ data: { userId: 7, name: 'New', broker: 'darwinex', fromHour: 23, target: 2, rangeDays: 30, position: 1 } });
-  });
-
-  it('refuses an id of another user', async () => {
-    tx.watchlistStatsConfig.findMany.mockResolvedValue([{ id: 1 }]);
-    await expect(replaceConfigs(7, [{ ...valid, id: 9 }])).rejects.toThrow(BadRequest);
-    expect(tx.watchlistStatsConfig.deleteMany).not.toHaveBeenCalled();
   });
 });
