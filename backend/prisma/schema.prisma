@@ -516,11 +516,19 @@ model NotebookScreenshot {
   @@map("notebook_screenshots")
 }
 
-// Spec 077: the watchlist engine's settings (one row) and the entries it placed.
+// Spec 077: the watchlist engine's master switch (one row) and the entries it placed.
 model EngineSettings {
-  id           Int      @id @default(1)
+  id        Int      @id @default(1)
+  on        Boolean  @default(false)
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@map("engine_settings")
+}
+
+// Spec 082: each account's engine settings; an account without a row is off with these defaults.
+model EngineAccountSettings {
+  broker       String   @id
   on           Boolean  @default(false)
-  brokers      String[] @default(["demo"])
   fromHour     Int      @default(23)
   target       Float    @default(0) // 0 = Off
   spreadSaving Boolean  @default(true)
@@ -531,7 +539,7 @@ model EngineSettings {
   spreadWindow Int      @default(10) // minutes
   updatedAt    DateTime @default(now()) @updatedAt
 
-  @@map("engine_settings")
+  @@map("engine_account_settings")
 }
 
 model EngineEntry {
