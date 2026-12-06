@@ -6,9 +6,6 @@ export const DEFAULT_RANGE_DAYS = 30;
 export const addDays = (iso: string, days: number): string =>
   new Date(Date.parse(`${iso}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 
-export const daysBetween = (from: string, to: string): number =>
-  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS) + 1;
-
 // The last `days` closed days: up to yesterday on the broker's calendar.
 export function lastDays(days: number): { from: string; to: string } {
   const to = addDays(brokerToday(), -1);
