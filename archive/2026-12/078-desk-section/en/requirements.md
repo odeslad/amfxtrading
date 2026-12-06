@@ -1,6 +1,6 @@
 # 078 — Desk section
 
-> Status: **draft**
+> Status: **closed**
 
 ## Context
 The main menu has seven entries: Journal, Notebook, Chart, Stats, Watchlist, Engine (spec 077) and Settings. Notebook, Stats, Watchlist and Engine are the trader's study and automation tools; together they crowd the menu. This spec groups them under one new section, **Desk**, built like Settings: a side list of its parts on the left and the chosen part on the right; on a phone, the list first and then the part.

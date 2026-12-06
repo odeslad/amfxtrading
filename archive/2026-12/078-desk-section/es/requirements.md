@@ -1,6 +1,6 @@
 # 078 — Sección Desk
 
-> Estado: **borrador**
+> Estado: **cerrada**
 
 ## Contexto
 El menú principal tiene siete entradas: Journal, Notebook, Chart, Stats, Watchlist, Engine (spec 077) y Settings. Notebook, Stats, Watchlist y Engine son las herramientas de estudio y automatización del trader, y juntas saturan el menú. Esta spec las agrupa en una sección nueva, **Desk**, hecha como Settings: a la izquierda una lista de sus apartados y a la derecha el elegido; en el móvil, primero la lista y luego el apartado.
