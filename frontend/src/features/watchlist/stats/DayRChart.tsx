@@ -5,20 +5,28 @@ import styles from './StatsCharts.module.css';
 
 interface DayRChartProps {
   days: DayTotal[];
+  /** Spec 083: a second value per day drawn as a tick (the list next to the engine). */
+  marks?: Map<string, number>;
+  title?: string;
 }
 
 const MIN_SCALE_R = 1;
 
-export function DayRChart({ days }: DayRChartProps) {
+export function DayRChart({ days, marks, title = 'Day R' }: DayRChartProps) {
   const [hovered, setHovered] = useState<DayTotal | null>(null);
-  const scale = Math.max(MIN_SCALE_R, ...days.map(d => Math.abs(d.r)));
+  const scale = Math.max(MIN_SCALE_R, ...days.map(d => Math.abs(d.r)), ...[...(marks?.values() ?? [])].map(Math.abs));
+  const markTop = (r: number): string => `${50 - (r / scale) * 50}%`;
+  const hoverText = (d: DayTotal): string => {
+    const mark = marks?.get(d.day);
+    return `${shortDay(d.day)} · ${rLabel(d.r)}${mark === undefined ? '' : ` · list ${rLabel(mark)}`}`;
+  };
   const height = (r: number): string => `${(Math.abs(r) / scale) * 100}%`;
 
   return (
     <div className={styles.chart}>
       <div className={styles.head}>
-        <span className={styles.title}>Day R · {days.length} days</span>
-        <span className={styles.hover}>{hovered ? `${shortDay(hovered.day)} · ${rLabel(hovered.r)}` : 'Hover a bar'}</span>
+        <span className={styles.title}>{title} · {days.length} days</span>
+        <span className={styles.hover}>{hovered ? hoverText(hovered) : 'Hover a bar'}</span>
       </div>
       <div className={styles.plot}>
         <div className={styles.axis} aria-hidden="true">
@@ -29,13 +37,14 @@ export function DayRChart({ days }: DayRChartProps) {
             <div
               key={d.day}
               className={styles.column}
-              title={`${shortDay(d.day)} · ${rLabel(d.r)}`}
+              title={hoverText(d)}
               onMouseEnter={() => setHovered(d)}
               onMouseLeave={() => setHovered(null)}
               onClick={() => setHovered(d)}
             >
               <div className={styles.upper}>{d.r > 0 && <div className={styles.barUp} style={{ height: height(d.r) }} />}</div>
               <div className={styles.lower}>{d.r < 0 && <div className={styles.barDown} style={{ height: height(d.r) }} />}</div>
+              {marks?.has(d.day) && <div className={styles.mark} style={{ top: markTop(marks.get(d.day) ?? 0) }} />}
             </div>
           ))}
         </div>

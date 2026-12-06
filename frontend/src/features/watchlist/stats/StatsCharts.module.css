@@ -53,6 +53,7 @@
 }
 
 .column {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -94,6 +95,14 @@
 .column:hover .barUp,
 .column:hover .barDown {
   opacity: 0.85;
+}
+
+.mark {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 2px solid var(--orange);
+  pointer-events: none;
 }
 
 .labels {
