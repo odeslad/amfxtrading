@@ -87,23 +87,6 @@ model WatchlistDaySignal {
   @@map("watchlist_day_signals")
 }
 
-model WatchlistStatsConfig {
-  id        Int      @id @default(autoincrement())
-  userId    Int
-  user      User     @relation(fields: [userId], references: [id])
-  name      String
-  position  Int      @default(0)
-  broker    String? // null = every broker
-  fromHour  Int      @default(23)
-  target    Float    @default(0) // 0 = Off
-  rangeDays Int      @default(30)
-  updatedAt DateTime @default(now()) @updatedAt
-
-  @@unique([userId, name])
-  @@index([userId])
-  @@map("watchlist_stats_configs")
-}
-
 model MaTemplate {
   id        Int                @id @default(autoincrement())
   userId    Int
@@ -264,7 +247,6 @@ model User {
   emaNotifications  EmaNotification[]
   pushSubscriptions PushSubscription[]
   splitLayouts      SplitLayout[]
-  watchlistStatsConfigs WatchlistStatsConfig[]
   notebookNotes     NotebookNote[]
 
   @@map("users")
