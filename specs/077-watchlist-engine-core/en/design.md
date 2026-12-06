@@ -33,7 +33,7 @@ Migration `NNN_engine` (hand-written SQL):
 - New main-menu section **Engine** (`/engine`), lazy-loaded like the others, with one tab **Settings** (the Status tab comes in the next spec).
 - `features/engine/EngineSettings.tsx` from `shared/ui`: `Toggle` (on/off with `StatusDot`), `Chip` per broker (multiple choice), `Select` From and Target (same options as the watchlist), risk shown as text (0.5%), `Toggle` spread saving. Every change is saved at once (`PUT`).
 
-- **ENG tag**: trades already come with `magic` from `/trades` and positions/orders carry it in the WS `positions` message. A shared `isEngineMagic(magic)` (the same `ENGINE_MAGIC` as the backend, exposed by `GET /engine/settings`) drives a small `Badge` "ENG" (blue) next to the pair in the journal, Positions and Orders, and a `Segmented` Source filter (All / Manual / Engine) on those tables.
+- **Gear icon**: trades already come with `magic` from `/trades` and positions/orders carry it in the WS `positions` message. A shared `isEngineMagic(magic)` (the same `ENGINE_MAGIC` as the backend, exposed by `GET /engine/settings`) drives a small blue gear icon (inline SVG) next to the pair in the journal, Positions and Orders, and a `Segmented` Source filter (All / Manual / Engine) on those tables.
 
 ## Data flow
 tick → watchlist rebuild → `onPairSignals` → engine → `sendCommand` → `command.json` → EA → `result.json` → engine → `engine_entries`; positions (pipe) → engine (fills, stops, manual changes).
@@ -47,4 +47,4 @@ tick → watchlist rebuild → `onPairSignals` → engine → `sendCommand` → 
 https://claude.ai/artifact/CuDVGv6VFzPia65pArEw1L — approved 2026-12-06.
 - Desktop · Engine › Settings: on/off switch, accounts (multiple chips), From, Target, risk 0.5%, spread saving.
 - Mobile · the same, stacked.
-- Desktop · journal with the blue ENG tag and the Source filter.
+- Desktop · journal with the blue gear icon and the Source filter.

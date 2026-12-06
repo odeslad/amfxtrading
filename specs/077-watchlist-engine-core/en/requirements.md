@@ -8,7 +8,7 @@ The watchlist computes every signal of the strategy and its result in R. The tra
 
 ## Affected layers
 - backend (the engine, its settings API)
-- frontend (the ENG tag and Source filter in the journal and live tables; a new Engine section in the main menu, with a Settings tab: the switch and the settings)
+- frontend (the gear icon and Source filter in the journal and live tables; a new Engine section in the main menu, with a Settings tab: the switch and the settings)
 - db (engine settings and its open trades, to survive a restart)
 - ea only if the design finds a missing command
 
@@ -30,7 +30,7 @@ The watchlist computes every signal of the strategy and its result in R. The tra
 - AC 10. WHEN the backend restarts THEN the engine rebuilds its open trades and pending limits from the account (by its magic number) and keeps managing them.
 - AC 11. WHEN the EA rejects an order THEN the engine logs it and skips that signal (no retry).
 - AC 12. WHEN the engine acts (opens, places, cancels, closes, skips) THEN it writes one line to the backend log with the pair, the signal and the reason.
-- AC 13. WHEN a trade, position or order was opened by the engine (its magic number) THEN a blue ENG tag shows next to its pair in the journal and in the live Positions and Orders tables, and a Source filter (All / Manual / Engine) shows only one kind.
+- AC 13. WHEN a trade, position or order was opened by the engine (its magic number) THEN a blue gear icon shows next to its pair in the journal and in the live Positions and Orders tables, and a Source filter (All / Manual / Engine) shows only one kind.
 
 ## Out of scope
 - The full status screen: open trades, action log table, account R vs list (specs 2 and 3 of the epic).

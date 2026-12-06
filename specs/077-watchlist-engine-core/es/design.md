@@ -33,7 +33,7 @@ Migración `NNN_engine` (SQL a mano):
 - Sección nueva del menú principal **Engine** (`/engine`), con carga diferida como las demás, con una pestaña **Settings** (la pestaña Status llega en la siguiente spec).
 - `features/engine/EngineSettings.tsx` con `shared/ui`: `Toggle` (encendido con `StatusDot`), un `Chip` por broker (selección múltiple), `Select` From y Target (mismas opciones que la watchlist), el riesgo como texto (0,5%), `Toggle` de ahorro del spread. Cada cambio se guarda al momento (`PUT`).
 
-- **Etiqueta ENG**: las operaciones ya llegan con `magic` desde `/trades` y las posiciones/órdenes lo llevan en el mensaje WS `positions`. Un `isEngineMagic(magic)` compartido (el mismo `ENGINE_MAGIC` del backend, expuesto por `GET /engine/settings`) muestra un `Badge` "ENG" (azul) junto al par en el diario, Positions y Orders, y un filtro `Segmented` Source (All / Manual / Engine) en esas tablas.
+- **Icono de engranaje**: las operaciones ya llegan con `magic` desde `/trades` y las posiciones/órdenes lo llevan en el mensaje WS `positions`. Un `isEngineMagic(magic)` compartido (el mismo `ENGINE_MAGIC` del backend, expuesto por `GET /engine/settings`) muestra un pequeño icono azul de engranaje (SVG en línea) junto al par en el diario, Positions y Orders, y un filtro `Segmented` Source (All / Manual / Engine) en esas tablas.
 
 ## Flujo de datos
 tick → reconstrucción de la watchlist → `onPairSignals` → engine → `sendCommand` → `command.json` → EA → `result.json` → engine → `engine_entries`; posiciones (pipe) → engine (llenados, stops, cambios a mano).
@@ -47,4 +47,4 @@ tick → reconstrucción de la watchlist → `onPairSignals` → engine → `sen
 https://claude.ai/artifact/CuDVGv6VFzPia65pArEw1L — aprobada el 2026-12-06.
 - Escritorio · Engine › Settings: interruptor, cuentas (chips múltiples), From, Target, riesgo 0,5%, ahorro del spread.
 - Móvil · lo mismo, apilado.
-- Escritorio · diario con la etiqueta azul ENG y el filtro Source.
+- Escritorio · diario con el icono azul de engranaje y el filtro Source.

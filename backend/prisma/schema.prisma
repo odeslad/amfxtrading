@@ -515,3 +515,36 @@ model NotebookScreenshot {
   @@index([noteId])
   @@map("notebook_screenshots")
 }
+
+// Spec 077: the watchlist engine's settings (one row) and the entries it placed.
+model EngineSettings {
+  id           Int      @id @default(1)
+  on           Boolean  @default(false)
+  brokers      String[] @default(["demo"])
+  fromHour     Int      @default(23)
+  target       Float    @default(0) // 0 = Off
+  spreadSaving Boolean  @default(true)
+  updatedAt    DateTime @default(now()) @updatedAt
+
+  @@map("engine_settings")
+}
+
+model EngineEntry {
+  id        Int      @id @default(autoincrement())
+  broker    String
+  symbol    String
+  crossAt   DateTime
+  direction String // "buy" | "sell"
+  price     Float
+  stop      Float
+  ticket    Int?
+  kind      String // "market" | "limit"
+  state     String // "pending" | "open" | "done"
+  reason    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@unique([broker, symbol, crossAt])
+  @@index([state])
+  @@map("engine_entries")
+}

@@ -8,7 +8,7 @@ La watchlist calcula cada señal de la estrategia y su resultado en R. El trader
 
 ## Capas afectadas
 - backend (el engine, la API de su configuración)
-- frontend (la etiqueta ENG y el filtro Source en el diario y las tablas en vivo; una sección Engine nueva en el menú principal, con una pestaña Settings: el interruptor y la configuración)
+- frontend (la icono de engranaje y el filtro Source en el diario y las tablas en vivo; una sección Engine nueva en el menú principal, con una pestaña Settings: el interruptor y la configuración)
 - db (configuración del engine y sus operaciones abiertas, para sobrevivir a un reinicio)
 - ea solo si el diseño encuentra un comando que falte
 
@@ -30,7 +30,7 @@ La watchlist calcula cada señal de la estrategia y su resultado en R. El trader
 - CA 10. CUANDO el backend se reinicia ENTONCES el engine reconstruye sus operaciones abiertas y límites pendientes desde la cuenta (por su número mágico) y sigue gestionándolas.
 - CA 11. CUANDO el EA rechaza una orden ENTONCES el engine lo registra y salta esa señal (sin reintentar).
 - CA 12. CUANDO el engine actúa (abre, pone, cancela, cierra, salta) ENTONCES escribe una línea en el log del backend con el par, la señal y el motivo.
-- CA 13. CUANDO una operación, posición u orden la abrió el engine (su número mágico) ENTONCES una etiqueta azul ENG aparece junto a su par en el diario y en las tablas en vivo de Positions y Orders, y un filtro Source (All / Manual / Engine) muestra solo un tipo.
+- CA 13. CUANDO una operación, posición u orden la abrió el engine (su número mágico) ENTONCES un icono azul de engranaje aparece junto a su par en el diario y en las tablas en vivo de Positions y Orders, y un filtro Source (All / Manual / Engine) muestra solo un tipo.
 
 ## Fuera de alcance
 - La pantalla de estado completa: operaciones abiertas, tabla de registro de acciones, R de la cuenta frente a la lista (specs 2 y 3 de la épica).
