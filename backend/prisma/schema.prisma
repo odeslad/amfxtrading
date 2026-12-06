@@ -548,3 +548,19 @@ model EngineEntry {
   @@index([state])
   @@map("engine_entries")
 }
+
+// Spec 079: what the engine did and why, kept 30 days.
+model EngineEvent {
+  id        Int       @id @default(autoincrement())
+  at        DateTime  @default(now())
+  broker    String?
+  symbol    String?
+  crossAt   DateTime?
+  direction String?
+  action    String
+  detail    String
+
+  @@index([at(sort: Desc)])
+  @@index([broker, at(sort: Desc)])
+  @@map("engine_events")
+}
