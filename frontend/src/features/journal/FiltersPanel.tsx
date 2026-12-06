@@ -9,6 +9,8 @@ export interface FilterValues {
   name?: string;
   symbol: string;
   type: string;
+  // Spec 077: '' | 'manual' | 'engine'.
+  source?: string;
   color: string;
   dateRange: DateRange;
   dateFrom: string;
@@ -32,18 +34,18 @@ interface FiltersPanelProps {
   fields?: FilterField[];
 }
 
-export type FilterField = 'broker' | 'name' | 'symbol' | 'type' | 'color';
-const ALL_FIELDS: FilterField[] = ['broker', 'symbol', 'type', 'color'];
+export type FilterField = 'broker' | 'name' | 'symbol' | 'type' | 'source' | 'color';
+const ALL_FIELDS: FilterField[] = ['broker', 'symbol', 'type', 'source', 'color'];
 
 export function FiltersPanel({ open, onClose, values, options, onChange, showDateFilter, fields = ALL_FIELDS }: FiltersPanelProps) {
   const show = (field: FilterField) => fields.includes(field);
   const set = (key: keyof FilterValues) => (e: React.ChangeEvent<HTMLSelectElement | HTMLInputElement>) =>
     onChange({ ...values, [key]: e.target.value });
 
-  const hasActiveFilters = !!(values.broker || values.name || values.symbol || values.type || values.color || values.dateRange);
+  const hasActiveFilters = !!(values.broker || values.name || values.symbol || values.type || values.source || values.color || values.dateRange);
 
   const reset = () =>
-    onChange({ broker: '', name: '', symbol: '', type: '', color: '', dateRange: '', dateFrom: '', dateTo: '' });
+    onChange({ broker: '', name: '', symbol: '', type: '', source: '', color: '', dateRange: '', dateFrom: '', dateTo: '' });
 
   return (
     <>
@@ -87,6 +89,17 @@ export function FiltersPanel({ open, onClose, values, options, onChange, showDat
                 <option value="">All Types</option>
                 <option value="buy">Buy</option>
                 <option value="sell">Sell</option>
+              </select>
+            </div>
+          )}
+
+          {show('source') && (
+            <div className={styles.field}>
+              <label className={styles.label}>Source</label>
+              <select className={styles.input} value={values.source ?? ''} onChange={set('source')}>
+                <option value="">All</option>
+                <option value="manual">Manual</option>
+                <option value="engine">Engine</option>
               </select>
             </div>
           )}

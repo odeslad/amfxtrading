@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { type Trade, fmt, fmtPnl, fmtLocalTime, currencySymbol } from './utils/position';
+import { isEngineMagic } from '../../lib/engineSource';
+import { EngineMark } from '../../shared/ui';
 import styles from './JournalPage.module.css';
 import tradeStyles from './TradeCard.module.css';
 
@@ -24,7 +26,7 @@ export function TradeCard({ trade: t }: TradeCardProps) {
         <span className={tradeStyles.label}>Close Price</span>
         <span className={`${tradeStyles.label} ${tradeStyles.right}`}>P&amp;L</span>
 
-        <span className={t.type === 0 ? styles.buy : styles.sell}>{t.symbol}</span>
+        <span className={`${t.type === 0 ? styles.buy : styles.sell} ${styles.symbolCell}`}>{isEngineMagic(t.magic) && <EngineMark />}{t.symbol}</span>
         <span className={tradeStyles.value}>{fmt(t.closePrice, 5)}</span>
         <span className={`${t.profit >= 0 ? styles.profit : styles.loss} ${tradeStyles.right} ${tradeStyles.pnl}`}>
           {fmtPnl(t.profit, t.currency)}

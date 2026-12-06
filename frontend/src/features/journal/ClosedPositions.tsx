@@ -6,6 +6,8 @@ import { type Trade, fmt, fmtPnl, fmtLocalTime, currencySymbol } from './utils/p
 import { type FilterValues, type FilterOptions } from './FiltersPanel';
 import { dateRangeBounds } from './utils/dateRange';
 import { TradeCard } from './TradeCard';
+import { isEngineMagic, matchesSource } from '../../lib/engineSource';
+import { EngineMark } from '../../shared/ui';
 import styles from './JournalPage.module.css';
 
 interface ClosedPositionsProps {
@@ -59,6 +61,7 @@ export function ClosedPositions({ filters, onOptionsChange }: ClosedPositionsPro
     if (filters.symbol && t.symbol !== filters.symbol) return false;
     if (filters.type === 'buy' && t.type !== 0) return false;
     if (filters.type === 'sell' && t.type !== 1) return false;
+    if (!matchesSource(filters.source, t.magic)) return false;
     return true;
   });
 
@@ -97,7 +100,9 @@ export function ClosedPositions({ filters, onOptionsChange }: ClosedPositionsPro
             {filtered.map(t => (
               <tr key={`${t.broker}-${t.ticket}`}>
                 <td className={styles.broker}>{t.broker}</td>
-                <td className={t.type === 0 ? styles.buy : styles.sell}>{t.symbol}</td>
+                <td className={t.type === 0 ? styles.buy : styles.sell}>
+                  <span className={styles.symbolCell}>{isEngineMagic(t.magic) && <EngineMark />}{t.symbol}</span>
+                </td>
                 <td>{fmt(t.lots, 2)}</td>
                 <td>{fmt(t.openPrice, 5)}</td>
                 <td>{fmt(t.closePrice, 5)}</td>

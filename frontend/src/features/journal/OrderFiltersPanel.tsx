@@ -61,6 +61,15 @@ export function OrderFiltersPanel({ open, onClose, values, options, onChange }: 
             </select>
           </div>
 
+          <div className={styles.field}>
+            <label className={styles.label}>Source</label>
+            <select className={styles.input} value={values.source} onChange={set('source')}>
+              <option value="">All</option>
+              <option value="manual">Manual</option>
+              <option value="engine">Engine</option>
+            </select>
+          </div>
+
           <ColorFilterField value={values.color} available={options.colors} onChange={color => onChange({ ...values, color })} labelClassName={styles.label} fieldClassName={styles.field} />
 
           {hasActiveOrderFilters(values) && (

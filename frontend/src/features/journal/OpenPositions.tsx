@@ -16,8 +16,9 @@ import { ColorBadge } from './ColorBadge';
 import { ConfirmPanel } from './ConfirmPanel';
 import { BulkEditPanel } from './BulkEditPanel';
 import { posKey, setLiveColor, useLivePositions } from './useLivePositions';
-import { GroupStar } from '../../shared/ui';
+import { EngineMark, GroupStar } from '../../shared/ui';
 import { useGroupMarks } from '../../lib/useEntryGroups';
+import { isEngineMagic, matchesSource } from '../../lib/engineSource';
 import styles from './JournalPage.module.css';
 
 export interface BulkGroup {
@@ -95,6 +96,7 @@ export function OpenPositions({ filters, onOptionsChange, onBulkChange }: OpenPo
     if (filters.symbol && p.symbol !== filters.symbol) return false;
     if (filters.type === 'buy' && !isBuySide(p.type)) return false;
     if (filters.type === 'sell' && isBuySide(p.type)) return false;
+    if (!matchesSource(filters.source, p.magic)) return false;
     if (!matchesColorFilter(filters.color, colors.get(posKey(p.broker!, p.ticket)))) return false;
     return true;
   }), [positions, filters, colors]);
@@ -170,6 +172,7 @@ export function OpenPositions({ filters, onOptionsChange, onBulkChange }: OpenPo
                       color={colors.get(posKey(p.broker!, p.ticket))}
                       onColorChange={onColorChange}
                     />
+                    {isEngineMagic(p.magic) && <EngineMark />}
                     <span className={p.type === 0 ? styles.buy : styles.sell}>{p.symbol}</span>
                   </span>
                 </td>

@@ -1,7 +1,8 @@
 import { type Position, fmt, fmtDistance, fmtLocalTime, isBuySide, orderDistancePips, TYPE_LABEL } from './utils/position';
 import { useSwipeActions } from './utils/useSwipeActions';
 import { ColorBadge } from './ColorBadge';
-import { GroupStar } from '../../shared/ui';
+import { EngineMark, GroupStar } from '../../shared/ui';
+import { isEngineMagic } from '../../lib/engineSource';
 import styles from './PositionCard.module.css';
 import own from './OrderCard.module.css';
 
@@ -50,6 +51,7 @@ export function OrderCard({ order: p, color, groupColor, onColorChange, onEdit, 
           <span className={styles.symbolCell}>
             {groupColor && <GroupStar color={groupColor} />}
             <ColorBadge broker={p.broker!} ticket={p.ticket} color={color} onColorChange={onColorChange} />
+            {isEngineMagic(p.magic) && <EngineMark />}
             <span className={isBuySide(p.type) ? styles.buy : styles.sell}>{p.symbol}</span>
           </span>
           <span className={styles.value}>{fmt(p.openPrice, 5)}</span>

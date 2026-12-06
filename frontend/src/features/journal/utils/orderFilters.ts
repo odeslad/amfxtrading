@@ -3,10 +3,11 @@ export interface OrderFilterValues {
   symbol: string;
   orderType: string;   // '' | '2' | '3' | '4' | '5'
   side: string;        // '' | 'buy' | 'sell'
+  source: string;      // '' | 'manual' | 'engine' (spec 077)
   color: string;
 }
 
-export const DEFAULT_ORDER_FILTERS: OrderFilterValues = { broker: '', symbol: '', orderType: '', side: '', color: '' };
+export const DEFAULT_ORDER_FILTERS: OrderFilterValues = { broker: '', symbol: '', orderType: '', side: '', source: '', color: '' };
 
 export const hasActiveOrderFilters = (v: OrderFilterValues): boolean =>
-  !!(v.broker || v.symbol || v.orderType || v.side || v.color);
+  !!(v.broker || v.symbol || v.orderType || v.side || v.source || v.color);

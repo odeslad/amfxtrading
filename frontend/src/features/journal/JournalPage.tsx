@@ -28,7 +28,7 @@ type Tab = 'accounts' | 'open' | 'orders' | 'closed';
 const DEFAULT_ACCOUNT_FILTERS: AccountFilters = { broker: '', name: '', color: '' };
 
 const DEFAULT_FILTERS: FilterValues = {
-  broker: '', symbol: '', type: '', color: '',
+  broker: '', symbol: '', type: '', source: '', color: '',
   dateRange: '', dateFrom: '', dateTo: '',
 };
 const DEFAULT_OPTIONS: FilterOptions = { brokers: [], symbols: [], colors: [] };

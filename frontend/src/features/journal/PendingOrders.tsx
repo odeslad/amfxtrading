@@ -8,8 +8,9 @@ import { OrderCard } from './OrderCard';
 import { ColorBadge } from './ColorBadge';
 import { posKey, setLiveColor, useLivePositions } from './useLivePositions';
 import { isVisible, useVisibility } from '../../lib/visibility';
-import { GroupStar } from '../../shared/ui';
+import { EngineMark, GroupStar } from '../../shared/ui';
 import { useGroupMarks } from '../../lib/useEntryGroups';
+import { isEngineMagic, matchesSource } from '../../lib/engineSource';
 import styles from './JournalPage.module.css';
 
 interface PendingOrdersProps {
@@ -58,6 +59,7 @@ export function PendingOrders({ filters, onOptionsChange, onGroupChange, onEdit,
     if (filters.orderType && String(p.type) !== filters.orderType) return false;
     if (filters.side === 'buy' && !isBuySide(p.type)) return false;
     if (filters.side === 'sell' && isBuySide(p.type)) return false;
+    if (!matchesSource(filters.source, p.magic)) return false;
     if (!matchesColorFilter(filters.color, colors.get(posKey(p.broker!, p.ticket)))) return false;
     return true;
   }), [orders, filters, colors]);
@@ -129,6 +131,7 @@ export function PendingOrders({ filters, onOptionsChange, onGroupChange, onEdit,
                         color={colors.get(posKey(p.broker!, p.ticket))}
                         onColorChange={onColorChange}
                       />
+                      {isEngineMagic(p.magic) && <EngineMark />}
                       <span className={isBuySide(p.type) ? styles.buy : styles.sell}>{p.symbol}</span>
                     </span>
                   </td>

@@ -14,6 +14,7 @@ export interface Trade {
   currency?: string;
   openTime: string;
   closeTime: string;
+  magic?: number;
 }
 
 export interface Position {
@@ -34,6 +35,7 @@ export interface Position {
   color?: string;
   currentBid?: number | null;
   currentAsk?: number | null;
+  magic?: number;
 }
 
 export type PositionColor = 'orange' | 'blue' | 'green' | 'red' | 'gold';

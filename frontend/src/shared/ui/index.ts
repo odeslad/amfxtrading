@@ -25,6 +25,7 @@ export type { HintTone } from './Feedback/Feedback';
 export { Table } from './Table/Table';
 export type { TableColumn, TableProps, TableSort, SortDirection, RowTone } from './Table/Table';
 export { GroupStar } from './GroupStar/GroupStar';
+export { EngineMark } from './EngineMark/EngineMark';
 export type { GroupStarProps } from './GroupStar/GroupStar';
 export { Pager, Badge, StatusDot, ProgressBar, Gauge, StatTile, StatStrip, Legend } from './Data/Data';
 export type { Tone, DotState, LegendItem } from './Data/Data';

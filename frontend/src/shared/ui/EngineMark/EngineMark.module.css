@@ -1,0 +1,6 @@
+.mark {
+  display: inline-flex;
+  align-items: center;
+  color: var(--blue);
+  flex-shrink: 0;
+}
