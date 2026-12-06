@@ -3,7 +3,7 @@
 Each task is one conventional commit. The project must build after every task. Tasks of different layers never share a commit. Deploy order: db + backend (engine off by default) → frontend → switch on with DEMO.
 
 - [x] 1. [db] Migration and Prisma models `EngineSettings`, `EngineEntry` · **Verify:** `prisma generate` + build; `prisma migrate diff` against production shows only these tables · **Est:** 1 SP
-- [ ] 2. [backend] Extract `sendCommand` (per-broker queue, awaitable result) from `routes/commands.ts`; the route keeps its behaviour · **Verify:** existing command tests + new tests of `sendCommand` (result, timeout, cancelled) + lint + typecheck + build · **Est:** 2 SP
+- [x] 2. [backend] Extract `sendCommand` (per-broker queue, awaitable result) from `routes/commands.ts`; the route keeps its behaviour · **Verify:** existing command tests + new tests of `sendCommand` (result, timeout, cancelled) + lint + typecheck + build · **Est:** 2 SP
 - [ ] 3. [backend] `engine-rules.ts` (entry order, target price, limit validity, manual change) · **Verify:** vitest of every rule, buy and sell · **Est:** 1.5 SP
 - [ ] 4. [backend] `engine.ts`: `onPairSignals` hook, new signal → close/cancel + sized order with magic, SL, TP; ticks (limit cancel), positions (fill, gone, manual), day change, off, restart, rejects; `[ENGINE]` log lines · **Verify:** vitest with a fake `sendCommand` (each AC 1–12) + lint + typecheck + build · **Est:** 5 SP
 - [ ] 5. [backend] `GET` / `PUT /engine/settings` · **Verify:** route tests (validation 400, saved row) + build · **Est:** 1 SP

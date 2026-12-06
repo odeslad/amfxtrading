@@ -1,5 +1,4 @@
 import { Router } from 'express';
-import path from 'path';
 import { config } from '../config';
 import { getBid, getAllBids } from '../store/ticks';
 import { getAccount } from '../store/accounts';
@@ -7,7 +6,8 @@ import { calculateLots } from '../services/sizing';
 import { asyncRoute } from '../middleware/asyncRoute';
 import { BadRequest } from '../middleware/errors';
 import { entryGroups } from '../store/entry-groups';
-import { writeCommand, waitForResult, discardStaleResult, errorText, type CommandResult } from '../bridge/command-io';
+import { errorText, type CommandResult } from '../bridge/command-io';
+import { sendCommand } from '../bridge/send-command';
 import {
   bodyRecord, nonEmptyString, oneOf, optionalOneOf, finiteNumber, optionalFiniteNumber, optionalInteger,
 } from '../middleware/parse';
@@ -71,15 +71,6 @@ export function setBroadcaster(fn: Broadcaster) {
   broadcaster = fn;
 }
 
-type QueueTask = () => Promise<void>;
-const brokerQueues = new Map<string, Promise<void>>();
-
-function enqueue(broker: string, task: QueueTask): void {
-  const prev = brokerQueues.get(broker) ?? Promise.resolve();
-  const next = prev.then(task).catch(() => {});
-  brokerQueues.set(broker, next);
-}
-
 const router = Router();
 
 router.post('/', asyncRoute(async (req, res) => {
@@ -124,8 +115,6 @@ router.post('/', asyncRoute(async (req, res) => {
     lots = sized.lots;
   }
 
-  const resultPath = path.join(brokerConfig.bridgePath, 'result.json');
-
   const command = {
     action, id, broker, symbol, lots,
     sl: sl ?? 0, tp: tp ?? 0,
@@ -135,26 +124,16 @@ router.post('/', asyncRoute(async (req, res) => {
 
   res.status(202).json({ status: 'pending', id });
 
-  enqueue(broker, async () => {
-    discardStaleResult(resultPath, msg => console.warn(`[CMD:${broker}] ${msg}`));
-    try {
-      writeCommand(brokerConfig.bridgePath, command);
-    } catch (err) {
-      console.error(`[CMD:${broker}] Failed to write command.json`, err);
-      broadcaster?.(id, 'error', undefined, 'Failed to write command');
-      return;
-    }
+  const report = (result: CommandResult, late = false) => {
+    // Spec 062: an opened entry of a mirror send joins its group, a late one too.
+    if (groupId && result.status === 'ok' && result.ticket) entryGroups.addMember(groupId, broker, result.ticket);
+    broadcaster?.(id, result.status, result.ticket, errorText(result), late);
+    console.log(`[CMD:${broker}] ${late ? 'late result' : 'result'} id=${id} status=${result.status} ticket=${result.ticket ?? '-'}`);
+  };
 
-    const report = (result: CommandResult, late = false) => {
-      // Spec 062: an opened entry of a mirror send joins its group, a late one too.
-      if (groupId && result.status === 'ok' && result.ticket) entryGroups.addMember(groupId, broker, result.ticket);
-      broadcaster?.(id, result.status, result.ticket, errorText(result), late);
-      console.log(`[CMD:${broker}] ${late ? 'late result' : 'result'} id=${id} status=${result.status} ticket=${result.ticket ?? '-'}`);
-    };
-
-    const outcome = await waitForResult({ bridgePath: brokerConfig.bridgePath, id });
+  void sendCommand(broker, brokerConfig.bridgePath, command).then(outcome => {
+    if (outcome.kind === 'write_error') { broadcaster?.(id, 'error', undefined, 'Failed to write command'); return; }
     if (outcome.kind === 'result') { report(outcome.result); return; }
-
     // Never picked up by the EA: withdrawn, so it cannot execute later at another price.
     if (outcome.cancelled) {
       broadcaster?.(id, 'cancelled', undefined, 'EA not running — order cancelled');
