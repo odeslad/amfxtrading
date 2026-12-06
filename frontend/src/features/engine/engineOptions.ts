@@ -13,3 +13,9 @@ export const clockLabel = (minutes: number): string =>
   `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 
 export const ratioLabel = (ratio: number): string => (ratio === 0 ? 'Off' : `${ratio}×`);
+
+export const targetLabel = (target: number): string => (target === 0 ? 'Off' : `${target}R`);
+
+export const pauseLabel = (pauseFrom: number, pauseTo: number): string => `${clockLabel(pauseFrom)}–${clockLabel(pauseTo)}`;
+
+export const spreadLabel = (ratio: number, windowMin: number): string => (ratio === 0 ? 'Off' : `${ratio}× / ${windowMin}m`);

@@ -2,11 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch, apiSend } from '../../lib/api';
 import { addToast } from '../../lib/toast';
 
-// Spec 077: the engine's settings, one for everyone; every change is saved at once.
+// Spec 077 + 082: the master switch and each account's settings; every change is saved at once.
 
-export interface EngineSettings {
+export interface AccountSettings {
+  broker: string;
   on: boolean;
-  brokers: string[];
   fromHour: number;
   target: number;
   spreadSaving: boolean;
@@ -15,14 +15,20 @@ export interface EngineSettings {
   pauseTo: number;
   spreadRatio: number;
   spreadWindow: number;
-  magic: number;
 }
 
-export type EngineSettingsChange = Partial<Omit<EngineSettings, 'magic'>>;
+export interface EngineSettings {
+  on: boolean;
+  magic: number;
+  accounts: AccountSettings[];
+}
+
+export type AccountChange = Partial<Omit<AccountSettings, 'broker'>>;
 
 export interface UseEngineSettings {
   settings: EngineSettings | null;
-  change: (next: EngineSettingsChange) => void;
+  setMaster: (on: boolean) => void;
+  changeAccount: (broker: string, change: AccountChange) => void;
 }
 
 export function useEngineSettings(): UseEngineSettings {
@@ -38,14 +44,11 @@ export function useEngineSettings(): UseEngineSettings {
     return () => ac.abort();
   }, []);
 
-  const change = useCallback((next: EngineSettingsChange) => {
-    const current = latest.current;
-    if (!current) return;
-    const updated = { ...current, ...next };
+  const apply = useCallback((updated: EngineSettings, save: () => Promise<unknown>) => {
     latest.current = updated;
     setSettings(updated);
-    apiSend<EngineSettings>('/engine/settings', 'PUT', updated)
-      .then(result => { saved.current = result; })
+    save()
+      .then(() => { saved.current = latest.current; })
       .catch(() => {
         addToast('Engine settings not saved', 'error');
         latest.current = saved.current;
@@ -53,5 +56,20 @@ export function useEngineSettings(): UseEngineSettings {
       });
   }, []);
 
-  return { settings, change };
+  const setMaster = useCallback((on: boolean) => {
+    const current = latest.current;
+    if (!current) return;
+    apply({ ...current, on }, () => apiSend('/engine/settings', 'PUT', { on }));
+  }, [apply]);
+
+  const changeAccount = useCallback((broker: string, change: AccountChange) => {
+    const current = latest.current;
+    const account = current?.accounts.find(a => a.broker === broker);
+    if (!current || !account) return;
+    const updated = { ...account, ...change };
+    const accounts = current.accounts.map(a => (a.broker === broker ? updated : a));
+    apply({ ...current, accounts }, () => apiSend(`/engine/settings/${encodeURIComponent(broker)}`, 'PUT', updated));
+  }, [apply]);
+
+  return { settings, setMaster, changeAccount };
 }

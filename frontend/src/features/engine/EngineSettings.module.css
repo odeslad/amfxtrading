@@ -28,3 +28,60 @@
   font-size: var(--text-sm);
   color: var(--muted);
 }
+
+.accounts {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.list {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.detail {
+  flex: 0 0 var(--panel-w-wide);
+}
+
+.accountCard {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: none;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.chosen {
+  background: var(--tint-selected);
+}
+
+.accountTop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: var(--text-base);
+}
+
+.summary {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+@media (max-width: 1024px) {
+  .accounts {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .detail {
+    flex: none;
+  }
+}
