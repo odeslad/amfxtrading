@@ -5,10 +5,7 @@ import { getWatchlistOfDay, type WatchlistRow } from './watchlist';
 // A change to the watchlist rules must empty `watchlist_days` so the fill recomputes them.
 
 const DAY_MS = 86_400_000;
-// The day's last M5 candle reaches the DB just after the rollover (spec 025).
-const CLOSE_MARGIN_MS = 10 * 60_000;
 const FILL_EVERY_MS = 5 * 60_000;
-const BROKER_TIME_ZONE = 'Europe/Athens';
 
 export interface StoredSignal {
   broker: string;
@@ -19,18 +16,11 @@ export interface StoredSignal {
   riskPips: number;
 }
 
-// The broker's wall clock read as UTC, the same clock the candles are stored on.
-export function brokerClock(now: Date): number {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: BROKER_TIME_ZONE, hourCycle: 'h23',
-    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
-  }).formatToParts(now);
-  const part = (type: Intl.DateTimeFormatPartTypes): number => Number(parts.find(p => p.type === type)?.value);
-  return Date.UTC(part('year'), part('month') - 1, part('day'), part('hour'), part('minute'), part('second'));
-}
-
-export function isClosed(day: number, brokerNow: number): boolean {
-  return day + DAY_MS + CLOSE_MARGIN_MS <= brokerNow;
+// A day is closed once a later day has M5 candles: its own last candle is saved by the first
+// tick after the rollover (spec 025), so a Friday is complete only when the market opens again.
+export function closedDays(candleDays: number[]): number[] {
+  const last = Math.max(...candleDays);
+  return candleDays.filter(day => day < last);
 }
 
 export function signalsOfRows(rows: WatchlistRow[]): StoredSignal[] {
@@ -63,13 +53,13 @@ async function candleDaysSince(since: Date | null): Promise<number[]> {
   return found.map(f => f.day.getTime());
 }
 
-export async function missingDays(brokerNow: number): Promise<number[]> {
+export async function missingDays(): Promise<number[]> {
   const stored = await db.watchlistDay.findMany({ select: { day: true } });
   const storedSet = new Set(stored.map(s => s.day.getTime()));
   // A full scan only on the first fill; afterwards only the days after the last stored one.
   const last = stored.reduce<number | null>((max, s) => (max === null || s.day.getTime() > max ? s.day.getTime() : max), null);
   const days = await candleDaysSince(last === null ? null : new Date(last + DAY_MS));
-  return days.filter(day => !storedSet.has(day) && isClosed(day, brokerNow));
+  return closedDays(days).filter(day => !storedSet.has(day));
 }
 
 let filling = false;
@@ -78,7 +68,7 @@ export async function fillMissingDays(): Promise<void> {
   if (filling) return;
   filling = true;
   try {
-    const days = await missingDays(brokerClock(new Date()));
+    const days = await missingDays();
     for (const [i, day] of days.entries()) {
       const count = await storeDay(day);
       console.log(`[WATCHLIST] stored ${new Date(day).toISOString().slice(0, 10)}: ${count} signals (${i + 1}/${days.length})`);

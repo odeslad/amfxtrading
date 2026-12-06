@@ -13,7 +13,7 @@ const { db, getWatchlistOfDay } = vi.hoisted(() => ({
 vi.mock('../db/client', () => ({ db }));
 vi.mock('./watchlist', () => ({ getWatchlistOfDay }));
 
-import { brokerClock, isClosed, missingDays, signalsOfRows, storeDay } from './watchlist-store';
+import { closedDays, missingDays, signalsOfRows, storeDay } from './watchlist-store';
 
 const DAY = Date.UTC(2026, 11, 3);
 const DAY_MS = 86_400_000;
@@ -24,17 +24,14 @@ const row = (symbol: string, signals: WatchlistRow['daySignals']): WatchlistRow 
 
 beforeEach(() => vi.clearAllMocks());
 
-describe('brokerClock', () => {
-  it('reads the Athens wall clock as UTC', () => {
-    expect(brokerClock(new Date(Date.UTC(2026, 11, 3, 22, 0)))).toBe(Date.UTC(2026, 11, 4, 0, 0));
-    expect(brokerClock(new Date(Date.UTC(2026, 6, 3, 21, 0)))).toBe(Date.UTC(2026, 6, 4, 0, 0));
+describe('closedDays', () => {
+  it('keeps every day but the last one with candles', () => {
+    expect(closedDays([DAY - DAY_MS, DAY, DAY + 3 * DAY_MS])).toEqual([DAY - DAY_MS, DAY]);
   });
-});
 
-describe('isClosed', () => {
-  it('waits for the margin after the day ends', () => {
-    expect(isClosed(DAY, DAY + DAY_MS)).toBe(false);
-    expect(isClosed(DAY, DAY + DAY_MS + 10 * 60_000)).toBe(true);
+  it('keeps a Friday open until the next trading day has candles', () => {
+    expect(closedDays([DAY])).toEqual([]);
+    expect(closedDays([])).toEqual([]);
   });
 });
 
@@ -76,13 +73,13 @@ describe('missingDays', () => {
   it('returns the closed days not stored yet, oldest first', async () => {
     db.watchlistDay.findMany.mockResolvedValue([]);
     db.$queryRaw.mockResolvedValue([DAY - DAY_MS, DAY, DAY + DAY_MS].map(d => ({ day: new Date(d) })));
-    expect(await missingDays(DAY + DAY_MS + 3_600_000)).toEqual([DAY - DAY_MS, DAY]);
+    expect(await missingDays()).toEqual([DAY - DAY_MS, DAY]);
   });
 
   it('only looks after the last stored day', async () => {
     db.watchlistDay.findMany.mockResolvedValue([{ day: new Date(DAY - DAY_MS) }]);
-    db.$queryRaw.mockResolvedValue([{ day: new Date(DAY) }]);
-    expect(await missingDays(DAY + 2 * DAY_MS)).toEqual([DAY]);
+    db.$queryRaw.mockResolvedValue([{ day: new Date(DAY) }, { day: new Date(DAY + 3 * DAY_MS) }]);
+    expect(await missingDays()).toEqual([DAY]);
     expect(db.$queryRaw.mock.calls[0]).toContainEqual(new Date(DAY));
   });
 });

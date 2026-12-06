@@ -18,7 +18,7 @@ Migration `NNN_watchlist_stats` (hand-written SQL):
 - `watchlist/watchlist-store.ts` (new):
   - `storeDay(day)`: `getWatchlistOfDay(day)` → in one transaction delete and insert the day's `watchlist_days` row and its signals.
   - `fillMissingDays()`: the distinct days with M5 candles (excluding the live day) that have no `watchlist_days` row, oldest first, stored one by one. Runs on start (this is the one-time fill of AC 8, and it also heals a day missed while the backend was down) and after each day close.
-  - Day close: `fillMissingDays()` runs every 5 minutes; a day counts as closed 10 minutes after its end on the broker clock (Europe/Athens), when its last M5 candle is already in the DB (spec 025). After the first fill it only scans the days after the last stored one.
+  - Day close: `fillMissingDays()` runs every 5 minutes; a day counts as closed once a later day has M5 candles: its last candle is saved by the first tick after the rollover (spec 025), so a Friday is stored when the market opens again (Sunday 23:00 Madrid). After the first fill it only scans the days after the last stored one.
 - `GET /watchlist/stats?from=&to=&broker=` → `{ days: string[], signals: { day, broker, symbol, crossAt, r, mfeR, riskPips }[] }`; `days` lists the stored days in the range so the frontend tells "0R" from "no data". Validated with `parseDay` (400).
 - `GET /watchlist/stats-configs`, `PUT /watchlist/stats-configs` (replaces the user's list, like `/split-layouts`).
 - Behind `FEATURE_WATCHER`? No: it only reads candles and writes its own tables. The fill is skipped when `FEATURE_WS_BROADCAST === 'false'`, so a local backend does not write to the production DB.
