@@ -8,7 +8,9 @@ import { getAccountsSettings, getMasterOn, type AccountSettingsValue } from '../
 import {
   ENGINE_MAGIC, PAUSE_FROM_OPTIONS, PAUSE_TO_OPTIONS, RISK_OPTIONS, SPREAD_RATIO_OPTIONS, SPREAD_WINDOW_OPTIONS, clockText,
 } from '../engine/engine-rules';
-import { STATS_TARGETS } from './watchlist-stats';
+import { parseStatsQuery, STATS_TARGETS } from './watchlist-stats';
+import { parseDay } from './watchlist';
+import { getEngineStats } from '../engine/engine-stats';
 import { listEngineEvents, recordEngineEvent, type EngineEventsQuery } from '../engine/engine-events';
 
 // Spec 077 + 082: the master switch and each account's settings; read on each signal, so a change applies from the next.
@@ -93,6 +95,11 @@ router.put('/settings/:broker', asyncRoute(async (req, res) => {
   await db.engineAccountSettings.upsert({ where: { broker }, create: { broker, ...settings }, update: settings });
   void recordEngineEvent({ broker, action: 'settings', detail: settingsText(settings) });
   res.json({ broker, ...settings });
+}));
+
+// Spec 083: the engine's closed trades of a range of signal days, next to the list's result.
+router.get('/stats', asyncRoute(async (req, res) => {
+  res.json(await getEngineStats(parseStatsQuery(req.query, parseDay)));
 }));
 
 // Spec 079: the engine's actions, newest first; `before` pages back.
