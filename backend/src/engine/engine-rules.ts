@@ -4,7 +4,6 @@ import type { Direction } from '../watchlist/watchlist-rules';
 
 // Every order of the engine carries it; the journal and the live tables mark it (gear icon).
 export const ENGINE_MAGIC = 770077;
-export const RISK_PCT = 0.5;
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 86_400_000;
@@ -42,24 +41,39 @@ export function isManualChange(expected: { sl: number; tp: number | null }, posi
   return differs(expected.sl, position.sl) || differs(expected.tp ?? 0, position.tp);
 }
 
-// The broker's session closes around 22:45 Madrid and its spread stays wide until well after 23:00:
-// nothing opens from 22:45 to 02:00, and at 22:45 every entry is closed or cancelled.
+// Spec 080: the tunable rules and the values each one may take. Pause hours in minutes of the Madrid clock.
+const quarterHours = (from: number, to: number): number[] =>
+  Array.from({ length: (to - from) / 15 + 1 }, (_, i) => from + i * 15);
+export const RISK_OPTIONS = [0.25, 0.5, 0.75, 1, 1.5, 2];
+export const PAUSE_FROM_OPTIONS = quarterHours(20 * 60, 22 * 60 + 45);
+export const PAUSE_TO_OPTIONS = quarterHours(0, 6 * 60);
+export const SPREAD_RATIO_OPTIONS = [0, 1.5, 2, 3];
+export const SPREAD_WINDOW_OPTIONS = [5, 10, 15, 30];
+export const MAX_SPREAD_WINDOW_MIN = Math.max(...SPREAD_WINDOW_OPTIONS);
+
+// The broker's session closes around 22:45 Madrid: at 22:45 every entry is closed or cancelled (fixed).
 const SESSION_END_MS = (23 * 60 + 45) * 60_000;
-const OPEN_FROM_MS = 3 * HOUR_MS;
-export const SPREAD_MAX_RATIO = 2;
+const MINUTE_MS = 60_000;
+
+// A Madrid clock minute on the candles' day clock, which starts at 23:00 Madrid.
+const dayClockMs = (madridMinutes: number): number => ((madridMinutes - DAY_START_HOUR * 60 + 1440) % 1440) * MINUTE_MS;
+
+export const clockText = (minutes: number): string =>
+  `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 
 const timeOfDay = (time: number): number => ((time % DAY_MS) + DAY_MS) % DAY_MS;
 
-export const inOpeningHours = (crossAt: Date): boolean => {
+// New trades only between the end of the pause (pauseTo) and its start (pauseFrom), never past the close.
+export const inOpeningHours = (crossAt: Date, pauseFrom: number, pauseTo: number): boolean => {
   const t = timeOfDay(crossAt.getTime());
-  return t >= OPEN_FROM_MS && t < SESSION_END_MS;
+  return t >= dayClockMs(pauseTo) && t < Math.min(dayClockMs(pauseFrom), SESSION_END_MS);
 };
 
 // m5Time is the open of the live M5 candle, on the candles' clock.
 export const isSessionEnd = (m5Time: number): boolean => timeOfDay(m5Time) >= SESSION_END_MS;
 
-// Too wide when above twice the average of the last minutes; with no average yet it is let through.
-export const spreadTooWide = (spread: number, average: number | null): boolean =>
-  average !== null && average > 0 && spread > SPREAD_MAX_RATIO * average;
+// Too wide when above ratio × the average of the last minutes; ratio 0 = Off; with no average yet it is let through.
+export const spreadTooWide = (spread: number, average: number | null, ratio: number): boolean =>
+  ratio > 0 && average !== null && average > 0 && spread > ratio * average;
 
 export const isEngineMagic =(magic: number): boolean => magic === ENGINE_MAGIC;

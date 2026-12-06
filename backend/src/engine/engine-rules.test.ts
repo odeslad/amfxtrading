@@ -1,5 +1,38 @@
 import { describe, expect, it } from 'vitest';
-import { crossedFrom, entryOrder, isEngineMagic, isManualChange, limitStillValid, targetPrice, ENGINE_MAGIC } from './engine-rules';
+import { clockText, inOpeningHours, spreadTooWide, crossedFrom, entryOrder, isEngineMagic, isManualChange, limitStillValid, targetPrice, ENGINE_MAGIC } from './engine-rules';
+
+describe('inOpeningHours (spec 080)', () => {
+  // Candles' clock: 00:00 = 23:00 Madrid.
+  const at = (madrid: string) => { const [h, m] = madrid.split(':').map(Number); return new Date(Date.UTC(2026, 11, 3, (h - 23 + 24) % 24, m)); };
+  it('opens between the end and the start of the pause', () => {
+    expect(inOpeningHours(at('02:00'), 1365, 120)).toBe(true);
+    expect(inOpeningHours(at('01:55'), 1365, 120)).toBe(false);
+    expect(inOpeningHours(at('22:40'), 1365, 120)).toBe(true);
+    expect(inOpeningHours(at('22:45'), 1365, 120)).toBe(false);
+    expect(inOpeningHours(at('21:00'), 20 * 60, 6 * 60)).toBe(false);
+    expect(inOpeningHours(at('05:59'), 20 * 60, 6 * 60)).toBe(false);
+    expect(inOpeningHours(at('06:00'), 20 * 60, 6 * 60)).toBe(true);
+    expect(inOpeningHours(at('00:30'), 1365, 0)).toBe(true);
+    expect(inOpeningHours(at('23:30'), 1365, 0)).toBe(false);
+  });
+});
+
+describe('spreadTooWide (spec 080)', () => {
+  it('uses the ratio and never skips with Off', () => {
+    expect(spreadTooWide(3, 1, 2)).toBe(true);
+    expect(spreadTooWide(3, 1, 3)).toBe(false);
+    expect(spreadTooWide(1.6, 1, 1.5)).toBe(true);
+    expect(spreadTooWide(100, 1, 0)).toBe(false);
+    expect(spreadTooWide(3, null, 2)).toBe(false);
+  });
+});
+
+describe('clockText', () => {
+  it('writes hh:mm', () => {
+    expect(clockText(1365)).toBe('22:45');
+    expect(clockText(120)).toBe('02:00');
+  });
+});
 
 describe('crossedFrom', () => {
   it('counts the hour on the Madrid clock (the day starts at 23:00)', () => {

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   sendCommand: vi.fn(),
-  settings: { on: true, brokers: ['demo'], fromHour: 23, target: 0, spreadSaving: true },
+  settings: { on: true, brokers: ['demo'], fromHour: 23, target: 0, spreadSaving: true, riskPct: 0.5, pauseFrom: 1365, pauseTo: 120, spreadRatio: 2, spreadWindow: 10 },
   rows: [] as { id: number; state: string; reason?: string; ticket?: number | null }[],
   bid: 1.1000,
   ask: 1.1002,
@@ -66,7 +66,7 @@ beforeEach(() => {
   vi.spyOn(console, 'log').mockImplementation(() => {});
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   mocks.rows.length = 0;
-  Object.assign(mocks.settings, { on: true, brokers: ['demo'], fromHour: 23, target: 0, spreadSaving: true });
+  Object.assign(mocks.settings, { on: true, brokers: ['demo'], fromHour: 23, target: 0, spreadSaving: true, riskPct: 0.5, pauseFrom: 1365, pauseTo: 120, spreadRatio: 2, spreadWindow: 10 });
   mocks.bid = 1.1000;
   mocks.ask = 1.1002;
   mocks.sendCommand.mockResolvedValue(ok(100));
@@ -212,5 +212,32 @@ describe('engine', () => {
     mocks.ask = 1.0997;
     await heard([signal(60)], 'GBPUSD');
     expect(mocks.sendCommand).toHaveBeenCalledTimes(1);
+  });
+
+  it('spec 080: lets a wide spread through with the filter off', async () => {
+    mocks.settings.spreadRatio = 0;
+    evaluateEngineTicks('demo', [tick({ bid: 1.1000, ask: 1.1001 })], 0);
+    mocks.bid = 1.0995;
+    mocks.ask = 1.0999;
+    await heard([signal(60)]);
+    expect(mocks.sendCommand).toHaveBeenCalledTimes(1);
+  });
+
+  it('spec 080: averages only the chosen window', async () => {
+    mocks.settings.spreadWindow = 5;
+    evaluateEngineTicks('demo', [tick({ bid: 1.1000, ask: 1.1010 })], 0);
+    evaluateEngineTicks('demo', [tick({ bid: 1.1000, ask: 1.1001 })], 6 * 60_000);
+    mocks.bid = 1.0995;
+    mocks.ask = 1.0999;
+    await heard([signal(60)]);
+    expect(mocks.sendCommand).not.toHaveBeenCalled();
+  });
+
+  it('spec 080: sizes with the chosen risk', async () => {
+    mocks.ask = 1.0999;
+    await heard([signal(60)]);
+    mocks.settings.riskPct = 1;
+    await heard([signal(60)], 'GBPUSD');
+    expect(Number(sent(1).lots)).toBeGreaterThan(Number(sent(0).lots));
   });
 });

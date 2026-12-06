@@ -5,7 +5,7 @@ vi.mock('../db/client', () => ({ db: {} }));
 
 import { parseEngineSettings, parseEventsQuery, settingsText } from './engine';
 
-const valid = { on: true, brokers: ['demo'], fromHour: 23, target: 2, spreadSaving: true };
+const valid = { on: true, brokers: ['demo'], fromHour: 23, target: 2, spreadSaving: true, riskPct: 0.5, pauseFrom: 1365, pauseTo: 120, spreadRatio: 2, spreadWindow: 10 };
 const known = ['demo', 'ftmo'];
 
 describe('parseEngineSettings', () => {
@@ -21,6 +21,18 @@ describe('parseEngineSettings', () => {
     expect(() => parseEngineSettings({ ...valid, target: 2.5 }, known)).toThrow('target');
     expect(() => parseEngineSettings({ ...valid, on: 'yes' }, known)).toThrow('on');
     expect(() => parseEngineSettings({ ...valid, spreadSaving: undefined }, known)).toThrow('spreadSaving');
+  });
+
+  it('spec 080: checks the tunable rules against their lists; missing = default', () => {
+    expect(() => parseEngineSettings({ ...valid, riskPct: 3 }, known)).toThrow('riskPct');
+    expect(() => parseEngineSettings({ ...valid, pauseFrom: 23 * 60 }, known)).toThrow('pauseFrom');
+    expect(() => parseEngineSettings({ ...valid, pauseTo: 7 * 60 }, known)).toThrow('pauseTo');
+    expect(() => parseEngineSettings({ ...valid, spreadRatio: 4 }, known)).toThrow('spreadRatio');
+    expect(() => parseEngineSettings({ ...valid, spreadWindow: 20 }, known)).toThrow('spreadWindow');
+    expect(parseEngineSettings({ ...valid, riskPct: 1, pauseFrom: 1260, pauseTo: 360, spreadRatio: 0, spreadWindow: 30 }, known))
+      .toMatchObject({ riskPct: 1, pauseFrom: 1260, pauseTo: 360, spreadRatio: 0, spreadWindow: 30 });
+    const old = { on: true, brokers: ['demo'], fromHour: 23, target: 2, spreadSaving: true };
+    expect(parseEngineSettings(old, known)).toEqual(valid);
   });
 });
 
@@ -40,7 +52,7 @@ describe('parseEventsQuery', () => {
 
 describe('settingsText', () => {
   it('reads like the screen', () => {
-    expect(settingsText({ on: true, brokers: ['demo', 'ftmo'], fromHour: 8, target: 2, spreadSaving: true })).toBe('On · DEMO+FTMO · From 08:00 · Target 2R · spread saving on');
-    expect(settingsText({ on: false, brokers: [], fromHour: 23, target: 0, spreadSaving: false })).toBe('Off · no accounts · From 23:00 · Target Off · spread saving off');
+    expect(settingsText({ ...valid, brokers: ['demo', 'ftmo'], fromHour: 8 })).toBe('On · DEMO+FTMO · From 08:00 · Target 2R · Risk 0.5% · Pause 22:45–02:00 · Spread 2×/10m · spread saving on');
+    expect(settingsText({ ...valid, on: false, brokers: [], target: 0, spreadSaving: false, riskPct: 1, spreadRatio: 0 })).toBe('Off · no accounts · From 23:00 · Target Off · Risk 1% · Pause 22:45–02:00 · Spread off · spread saving off');
   });
 });

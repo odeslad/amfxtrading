@@ -11,8 +11,8 @@ import { recordEngineEvent, type EngineAction } from './engine-events';
 import type { Direction, SignalRecord } from '../watchlist/watchlist-rules';
 import type { PairSignals } from '../watchlist/watchlist';
 import {
-  ENGINE_MAGIC, RISK_PCT, crossedFrom, entryOrder, inOpeningHours, isEngineMagic, isManualChange, isSessionEnd,
-  limitStillValid, spreadTooWide, targetPrice,
+  ENGINE_MAGIC, MAX_SPREAD_WINDOW_MIN, clockText, crossedFrom, entryOrder, inOpeningHours, isEngineMagic, isManualChange,
+  isSessionEnd, limitStillValid, spreadTooWide, targetPrice,
 } from './engine-rules';
 
 // Spec 077: trades each watchlist signal of the chosen accounts. The stop and the target sit on
@@ -24,7 +24,7 @@ const M5_MS = 300_000;
 const FRESH_MS = 2 * M5_MS;
 // The EA's positions can lag the result a little; an entry missing this long has ended.
 const GONE_MS = 10_000;
-const SPREAD_WINDOW_MS = 10 * 60_000;
+const SPREAD_KEEP_MS = MAX_SPREAD_WINDOW_MIN * 60_000;
 const SPREAD_SAMPLE_MS = 1_000;
 
 export interface EngineSettingsValue {
@@ -33,6 +33,11 @@ export interface EngineSettingsValue {
   fromHour: number;
   target: number;
   spreadSaving: boolean;
+  riskPct: number;
+  pauseFrom: number;
+  pauseTo: number;
+  spreadRatio: number;
+  spreadWindow: number;
 }
 
 interface LiveEntry {
@@ -70,14 +75,17 @@ function recordSpread(broker: string, symbol: string, spread: number, now: numbe
   const samples = spreads.get(key) ?? [];
   const last = samples[samples.length - 1];
   if (!last || now - last.at >= SPREAD_SAMPLE_MS) samples.push({ at: now, spread });
-  while (samples.length > 0 && now - samples[0].at > SPREAD_WINDOW_MS) samples.shift();
+  while (samples.length > 0 && now - samples[0].at > SPREAD_KEEP_MS) samples.shift();
   spreads.set(key, samples);
 }
 
-function averageSpread(broker: string, symbol: string): number | null {
+// The average over the last windowMin minutes before the newest sample.
+function averageSpread(broker: string, symbol: string, windowMin: number): number | null {
   const samples = spreads.get(`${broker}:${symbol}`);
   if (!samples || samples.length === 0) return null;
-  return samples.reduce((sum, s) => sum + s.spread, 0) / samples.length;
+  const since = samples[samples.length - 1].at - windowMin * 60_000;
+  const recent = samples.filter(s => s.at >= since);
+  return recent.reduce((sum, s) => sum + s.spread, 0) / recent.length;
 }
 let commandSeq = 0;
 
@@ -112,7 +120,10 @@ const nextCommandId = (): string => `eng_${Date.now().toString(36)}_${(commandSe
 
 export async function getEngineSettings(): Promise<EngineSettingsValue> {
   const row = await db.engineSettings.upsert({ where: { id: 1 }, create: { id: 1 }, update: {} });
-  return { on: row.on, brokers: row.brokers, fromHour: row.fromHour, target: row.target, spreadSaving: row.spreadSaving };
+  return {
+    on: row.on, brokers: row.brokers, fromHour: row.fromHour, target: row.target, spreadSaving: row.spreadSaving,
+    riskPct: row.riskPct, pauseFrom: row.pauseFrom, pauseTo: row.pauseTo, spreadRatio: row.spreadRatio, spreadWindow: row.spreadWindow,
+  };
 }
 
 async function finish(entry: LiveEntry, reason: string, announce = true): Promise<void> {
@@ -154,14 +165,14 @@ async function openEntry(broker: string, symbol: string, signal: SignalRecord, s
   const bid = getBid(broker, symbol);
   const ask = getAsk(broker, symbol);
   if (!bridge || !account || bid === null || ask === null) { record(ref, 'skip', 'No account or price yet'); return; }
-  const average = averageSpread(broker, symbol);
-  if (spreadTooWide(ask - bid, average)) {
-    record(ref, 'skip', `Spread ${priceText(ask - bid, symbol)} over twice the 10-min average ${priceText(average ?? 0, symbol)}`);
+  const average = averageSpread(broker, symbol, settings.spreadWindow);
+  if (spreadTooWide(ask - bid, average, settings.spreadRatio)) {
+    record(ref, 'skip', `Spread ${priceText(ask - bid, symbol)} over ${settings.spreadRatio}× the ${settings.spreadWindow}-min average ${priceText(average ?? 0, symbol)}`);
     return;
   }
 
   const sized = calculateLots({
-    balance: account.balance, riskPct: RISK_PCT, entryPrice: signal.price, slPrice: signal.stop,
+    balance: account.balance, riskPct: settings.riskPct, entryPrice: signal.price, slPrice: signal.stop,
     symbol, accountCurrency: account.currency, bids: getAllBids(broker),
   });
   if (!sized.ok) { record(ref, 'skip', sized.error); return; }
@@ -218,7 +229,10 @@ export async function onEngineSignals({ broker, symbol, m5Time, signals }: PairS
   const settings = await getEngineSettings();
   if (!settings.on || !settings.brokers.includes(broker)) return;
   if (!crossedFrom(signal.crossAt, settings.fromHour)) return;
-  if (!inOpeningHours(signal.crossAt)) { record({ broker, symbol, crossAt, direction: signal.direction }, 'skip', 'Outside 02:00–22:45'); return; }
+  if (!inOpeningHours(signal.crossAt, settings.pauseFrom, settings.pauseTo)) {
+    record({ broker, symbol, crossAt, direction: signal.direction }, 'skip', `Outside ${clockText(settings.pauseTo)}–${clockText(settings.pauseFrom)}`);
+    return;
+  }
   if (signal.stoppedAt) { record({ broker, symbol, crossAt, direction: signal.direction }, 'skip', 'Already stopped'); return; }
   await openEntry(broker, symbol, signal, settings);
 }
