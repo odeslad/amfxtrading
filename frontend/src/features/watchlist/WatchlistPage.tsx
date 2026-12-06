@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import { IsoDateInput, Select, Tabs, type TabItem } from '../../shared/ui';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { isBrokerVisible, isSymbolVisible, useVisibility } from '../../lib/visibility';
 import { useLocalStorage } from '../../lib/useLocalStorage';
-import { BookPage } from '../book/BookPage';
 import { useWatchlist } from './useWatchlist';
 import { WatchlistTable } from './WatchlistTable';
 import { crossedFrom, DAY_START_HOUR, FROM_HOURS, hourLabel, rowKey, TARGETS, withTarget } from './watchlistFormat';
@@ -14,12 +13,11 @@ import { brokerToday, type DetailQuery } from './useSignalDetail';
 import { WatchlistStats } from './stats/WatchlistStats';
 import styles from './WatchlistPage.module.css';
 
-type WatchlistTab = 'watchlist' | 'stats' | 'schemas';
+type WatchlistTab = 'watchlist' | 'stats';
 
 const TABS: TabItem<WatchlistTab>[] = [
   { id: 'watchlist', label: 'Watchlist' },
   { id: 'stats', label: 'Stats' },
-  { id: 'schemas', label: 'Schemas' },
 ];
 
 const ALL_BROKERS = '';
@@ -34,12 +32,12 @@ function rowFrom(row: WatchlistRow, hour: number, target: number): WatchlistRow 
   return { ...row, signals: 0, r: null, riskPips: null, resultPips: null, mfeR: null, mfePips: null, dayR: null };
 }
 
-// Spec 073: the Watchlist section; Schemas keeps the book as it was. The broker filter sits
+// Spec 073: the Watchlist section; Schemas lives in Desk. The broker filter sits
 // in the tab bar, as in Stats.
 export function WatchlistPage() {
   const [params, setParams] = useSearchParams();
   const tabParam = params.get('tab');
-  const tab: WatchlistTab = tabParam === 'schemas' || tabParam === 'stats' ? tabParam : 'watchlist';
+  const tab: WatchlistTab = tabParam === 'stats' ? tabParam : 'watchlist';
   const [day, setDay] = useState(brokerToday);
   const live = day === brokerToday();
   const { rows, loading } = useWatchlist(day, live);
@@ -91,6 +89,8 @@ export function WatchlistPage() {
     </div>
   );
 
+  if (tabParam === 'schemas') return <Navigate to="/desk/schemas" replace />;
+
   const [, month, date] = day.split('-');
   const caption = `Day ${date}/${month} from ${hourLabel(fromHour)}`;
   const splitView = split && detail !== null;
@@ -116,7 +116,7 @@ export function WatchlistPage() {
             </div>
           )}
         </>
-      ) : tab === 'stats' ? <WatchlistStats /> : <BookPage />}
+      ) : <WatchlistStats />}
     </div>
   );
 }

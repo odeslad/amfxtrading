@@ -4,12 +4,13 @@ import { IconChevron } from '../../shared/ui/icons';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import styles from './DeskPage.module.css';
 
-type DeskPart = 'watchlist' | 'stats' | 'engine' | 'notebook';
+type DeskPart = 'watchlist' | 'schemas' | 'stats' | 'engine' | 'notebook';
 
 const PHONE = '(max-width: 768px)';
 
 const DESK_PARTS: NavItem<DeskPart>[] = [
   { id: 'watchlist', label: 'Watchlist' },
+  { id: 'schemas', label: 'Schemas' },
   { id: 'stats', label: 'Stats' },
   { id: 'engine', label: 'Engine' },
   { id: 'notebook', label: 'Notebook' },

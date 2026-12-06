@@ -10,6 +10,7 @@ import { ChartPage } from '../features/chart/ChartPage';
 import { StatsPage } from '../features/stats/StatsPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { WatchlistPage } from '../features/watchlist/WatchlistPage';
+import { BookPage } from '../features/book/BookPage';
 import { EnginePage } from '../features/engine/EnginePage';
 import { NotebookPage } from '../features/notebook/NotebookPage';
 import { DeskPage } from '../features/desk/DeskPage';
@@ -50,6 +51,7 @@ export function Router() {
               <Route path="/desk" element={<DeskPage />}>
                 <Route index element={<DeskIndex />} />
                 <Route path="watchlist" element={<WatchlistPage />} />
+                <Route path="schemas" element={<BookPage />} />
                 <Route path="stats" element={<StatsPage />} />
                 <Route path="engine" element={<EnginePage />} />
                 <Route path="notebook" element={<NotebookPage />} />
@@ -58,7 +60,7 @@ export function Router() {
               <Route path="/stats" element={<RedirectKeepingSearch to="/desk/stats" />} />
               <Route path="/engine" element={<RedirectKeepingSearch to="/desk/engine" />} />
               <Route path="/notebook" element={<RedirectKeepingSearch to="/desk/notebook" />} />
-              <Route path="/schemas" element={<RedirectKeepingSearch to="/desk/watchlist?tab=schemas" />} />
+              <Route path="/schemas" element={<RedirectKeepingSearch to="/desk/schemas" />} />
               <Route path="/settings" element={<SettingsPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
