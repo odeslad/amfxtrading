@@ -6,12 +6,14 @@ export interface RowProps {
   hint?: ReactNode;
   htmlFor?: string;
   inline?: boolean;
+  // Label above, control below at full width (a control that wraps, such as many chips).
+  stacked?: boolean;
   children: ReactNode;
 }
 
-export function Row({ label, hint, htmlFor, inline = false, children }: RowProps) {
+export function Row({ label, hint, htmlFor, inline = false, stacked = false, children }: RowProps) {
   return (
-    <div className={`${styles.row} ${inline ? styles.inline : ''}`}>
+    <div className={`${styles.row} ${inline ? styles.inline : ''} ${stacked ? styles.stacked : ''}`}>
       <div className={styles.text}>
         {htmlFor ? (
           <label htmlFor={htmlFor} className={styles.label}>

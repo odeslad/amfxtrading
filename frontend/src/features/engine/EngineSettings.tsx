@@ -30,7 +30,7 @@ export function EngineSettings() {
   return (
     <div className={styles.page}>
       <Section title={header} accent="orange" actions={<Toggle checked={settings.on} onChange={on => change({ on })} label="Engine on/off" />}>
-        <Row label="Accounts" hint="Each account trades its own watchlist signals">
+        <Row label="Accounts" hint="Each account trades its own watchlist signals" stacked>
           <div className={styles.chips}>
             {brokers.map(broker => (
               <Chip key={broker} selected={settings.brokers.includes(broker)} aria-pressed={settings.brokers.includes(broker)} onClick={() => toggleBroker(broker)}>
