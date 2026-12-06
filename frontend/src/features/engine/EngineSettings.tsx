@@ -2,6 +2,7 @@ import { Chip, Hint, Loading, Row, Section, Select, StatusDot, Toggle } from '..
 import { useVisibility } from '../../lib/visibility';
 import { FROM_HOURS, hourLabel, TARGETS } from '../watchlist/watchlistFormat';
 import { useEngineSettings } from './useEngineSettings';
+import { EngineLog } from './EngineLog';
 import styles from './EngineSettings.module.css';
 
 const targetLabel = (target: number): string => (target === 0 ? 'Off' : `${target}R`);
@@ -60,6 +61,7 @@ export function EngineSettings() {
         No new trades from 22:45 to 02:00 (Madrid) · Every trade closed and every limit cancelled at 22:45 · A signal is skipped when the spread is over 2× its 10-min average
       </Hint>
       <Hint>Changes are saved at once and apply from the next signal. Off: no new entries; open trades keep their stop and are still closed by the exit rules.</Hint>
+      <EngineLog />
     </div>
   );
 }
