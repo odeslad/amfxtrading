@@ -524,6 +524,11 @@ model EngineSettings {
   fromHour     Int      @default(23)
   target       Float    @default(0) // 0 = Off
   spreadSaving Boolean  @default(true)
+  riskPct      Float    @default(0.5)
+  pauseFrom    Int      @default(1365) // minutes of the Madrid clock
+  pauseTo      Int      @default(120)
+  spreadRatio  Float    @default(2) // 0 = Off
+  spreadWindow Int      @default(10) // minutes
   updatedAt    DateTime @default(now()) @updatedAt
 
   @@map("engine_settings")

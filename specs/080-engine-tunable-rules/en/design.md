@@ -1,7 +1,7 @@
 # 080 — Engine tunable rules · Design
 
 ## db
-`engine_settings` gains: `risk_pct` (float, default 0.5), `pause_from` (int, minutes of the Madrid clock, default 1365 = 22:45), `pause_to` (int, default 120 = 02:00), `spread_ratio` (float, default 2; 0 = Off), `spread_window` (int, minutes, default 10). Hand-written migration; the existing row takes the defaults, so the engine behaves as today until something is changed.
+`engine_settings` gains: `riskPct` (float, default 0.5), `pauseFrom` (int, minutes of the Madrid clock, default 1365 = 22:45), `pauseTo` (int, default 120 = 02:00), `spreadRatio` (float, default 2; 0 = Off), `spreadWindow` (int, minutes, default 10). Hand-written migration; the existing row takes the defaults, so the engine behaves as today until something is changed.
 
 ## backend
 - `engine-rules.ts`: `RISK_PCT`, `OPEN_FROM_MS`, `SPREAD_MAX_RATIO` become the defaults; `inOpeningHours(crossAt, pauseFrom, pauseTo)` and `spreadTooWide(spread, average, ratio)` take the setting (ratio 0 = never too wide). The minutes are turned into the candles' day clock (day starts 23:00 Madrid): opening allowed from `pauseTo` until `pauseFrom`. Lists of allowed values exported: `RISK_OPTIONS`, `PAUSE_FROM_OPTIONS` (20:00–22:45), `PAUSE_TO_OPTIONS` (00:00–06:00), `SPREAD_RATIO_OPTIONS` (0, 1.5, 2, 3), `SPREAD_WINDOW_OPTIONS` (5, 10, 15, 30).

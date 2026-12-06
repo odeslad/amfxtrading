@@ -1,7 +1,7 @@
 # 080 — Reglas ajustables del engine · Diseño
 
 ## db
-`engine_settings` gana: `risk_pct` (float, por defecto 0,5), `pause_from` (int, minutos del reloj de Madrid, por defecto 1365 = 22:45), `pause_to` (int, por defecto 120 = 02:00), `spread_ratio` (float, por defecto 2; 0 = Off), `spread_window` (int, minutos, por defecto 10). Migración escrita a mano; la fila actual toma los valores por defecto, así que el engine se comporta como hoy hasta que se cambie algo.
+`engine_settings` gana: `riskPct` (float, por defecto 0,5), `pauseFrom` (int, minutos del reloj de Madrid, por defecto 1365 = 22:45), `pauseTo` (int, por defecto 120 = 02:00), `spreadRatio` (float, por defecto 2; 0 = Off), `spreadWindow` (int, minutos, por defecto 10). Migración escrita a mano; la fila actual toma los valores por defecto, así que el engine se comporta como hoy hasta que se cambie algo.
 
 ## backend
 - `engine-rules.ts`: `RISK_PCT`, `OPEN_FROM_MS`, `SPREAD_MAX_RATIO` pasan a ser los valores por defecto; `inOpeningHours(crossAt, pauseFrom, pauseTo)` y `spreadTooWide(spread, average, ratio)` reciben el ajuste (ratio 0 = nunca demasiado ancho). Los minutos se pasan al reloj de día de las velas (el día empieza a las 23:00 de Madrid): se abre desde `pauseTo` hasta `pauseFrom`. Listas de valores permitidos exportadas: `RISK_OPTIONS`, `PAUSE_FROM_OPTIONS` (20:00–22:45), `PAUSE_TO_OPTIONS` (00:00–06:00), `SPREAD_RATIO_OPTIONS` (0, 1,5, 2, 3), `SPREAD_WINDOW_OPTIONS` (5, 10, 15, 30).
