@@ -27,9 +27,9 @@ const GONE_MS = 10_000;
 const SPREAD_KEEP_MS = MAX_SPREAD_WINDOW_MIN * 60_000;
 const SPREAD_SAMPLE_MS = 1_000;
 
-export interface EngineSettingsValue {
+// Spec 082: one set per account; the master switch sits apart.
+export interface AccountSettingsValue {
   on: boolean;
-  brokers: string[];
   fromHour: number;
   target: number;
   spreadSaving: boolean;
@@ -118,12 +118,30 @@ const roundTo = (price: number, symbol: string): number => {
 
 const nextCommandId = (): string => `eng_${Date.now().toString(36)}_${(commandSeq++).toString(36)}`;
 
-export async function getEngineSettings(): Promise<EngineSettingsValue> {
+export const ACCOUNT_DEFAULTS: AccountSettingsValue = {
+  on: false, fromHour: 23, target: 0, spreadSaving: true, riskPct: 0.5, pauseFrom: 22 * 60 + 45, pauseTo: 2 * 60, spreadRatio: 2, spreadWindow: 10,
+};
+
+export async function getMasterOn(): Promise<boolean> {
   const row = await db.engineSettings.upsert({ where: { id: 1 }, create: { id: 1 }, update: {} });
-  return {
-    on: row.on, brokers: row.brokers, fromHour: row.fromHour, target: row.target, spreadSaving: row.spreadSaving,
-    riskPct: row.riskPct, pauseFrom: row.pauseFrom, pauseTo: row.pauseTo, spreadRatio: row.spreadRatio, spreadWindow: row.spreadWindow,
-  };
+  return row.on;
+}
+
+const accountValue = (row: AccountSettingsValue): AccountSettingsValue => ({
+  on: row.on, fromHour: row.fromHour, target: row.target, spreadSaving: row.spreadSaving, riskPct: row.riskPct,
+  pauseFrom: row.pauseFrom, pauseTo: row.pauseTo, spreadRatio: row.spreadRatio, spreadWindow: row.spreadWindow,
+});
+
+// Every given broker, with the defaults (off) where it has no row.
+export async function getAccountsSettings(brokers: string[]): Promise<Map<string, AccountSettingsValue>> {
+  const rows = await db.engineAccountSettings.findMany({ where: { broker: { in: brokers } } });
+  const byBroker = new Map(rows.map(row => [row.broker, accountValue(row)]));
+  return new Map(brokers.map(broker => [broker, byBroker.get(broker) ?? ACCOUNT_DEFAULTS]));
+}
+
+async function getAccountSettings(broker: string): Promise<AccountSettingsValue> {
+  const row = await db.engineAccountSettings.findUnique({ where: { broker } });
+  return row ? accountValue(row) : ACCOUNT_DEFAULTS;
 }
 
 async function finish(entry: LiveEntry, reason: string, announce = true): Promise<void> {
@@ -157,7 +175,7 @@ async function endEntry(entry: LiveEntry, reason: string): Promise<void> {
 
 const isFresh = (signal: SignalRecord, m5Time: number): boolean => signal.crossAt.getTime() >= m5Time - FRESH_MS;
 
-async function openEntry(broker: string, symbol: string, signal: SignalRecord, settings: EngineSettingsValue): Promise<void> {
+async function openEntry(broker: string, symbol: string, signal: SignalRecord, settings: AccountSettingsValue): Promise<void> {
   const crossAt = signal.crossAt.getTime();
   const ref: EventRef = { broker, symbol, crossAt, direction: signal.direction };
   const bridge = bridgeOf(broker);
@@ -226,8 +244,9 @@ export async function onEngineSignals({ broker, symbol, m5Time, signals }: PairS
   if (current.length === 0 && [...entries.values()].some(e => e.broker === broker && e.symbol === symbol && e.crossAt === crossAt)) return;
   for (const entry of current) await endEntry(entry, 'next signal');
 
-  const settings = await getEngineSettings();
-  if (!settings.on || !settings.brokers.includes(broker)) return;
+  if (!(await getMasterOn())) return;
+  const settings = await getAccountSettings(broker);
+  if (!settings.on) return;
   if (!crossedFrom(signal.crossAt, settings.fromHour)) return;
   if (!inOpeningHours(signal.crossAt, settings.pauseFrom, settings.pauseTo)) {
     record({ broker, symbol, crossAt, direction: signal.direction }, 'skip', `Outside ${clockText(settings.pauseTo)}–${clockText(settings.pauseFrom)}`);

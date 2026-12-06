@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   sendCommand: vi.fn(),
+  master: { on: true },
   settings: { on: true, brokers: ['demo'], fromHour: 23, target: 0, spreadSaving: true, riskPct: 0.5, pauseFrom: 1365, pauseTo: 120, spreadRatio: 2, spreadWindow: 10 },
   rows: [] as { id: number; state: string; reason?: string; ticket?: number | null }[],
   bid: 1.1000,
@@ -18,7 +19,10 @@ vi.mock('../store/ticks', () => ({
 }));
 vi.mock('../db/client', () => ({
   db: {
-    engineSettings: { upsert: vi.fn(async () => mocks.settings) },
+    engineSettings: { upsert: vi.fn(async () => mocks.master) },
+    engineAccountSettings: {
+      findUnique: vi.fn(async ({ where }: { where: { broker: string } }) => (mocks.settings.brokers.includes(where.broker) ? mocks.settings : null)),
+    },
     engineEvent: { create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({ id: 1, at: new Date(), ...data })) },
     engineEntry: {
       create: vi.fn(async ({ data }: { data: { broker: string; symbol: string; crossAt: Date } }) => {
@@ -66,6 +70,7 @@ beforeEach(() => {
   vi.spyOn(console, 'log').mockImplementation(() => {});
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   mocks.rows.length = 0;
+  mocks.master.on = true;
   Object.assign(mocks.settings, { on: true, brokers: ['demo'], fromHour: 23, target: 0, spreadSaving: true, riskPct: 0.5, pauseFrom: 1365, pauseTo: 120, spreadRatio: 2, spreadWindow: 10 });
   mocks.bid = 1.1000;
   mocks.ask = 1.1002;
@@ -149,6 +154,18 @@ describe('engine', () => {
     await heard([signal(60), signal(90)]);
     expect(mocks.sendCommand).toHaveBeenCalledTimes(2);
     expect(sent(1)).toMatchObject({ action: 'close' });
+  });
+
+  it('spec 082: the master switch off stops every account; an account off stops only itself', async () => {
+    mocks.ask = 1.0999;
+    mocks.master.on = false;
+    await heard([signal(60)]);
+    expect(mocks.sendCommand).not.toHaveBeenCalled();
+    mocks.master.on = true;
+    await heard([signal(60)], 'EURUSD', 'ftmo');
+    expect(mocks.sendCommand).not.toHaveBeenCalled();
+    await heard([signal(60)]);
+    expect(mocks.sendCommand).toHaveBeenCalledTimes(1);
   });
 
   it('AC 9: a stop moved by hand lets the trade go; a fill moves it to open; a gone trade ends', async () => {

@@ -1,28 +1,31 @@
 import { Router } from 'express';
 import { asyncRoute } from '../middleware/asyncRoute';
-import { BadRequest } from '../middleware/errors';
+import { BadRequest, NotFound } from '../middleware/errors';
 import { bodyRecord } from '../middleware/parse';
 import { config } from '../config';
 import { db } from '../db/client';
-import { getEngineSettings, type EngineSettingsValue } from '../engine/engine';
+import { getAccountsSettings, getMasterOn, type AccountSettingsValue } from '../engine/engine';
 import {
   ENGINE_MAGIC, PAUSE_FROM_OPTIONS, PAUSE_TO_OPTIONS, RISK_OPTIONS, SPREAD_RATIO_OPTIONS, SPREAD_WINDOW_OPTIONS, clockText,
 } from '../engine/engine-rules';
 import { STATS_TARGETS } from './watchlist-stats';
 import { listEngineEvents, recordEngineEvent, type EngineEventsQuery } from '../engine/engine-events';
 
-// Spec 077: the engine's settings, one row for everyone; read on each signal, so a change applies from the next.
+// Spec 077 + 082: the master switch and each account's settings; read on each signal, so a change applies from the next.
 
 const router = Router();
 
-export function parseEngineSettings(raw: unknown, knownBrokers: string[]): EngineSettingsValue {
+export function parseMasterSwitch(raw: unknown): boolean {
+  const { on } = bodyRecord(raw);
+  if (typeof on !== 'boolean') throw new BadRequest('on must be a boolean');
+  return on;
+}
+
+export function parseAccountSettings(raw: unknown): AccountSettingsValue {
   const body = bodyRecord(raw);
-  const { on, brokers, fromHour, target, spreadSaving } = body;
+  const { on, fromHour, target, spreadSaving } = body;
   if (typeof on !== 'boolean') throw new BadRequest('on must be a boolean');
   if (typeof spreadSaving !== 'boolean') throw new BadRequest('spreadSaving must be a boolean');
-  if (!Array.isArray(brokers) || brokers.some(b => typeof b !== 'string' || !knownBrokers.includes(b))) {
-    throw new BadRequest(`brokers must be a list of: ${knownBrokers.join(', ')}`);
-  }
   if (typeof fromHour !== 'number' || !Number.isInteger(fromHour) || fromHour < 0 || fromHour > 23) {
     throw new BadRequest('fromHour must be an integer 0–23');
   }
@@ -30,19 +33,17 @@ export function parseEngineSettings(raw: unknown, knownBrokers: string[]): Engin
     throw new BadRequest(`target must be one of ${STATS_TARGETS.join(', ')}`);
   }
   return {
-    on, brokers: [...new Set(brokers as string[])], fromHour, target, spreadSaving,
-    riskPct: oneOf(body, 'riskPct', RISK_OPTIONS, 0.5),
-    pauseFrom: oneOf(body, 'pauseFrom', PAUSE_FROM_OPTIONS, 22 * 60 + 45),
-    pauseTo: oneOf(body, 'pauseTo', PAUSE_TO_OPTIONS, 2 * 60),
-    spreadRatio: oneOf(body, 'spreadRatio', SPREAD_RATIO_OPTIONS, 2),
-    spreadWindow: oneOf(body, 'spreadWindow', SPREAD_WINDOW_OPTIONS, 10),
+    on, fromHour, target, spreadSaving,
+    riskPct: oneOf(body, 'riskPct', RISK_OPTIONS),
+    pauseFrom: oneOf(body, 'pauseFrom', PAUSE_FROM_OPTIONS),
+    pauseTo: oneOf(body, 'pauseTo', PAUSE_TO_OPTIONS),
+    spreadRatio: oneOf(body, 'spreadRatio', SPREAD_RATIO_OPTIONS),
+    spreadWindow: oneOf(body, 'spreadWindow', SPREAD_WINDOW_OPTIONS),
   };
 }
 
-// Missing = the default, so a screen from before spec 080 still saves.
-function oneOf(body: Record<string, unknown>, key: string, options: number[], fallback: number): number {
+function oneOf(body: Record<string, unknown>, key: string, options: number[]): number {
   const value = body[key];
-  if (value === undefined) return fallback;
   if (typeof value !== 'number' || !options.includes(value)) throw new BadRequest(`${key} must be one of ${options.join(', ')}`);
   return value;
 }
@@ -64,24 +65,34 @@ export function parseEventsQuery(query: Record<string, unknown>): EngineEventsQu
   return { broker: broker as string | undefined, before: toInt(before, 'before'), limit: size };
 }
 
-export const settingsText = (s: EngineSettingsValue): string =>
-  [s.on ? 'On' : 'Off', s.brokers.length > 0 ? s.brokers.map(b => b.toUpperCase()).join('+') : 'no accounts',
-    `From ${String(s.fromHour).padStart(2, '0')}:00`, `Target ${s.target > 0 ? `${s.target}R` : 'Off'}`,
+export const settingsText = (s: AccountSettingsValue): string =>
+  [s.on ? 'On' : 'Off', `From ${String(s.fromHour).padStart(2, '0')}:00`, `Target ${s.target > 0 ? `${s.target}R` : 'Off'}`,
     `Risk ${s.riskPct}%`, `Pause ${clockText(s.pauseFrom)}–${clockText(s.pauseTo)}`,
     s.spreadRatio > 0 ? `Spread ${s.spreadRatio}×/${s.spreadWindow}m` : 'Spread off',
     `spread saving ${s.spreadSaving ? 'on' : 'off'}`].join(' · ');
 
-const withConstants = (settings: EngineSettingsValue) => ({ ...settings, magic: ENGINE_MAGIC });
+const knownBrokers = (): string[] => config.brokers.map(b => b.name).sort((a, b) => a.localeCompare(b));
 
 router.get('/settings', asyncRoute(async (_req, res) => {
-  res.json(withConstants(await getEngineSettings()));
+  const brokers = knownBrokers();
+  const accounts = await getAccountsSettings(brokers);
+  res.json({ on: await getMasterOn(), magic: ENGINE_MAGIC, accounts: brokers.map(broker => ({ broker, ...accounts.get(broker) })) });
 }));
 
 router.put('/settings', asyncRoute(async (req, res) => {
-  const settings = parseEngineSettings(req.body, config.brokers.map(b => b.name));
-  await db.engineSettings.upsert({ where: { id: 1 }, create: { id: 1, ...settings }, update: settings });
-  void recordEngineEvent({ action: 'settings', detail: settingsText(settings) });
-  res.json(withConstants(settings));
+  const on = parseMasterSwitch(req.body);
+  await db.engineSettings.upsert({ where: { id: 1 }, create: { id: 1, on }, update: { on } });
+  void recordEngineEvent({ action: 'settings', detail: `Engine ${on ? 'on' : 'off'}` });
+  res.json({ on });
+}));
+
+router.put('/settings/:broker', asyncRoute(async (req, res) => {
+  const broker = String(req.params.broker);
+  if (!knownBrokers().includes(broker)) throw new NotFound(`unknown broker ${broker}`);
+  const settings = parseAccountSettings(req.body);
+  await db.engineAccountSettings.upsert({ where: { broker }, create: { broker, ...settings }, update: settings });
+  void recordEngineEvent({ broker, action: 'settings', detail: settingsText(settings) });
+  res.json({ broker, ...settings });
 }));
 
 // Spec 079: the engine's actions, newest first; `before` pages back.
