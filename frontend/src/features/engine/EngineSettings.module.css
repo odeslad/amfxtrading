@@ -16,8 +16,15 @@
   gap: 8px;
 }
 
-.value {
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pairLabel {
   font-family: var(--font-mono);
-  font-size: var(--text-base);
-  color: var(--text);
+  font-size: var(--text-sm);
+  color: var(--muted);
 }

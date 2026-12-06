@@ -10,11 +10,15 @@ export interface EngineSettings {
   fromHour: number;
   target: number;
   spreadSaving: boolean;
-  magic: number;
   riskPct: number;
+  pauseFrom: number;
+  pauseTo: number;
+  spreadRatio: number;
+  spreadWindow: number;
+  magic: number;
 }
 
-export type EngineSettingsChange = Partial<Pick<EngineSettings, 'on' | 'brokers' | 'fromHour' | 'target' | 'spreadSaving'>>;
+export type EngineSettingsChange = Partial<Omit<EngineSettings, 'magic'>>;
 
 export interface UseEngineSettings {
   settings: EngineSettings | null;
@@ -40,8 +44,7 @@ export function useEngineSettings(): UseEngineSettings {
     const updated = { ...current, ...next };
     latest.current = updated;
     setSettings(updated);
-    const { on, brokers, fromHour, target, spreadSaving } = updated;
-    apiSend<EngineSettings>('/engine/settings', 'PUT', { on, brokers, fromHour, target, spreadSaving })
+    apiSend<EngineSettings>('/engine/settings', 'PUT', updated)
       .then(result => { saved.current = result; })
       .catch(() => {
         addToast('Engine settings not saved', 'error');
