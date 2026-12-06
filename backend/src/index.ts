@@ -35,6 +35,7 @@ import { setCandleSyncBroadcaster, syncNewSymbols } from './routes/candle-sync';
 import { startHiddenSymbolsRollout } from './services/hidden-symbols-rollout';
 import { evaluateWatchlist, onPairSignals, startWatchlistBroadcast } from './watchlist/watchlist';
 import { evaluateEngineTicks, loadEngineEntries, onEngineSignals, syncEnginePositions } from './engine/engine';
+import { onEngineEvent, startEngineEventsPruning } from './engine/engine-events';
 import { startWatchlistStore } from './watchlist/watchlist-store';
 
 type Wss = ReturnType<typeof createWss>;
@@ -155,6 +156,8 @@ async function main() {
   if (config.features.wsBroadcast) startWatchlistStore();
   // Spec 077: the engine trades only where the list and the pipe run (never on a local backend).
   if (config.features.alerts && config.features.pipe) startEngine();
+  onEngineEvent(event => { if (config.features.wsBroadcast) wss.broadcastEngineEvent(event); });
+  if (config.features.wsBroadcast) startEngineEventsPruning();
   if (config.features.watcher) startHiddenSymbolsRollout();
   setCandleSyncBroadcaster((broker, update) => wss.broadcastCandleSync(broker, update));
   setSymbolsTurnedOnHandler((broker, symbols) => {

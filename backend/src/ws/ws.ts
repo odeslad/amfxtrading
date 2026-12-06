@@ -153,6 +153,9 @@ export function createWss(server: Server) {
     broadcastWatchlist(rows: unknown) {
       broadcast('watchlist', { rows });
     },
+    broadcastEngineEvent(event: unknown) {
+      broadcast('engine_event', { event });
+    },
     broadcastEntryGroups(groups: unknown) {
       broadcast('entry_groups', { groups });
     },

@@ -19,6 +19,7 @@ vi.mock('../store/ticks', () => ({
 vi.mock('../db/client', () => ({
   db: {
     engineSettings: { upsert: vi.fn(async () => mocks.settings) },
+    engineEvent: { create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({ id: 1, at: new Date(), ...data })) },
     engineEntry: {
       create: vi.fn(async ({ data }: { data: { broker: string; symbol: string; crossAt: Date } }) => {
         const key = `${data.broker}:${data.symbol}:${data.crossAt.getTime()}`;

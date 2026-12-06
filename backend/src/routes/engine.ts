@@ -7,6 +7,7 @@ import { db } from '../db/client';
 import { getEngineSettings, type EngineSettingsValue } from '../engine/engine';
 import { ENGINE_MAGIC, RISK_PCT } from '../engine/engine-rules';
 import { STATS_TARGETS } from './watchlist-stats';
+import { listEngineEvents, recordEngineEvent, type EngineEventsQuery } from '../engine/engine-events';
 
 // Spec 077: the engine's settings, one row for everyone; read on each signal, so a change applies from the next.
 
@@ -29,6 +30,28 @@ export function parseEngineSettings(raw: unknown, knownBrokers: string[]): Engin
   return { on, brokers: [...new Set(brokers as string[])], fromHour, target, spreadSaving };
 }
 
+const MAX_EVENTS = 200;
+const DEFAULT_EVENTS = 50;
+
+export function parseEventsQuery(query: Record<string, unknown>): EngineEventsQuery {
+  const { broker, before, limit } = query;
+  if (broker !== undefined && (typeof broker !== 'string' || broker === '')) throw new BadRequest('broker must be a broker name');
+  const toInt = (value: unknown, key: string): number | undefined => {
+    if (value === undefined) return undefined;
+    const n = Number(value);
+    if (typeof value !== 'string' || !Number.isInteger(n) || n < 1) throw new BadRequest(`${key} must be a positive integer`);
+    return n;
+  };
+  const size = toInt(limit, 'limit') ?? DEFAULT_EVENTS;
+  if (size > MAX_EVENTS) throw new BadRequest(`limit must be at most ${MAX_EVENTS}`);
+  return { broker: broker as string | undefined, before: toInt(before, 'before'), limit: size };
+}
+
+export const settingsText = (s: EngineSettingsValue): string =>
+  [s.on ? 'On' : 'Off', s.brokers.length > 0 ? s.brokers.map(b => b.toUpperCase()).join('+') : 'no accounts',
+    `From ${String(s.fromHour).padStart(2, '0')}:00`, `Target ${s.target > 0 ? `${s.target}R` : 'Off'}`,
+    `spread saving ${s.spreadSaving ? 'on' : 'off'}`].join(' · ');
+
 const withConstants = (settings: EngineSettingsValue) => ({ ...settings, magic: ENGINE_MAGIC, riskPct: RISK_PCT });
 
 router.get('/settings', asyncRoute(async (_req, res) => {
@@ -38,8 +61,13 @@ router.get('/settings', asyncRoute(async (_req, res) => {
 router.put('/settings', asyncRoute(async (req, res) => {
   const settings = parseEngineSettings(req.body, config.brokers.map(b => b.name));
   await db.engineSettings.upsert({ where: { id: 1 }, create: { id: 1, ...settings }, update: settings });
-  console.log(`[ENGINE] settings on=${settings.on} brokers=${settings.brokers.join(',')} from=${settings.fromHour} target=${settings.target} spreadSaving=${settings.spreadSaving}`);
+  void recordEngineEvent({ action: 'settings', detail: settingsText(settings) });
   res.json(withConstants(settings));
+}));
+
+// Spec 079: the engine's actions, newest first; `before` pages back.
+router.get('/events', asyncRoute(async (req, res) => {
+  res.json(await listEngineEvents(parseEventsQuery(req.query as Record<string, unknown>)));
 }));
 
 export default router;
