@@ -399,3 +399,13 @@ export function IconTextColor({ size = 14, color = 'currentColor', underline = c
     </svg>
   );
 }
+
+export function IconEngine({ size = 14, color = 'currentColor' }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="4" y="4" width="8" height="8" stroke={color} strokeWidth="1.2" />
+      <path d="M6 1.5v2.5M10 1.5v2.5M6 12v2.5M10 12v2.5M1.5 6H4M1.5 10H4M12 6h2.5M12 10h2.5" stroke={color} strokeWidth="1.2" />
+      <path d="M7 6.5 9.5 8 7 9.5z" fill={color} />
+    </svg>
+  );
+}

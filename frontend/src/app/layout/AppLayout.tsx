@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../features/auth/useAuth';
-import { IconJournal, IconNotebook, IconChart, IconStats, IconBook, IconSettings, IconSignOut } from '../../shared/ui/icons';
+import { IconJournal, IconNotebook, IconChart, IconStats, IconBook, IconEngine, IconSettings, IconSignOut } from '../../shared/ui/icons';
 import { Toaster } from '../../shared/ui/Toast/Toaster';
 import { AlertNotices } from '../../shared/ui/AlertNotices/AlertNotices';
 import { addAlertNotice, alertNoticeLink, closeAlertNotice, crossAlertNotice, priceAlertNotice, useAlertNotices } from '../../lib/alertNotices';
@@ -23,6 +23,7 @@ const NAV = [
   { label: 'Chart', to: '/chart', icon: <IconChart /> },
   { label: 'Stats', to: '/stats', icon: <IconStats /> },
   { label: 'Watchlist', to: '/watchlist', icon: <IconBook /> },
+  { label: 'Engine', to: '/engine', icon: <IconEngine /> },
   { label: 'Settings', to: '/settings', icon: <IconSettings /> },
 ];
 
