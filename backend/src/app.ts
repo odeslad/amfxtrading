@@ -25,6 +25,7 @@ import entryGroupsRouter from './routes/entry-groups';
 import splitLayoutsRouter from './routes/split-layouts';
 import notebookRouter from './routes/notebook';
 import watchlistRouter from './routes/watchlist';
+import engineRouter from './routes/engine';
 import { requireAuth } from './middleware/requireAuth';
 import { errorHandler } from './middleware/errors';
 import { version } from './version';
@@ -76,6 +77,7 @@ app.use('/entry-groups', requireAuth, entryGroupsRouter);
 app.use('/split-layouts', requireAuth, splitLayoutsRouter);
 app.use('/notebook', requireAuth, notebookRouter);
 app.use('/watchlist', requireAuth, watchlistRouter);
+app.use('/engine', requireAuth, engineRouter);
 
 app.use(errorHandler);
 
