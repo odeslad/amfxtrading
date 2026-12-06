@@ -42,4 +42,24 @@ export function isManualChange(expected: { sl: number; tp: number | null }, posi
   return differs(expected.sl, position.sl) || differs(expected.tp ?? 0, position.tp);
 }
 
-export const isEngineMagic = (magic: number): boolean => magic === ENGINE_MAGIC;
+// The broker's session closes around 22:45 Madrid and its spread stays wide until well after 23:00:
+// nothing opens from 22:45 to 02:00, and at 22:45 every entry is closed or cancelled.
+const SESSION_END_MS = (23 * 60 + 45) * 60_000;
+const OPEN_FROM_MS = 3 * HOUR_MS;
+export const SPREAD_MAX_RATIO = 2;
+
+const timeOfDay = (time: number): number => ((time % DAY_MS) + DAY_MS) % DAY_MS;
+
+export const inOpeningHours = (crossAt: Date): boolean => {
+  const t = timeOfDay(crossAt.getTime());
+  return t >= OPEN_FROM_MS && t < SESSION_END_MS;
+};
+
+// m5Time is the open of the live M5 candle, on the candles' clock.
+export const isSessionEnd = (m5Time: number): boolean => timeOfDay(m5Time) >= SESSION_END_MS;
+
+// Too wide when above twice the average of the last minutes; with no average yet it is let through.
+export const spreadTooWide = (spread: number, average: number | null): boolean =>
+  average !== null && average > 0 && spread > SPREAD_MAX_RATIO * average;
+
+export const isEngineMagic =(magic: number): boolean => magic === ENGINE_MAGIC;

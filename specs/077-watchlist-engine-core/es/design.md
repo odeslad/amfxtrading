@@ -22,6 +22,7 @@ Migración `NNN_engine` (SQL a mano):
   - **Señal nueva** (la última señal del par es nueva, `crossedFrom` la hora From, engine encendido, broker elegido): cierra / cancela la entrada actual del par, calcula lotes con `calculateLots` (0,5% del balance, entrada = precio de la señal, SL = stop de la señal), envía la orden con `ENGINE_MAGIC`, SL y TP; guarda la entrada.
   - **Tick**: una límite pendiente cuyo stop se toca se cancela.
   - **Posiciones** (cada segundo): una límite que aparece como posición a mercado → `open`; una entrada que ya no aparece → `done` (stop, TP o a mano); un SL cambiado a mano → `done` (`manual`) y se deja en paz.
+  - **Fin de sesión** (22:45 de Madrid en la vela M5 viva): cierra toda entrada abierta y cancela toda límite pendiente. **Horario de apertura**: las señales que cruzan de 22:45 a 02:00 no se operan. **Filtro de spread**: una señal se salta si el spread supera el doble de la media del par en 10 minutos (una muestra por segundo y par, en memoria).
   - **Cambio de día** (cambia el `d1_time` del tick): cierra toda entrada abierta y cancela toda límite pendiente de los brokers elegidos.
   - **Apagado**: no abre nada nuevo; lo abierto conserva SL/TP y se sigue cerrando en la siguiente señal y a las 23:00.
   - **Reinicio**: las entradas no `done` se recargan de `engine_entries` y se cotejan con las posiciones vivas por ticket y magic.
@@ -31,7 +32,7 @@ Migración `NNN_engine` (SQL a mano):
 
 ## frontend
 - Sección nueva del menú principal **Engine** (`/engine`), con carga diferida como las demás, con una pestaña **Settings** (la pestaña Status llega en la siguiente spec).
-- `features/engine/EngineSettings.tsx` con `shared/ui`: `Toggle` (encendido con `StatusDot`), un `Chip` por broker (selección múltiple), `Select` From y Target (mismas opciones que la watchlist), el riesgo como texto (0,5%), `Toggle` de ahorro del spread. Cada cambio se guarda al momento (`PUT`).
+- `features/engine/EngineSettings.tsx` con `shared/ui`: `Toggle` (encendido con `StatusDot`), un `Chip` por broker (selección múltiple), `Select` From y Target (mismas opciones que la watchlist), el riesgo como texto (0,5%), una etiqueta con las reglas fijas (sin aperturas de 22:45 a 02:00, todo cerrado a las 22:45, se salta un spread mayor del doble de su media de 10 min), `Toggle` de ahorro del spread. Cada cambio se guarda al momento (`PUT`).
 
 - **Icono de engranaje**: las operaciones ya llegan con `magic` desde `/trades` y las posiciones/órdenes lo llevan en el mensaje WS `positions`. Un `isEngineMagic(magic)` compartido (el mismo `ENGINE_MAGIC` del backend, expuesto por `GET /engine/settings`) muestra un pequeño icono azul de engranaje (SVG en línea) junto al par en el diario, Positions y Orders, y un filtro `Segmented` Source (All / Manual / Engine) en esas tablas.
 

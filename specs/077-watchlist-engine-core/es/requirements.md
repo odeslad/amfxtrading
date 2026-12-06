@@ -24,7 +24,9 @@ La watchlist calcula cada señal de la estrategia y su resultado en R. El trader
 - CA 4. CUANDO se abre una operación ENTONCES su stop es el de la señal y sus lotes arriesgan el 0,5% del balance de esa cuenta sobre la distancia al stop.
 - CA 5. CUANDO el engine tiene Target Y la operación lo alcanza ENTONCES se cierra en T.
 - CA 6. CUANDO llega una señal nueva del mismo par ENTONCES se cierra la operación abierta del par y se abre la nueva.
-- CA 7. CUANDO cambia el día (23:00 Madrid) ENTONCES se cierra toda operación abierta y se cancela toda límite pendiente.
+- CA 7. CUANDO son las 22:45 de Madrid (cierra la sesión del broker y se abre el spread) ENTONCES se cierra toda operación abierta y se cancela toda límite pendiente; el cambio de día (23:00) lo hace también si queda algo.
+- CA 7b. CUANDO una señal cruza entre las 22:45 y las 02:00 de Madrid ENTONCES no se abre operación; Engine › Settings muestra esta regla en una etiqueta.
+- CA 7c. CUANDO el spread en la señal supera el doble del spread medio del par en los últimos 10 minutos ENTONCES no se abre operación (queda en el log).
 - CA 8. CUANDO el engine está apagado ENTONCES no abre nada nuevo; lo ya abierto conserva su stop y se sigue cerrando por los CA 5–7.
 - CA 9. CUANDO una operación del engine se cierra o modifica a mano ENTONCES el engine deja de gestionarla y sigue con la siguiente señal.
 - CA 10. CUANDO el backend se reinicia ENTONCES el engine reconstruye sus operaciones abiertas y límites pendientes desde la cuenta (por su número mágico) y sigue gestionándolas.

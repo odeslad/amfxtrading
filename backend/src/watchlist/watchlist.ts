@@ -90,6 +90,22 @@ async function rebuild(state: PairState): Promise<void> {
   state.emas = replay.emas;
   state.daySignals = replay.signals;
   state.replayedUntil = lastClose;
+  for (const listener of signalListeners) listener({ broker, symbol, dayStart, m5Time: state.m5Time, signals: replay.signals });
+}
+
+// Spec 077: the engine hears each pair's signals after every rebuild.
+export interface PairSignals {
+  broker: string;
+  symbol: string;
+  dayStart: number;
+  m5Time: number;
+  signals: SignalRecord[];
+}
+
+const signalListeners: ((pair: PairSignals) => void)[] = [];
+
+export function onPairSignals(listener: (pair: PairSignals) => void): void {
+  signalListeners.push(listener);
 }
 
 async function drain(): Promise<void> {

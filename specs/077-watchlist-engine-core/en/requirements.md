@@ -24,7 +24,9 @@ The watchlist computes every signal of the strategy and its result in R. The tra
 - AC 4. WHEN a trade opens THEN its stop is the signal's stop and its lots risk 0.5% of that account's balance over the stop distance.
 - AC 5. WHEN the engine has a Target AND the trade reaches it THEN the trade is closed at T.
 - AC 6. WHEN a new signal of the same pair comes THEN the open trade of the pair is closed and the new one opened.
-- AC 7. WHEN the day changes (23:00 Madrid) THEN every open trade is closed and every pending limit cancelled.
+- AC 7. WHEN it is 22:45 Madrid (the broker's session closes and its spread opens) THEN every open trade is closed and every pending limit cancelled; the day change (23:00) does it too if anything is left.
+- AC 7b. WHEN a signal crosses between 22:45 and 02:00 Madrid THEN no trade is opened; Engine › Settings shows this rule as a label.
+- AC 7c. WHEN the spread at the signal is over twice the pair's average spread of the last 10 minutes THEN no trade is opened (logged).
 - AC 8. WHEN the engine is off THEN it opens nothing new; trades already open keep their stop and are still closed by AC 5–7.
 - AC 9. WHEN a trade of the engine is closed or modified by hand THEN the engine stops managing it and goes on with the next signal.
 - AC 10. WHEN the backend restarts THEN the engine rebuilds its open trades and pending limits from the account (by its magic number) and keeps managing them.

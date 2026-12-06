@@ -33,7 +33,8 @@ import { setSplitLayoutsBroadcaster } from './routes/split-layouts';
 import { setBrokerSymbolsBroadcaster, setSymbolsTurnedOnHandler } from './routes/broker-symbols';
 import { setCandleSyncBroadcaster, syncNewSymbols } from './routes/candle-sync';
 import { startHiddenSymbolsRollout } from './services/hidden-symbols-rollout';
-import { evaluateWatchlist, startWatchlistBroadcast } from './watchlist/watchlist';
+import { evaluateWatchlist, onPairSignals, startWatchlistBroadcast } from './watchlist/watchlist';
+import { evaluateEngineTicks, loadEngineEntries, onEngineSignals, syncEnginePositions } from './engine/engine';
 import { startWatchlistStore } from './watchlist/watchlist-store';
 
 type Wss = ReturnType<typeof createWss>;
@@ -71,6 +72,7 @@ function startBroker(brokerName: string, bridgePath: string, wss: Wss) {
       evaluateEmaAlerts(brokerName, batch);
       evaluateEmaNotifications(brokerName, batch);
       evaluateWatchlist(brokerName, batch);
+      if (features.pipe) evaluateEngineTicks(brokerName, batch);
     }
   });
 
@@ -78,6 +80,7 @@ function startBroker(brokerName: string, bridgePath: string, wss: Wss) {
     setPositions(brokerName, positions, currency, brokerOffset);
     if (features.wsBroadcast) wss.broadcastPositions(brokerName, positions, currency, brokerOffset);
     const tickets = (positions as { ticket: number }[]).map(p => p.ticket);
+    if (features.alerts) syncEnginePositions(brokerName, positions as Parameters<typeof syncEnginePositions>[1]);
     entryGroups.syncOpenEntries(brokerName, (positions as { ticket: number; type: number }[]).map(p => ({ ticket: p.ticket, type: p.type })));
     syncColors(brokerName, tickets).catch((err: unknown) => {
       console.error(`[COLORS:${brokerName}]`, err instanceof Error ? err.message : String(err));
@@ -150,6 +153,8 @@ async function main() {
   setBrokerSymbolsBroadcaster((state) => wss.broadcastBrokerSymbols(state));
   if (config.features.alerts && config.features.wsBroadcast) startWatchlistBroadcast((rows) => wss.broadcastWatchlist(rows));
   if (config.features.wsBroadcast) startWatchlistStore();
+  // Spec 077: the engine trades only where the list and the pipe run (never on a local backend).
+  if (config.features.alerts && config.features.pipe) startEngine();
   if (config.features.watcher) startHiddenSymbolsRollout();
   setCandleSyncBroadcaster((broker, update) => wss.broadcastCandleSync(broker, update));
   setSymbolsTurnedOnHandler((broker, symbols) => {
@@ -198,3 +203,12 @@ main().catch((err) => {
   console.error('[FATAL]', err);
   process.exit(1);
 });
+
+function startEngine(): void {
+  onPairSignals(pair => {
+    onEngineSignals(pair).catch((err: unknown) =>
+      console.error(`[ENGINE] ${pair.broker} ${pair.symbol}:`, err instanceof Error ? err.message : String(err)));
+  });
+  loadEngineEntries().catch((err: unknown) =>
+    console.error('[ENGINE] reload failed:', err instanceof Error ? err.message : String(err)));
+}

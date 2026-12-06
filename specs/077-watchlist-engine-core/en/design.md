@@ -22,6 +22,7 @@ Migration `NNN_engine` (hand-written SQL):
   - **New signal** (last signal of the pair is new, `crossedFrom` the From hour, engine on, broker chosen): close / cancel the pair's current entry, size with `calculateLots` (0.5% of the balance, entry = signal price, SL = signal stop), send the order with `ENGINE_MAGIC`, SL and TP; store the entry.
   - **Tick**: a pending limit whose stop is touched is cancelled.
   - **Positions** (each second): a pending limit seen as a market position → `open`; an entry no longer listed → `done` (stop, TP or by hand); an SL changed by hand → `done` (`manual`), left alone.
+  - **Session end** (22:45 Madrid on the live M5 candle): close every open entry and cancel every pending limit. **Opening hours**: signals crossing from 22:45 to 02:00 are not traded. **Spread filter**: a signal is skipped when the spread is over twice the pair's 10-minute average (one sample per second per pair, kept in memory).
   - **Day change** (the tick's `d1_time` moves): close every open entry and cancel every pending limit of the chosen brokers.
   - **Off**: no new entries; open ones keep their SL/TP and are still closed at the next signal and at 23:00.
   - **Restart**: entries not `done` are reloaded from `engine_entries` and checked against the live positions by ticket and magic.
@@ -31,7 +32,7 @@ Migration `NNN_engine` (hand-written SQL):
 
 ## frontend
 - New main-menu section **Engine** (`/engine`), lazy-loaded like the others, with one tab **Settings** (the Status tab comes in the next spec).
-- `features/engine/EngineSettings.tsx` from `shared/ui`: `Toggle` (on/off with `StatusDot`), `Chip` per broker (multiple choice), `Select` From and Target (same options as the watchlist), risk shown as text (0.5%), `Toggle` spread saving. Every change is saved at once (`PUT`).
+- `features/engine/EngineSettings.tsx` from `shared/ui`: `Toggle` (on/off with `StatusDot`), `Chip` per broker (multiple choice), `Select` From and Target (same options as the watchlist), risk shown as text (0.5%), a label with the fixed rules (no openings 22:45–02:00, everything closed at 22:45, spread over twice its 10-min average skipped), `Toggle` spread saving. Every change is saved at once (`PUT`).
 
 - **Gear icon**: trades already come with `magic` from `/trades` and positions/orders carry it in the WS `positions` message. A shared `isEngineMagic(magic)` (the same `ENGINE_MAGIC` as the backend, exposed by `GET /engine/settings`) drives a small blue gear icon (inline SVG) next to the pair in the journal, Positions and Orders, and a `Segmented` Source filter (All / Manual / Engine) on those tables.
 
