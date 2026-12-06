@@ -12,6 +12,9 @@ import { SettingsPage } from '../features/settings/SettingsPage';
 import { WatchlistPage } from '../features/watchlist/WatchlistPage';
 import { EnginePage } from '../features/engine/EnginePage';
 import { NotebookPage } from '../features/notebook/NotebookPage';
+import { DeskPage } from '../features/desk/DeskPage';
+import { DeskIndex } from './DeskIndex';
+import { RedirectKeepingSearch } from './RedirectKeepingSearch';
 
 const UiCatalogPage = import.meta.env.DEV
   ? lazy(() => import('../dev/UiCatalogPage').then((module) => ({ default: module.UiCatalogPage })))
@@ -43,12 +46,19 @@ export function Router() {
             >
               <Route index element={<Navigate to="/journal" replace />} />
               <Route path="/journal" element={<JournalPage />} />
-              <Route path="/notebook" element={<NotebookPage />} />
               <Route path="/chart" element={<ChartPage />} />
-              <Route path="/stats" element={<StatsPage />} />
-              <Route path="/watchlist" element={<WatchlistPage />} />
-              <Route path="/engine" element={<EnginePage />} />
-              <Route path="/schemas" element={<Navigate to="/watchlist?tab=schemas" replace />} />
+              <Route path="/desk" element={<DeskPage />}>
+                <Route index element={<DeskIndex />} />
+                <Route path="watchlist" element={<WatchlistPage />} />
+                <Route path="stats" element={<StatsPage />} />
+                <Route path="engine" element={<EnginePage />} />
+                <Route path="notebook" element={<NotebookPage />} />
+              </Route>
+              <Route path="/watchlist" element={<RedirectKeepingSearch to="/desk/watchlist" />} />
+              <Route path="/stats" element={<RedirectKeepingSearch to="/desk/stats" />} />
+              <Route path="/engine" element={<RedirectKeepingSearch to="/desk/engine" />} />
+              <Route path="/notebook" element={<RedirectKeepingSearch to="/desk/notebook" />} />
+              <Route path="/schemas" element={<RedirectKeepingSearch to="/desk/watchlist?tab=schemas" />} />
               <Route path="/settings" element={<SettingsPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../features/auth/useAuth';
-import { IconJournal, IconNotebook, IconChart, IconStats, IconBook, IconEngine, IconSettings, IconSignOut } from '../../shared/ui/icons';
+import { IconJournal, IconChart, IconDesk, IconSettings, IconSignOut } from '../../shared/ui/icons';
 import { Toaster } from '../../shared/ui/Toast/Toaster';
 import { AlertNotices } from '../../shared/ui/AlertNotices/AlertNotices';
 import { addAlertNotice, alertNoticeLink, closeAlertNotice, crossAlertNotice, priceAlertNotice, useAlertNotices } from '../../lib/alertNotices';
@@ -19,11 +19,8 @@ const DESKTOP_QUERY = '(min-width: 769px)';
 
 const NAV = [
   { label: 'Journal', to: '/journal', icon: <IconJournal /> },
-  { label: 'Notebook', to: '/notebook', icon: <IconNotebook /> },
   { label: 'Chart', to: '/chart', icon: <IconChart /> },
-  { label: 'Stats', to: '/stats', icon: <IconStats /> },
-  { label: 'Watchlist', to: '/watchlist', icon: <IconBook /> },
-  { label: 'Engine', to: '/engine', icon: <IconEngine /> },
+  { label: 'Desk', to: '/desk', icon: <IconDesk /> },
   { label: 'Settings', to: '/settings', icon: <IconSettings /> },
 ];
 

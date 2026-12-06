@@ -1,0 +1,38 @@
+.page {
+  display: flex;
+  gap: 32px;
+  min-height: 100%;
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--h-md);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  font-weight: 500;
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+}
+
+@media (max-width: 768px) {
+  .page {
+    flex-direction: column;
+    gap: 0;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+}

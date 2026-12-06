@@ -409,3 +409,12 @@ export function IconEngine({ size = 14, color = 'currentColor' }: IconProps) {
     </svg>
   );
 }
+
+export function IconDesk({ size = 14, color = 'currentColor' }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="1.5" y="4" width="13" height="2.5" stroke={color} strokeWidth="1.2" />
+      <path d="M3 6.5V13M13 6.5V13M3 9.5h10" stroke={color} strokeWidth="1.2" />
+    </svg>
+  );
+}
