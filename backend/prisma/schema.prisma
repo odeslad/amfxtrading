@@ -519,6 +519,7 @@ model EngineAccountSettings {
   pauseTo      Int      @default(120)
   spreadRatio  Float    @default(2) // 0 = Off
   spreadWindow Int      @default(10) // minutes
+  pairsOff     String[] @default([]) // pairs the engine skips (spec 086)
   updatedAt    DateTime @default(now()) @updatedAt
 
   @@map("engine_account_settings")
