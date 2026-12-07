@@ -1,7 +1,7 @@
 # 087 — Watchlist pairs filter
 
-> Status: **draft**
-> Follows: [086 — Engine pairs per account](../../../archive/2026-12/086-engine-pairs-per-account/en/requirements.md)
+> Status: **closed**
+> Follows: [086 — Engine pairs per account](../../../../archive/2026-12/086-engine-pairs-per-account/en/requirements.md)
 
 ## Context
 The engine can now skip the pairs turned off in an account (spec 086). The watchlist still lists every active pair of every broker, and its Total R counts them all, so the user can't see the day as the engine would trade it. The watchlist filters (Day, From, Target, Broker) live on the device.

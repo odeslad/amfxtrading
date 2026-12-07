@@ -1,7 +1,7 @@
 # 087 — Filtro de pares de la watchlist
 
-> Estado: **draft**
-> Sigue a: [086 — Pares del engine por cuenta](../../../archive/2026-12/086-engine-pairs-per-account/es/requirements.md)
+> Estado: **cerrada**
+> Sigue a: [086 — Pares del engine por cuenta](../../../../archive/2026-12/086-engine-pairs-per-account/es/requirements.md)
 
 ## Contexto
 El engine ya puede saltarse los pares apagados de una cuenta (spec 086). La watchlist sigue listando todos los pares activos de todos los brokers y su Total R los cuenta todos, así que el usuario no ve el día como lo operaría el engine. Los filtros de la watchlist (Day, From, Target, Broker) se guardan en el dispositivo.
