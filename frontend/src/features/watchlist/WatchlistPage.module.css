@@ -56,3 +56,21 @@
   min-height: 0;
   overflow-y: auto;
 }
+
+.pairsActive {
+  border-color: var(--orange);
+  color: var(--orange);
+}
+
+.pairsPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+@media (max-width: 768px) {
+  .filters {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+}
