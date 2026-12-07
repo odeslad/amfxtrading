@@ -54,7 +54,7 @@ export function EngineAccountSettings({ account, onChange }: EngineAccountSettin
           </Select>
         </div>
       </Row>
-      <Row label="Pairs" hint="Signals of a pair turned off are skipped">
+      <Row label="Pairs" hint="Signals of a pair turned off are skipped" stacked>
         <EnginePairs pairs={pairs} pairsOff={account.pairsOff} onChange={pairsOff => onChange({ pairsOff })} />
       </Row>
       <Row label="Spread filter" hint="Skip a signal when the spread is over the limit × its average; Off = never skip">
