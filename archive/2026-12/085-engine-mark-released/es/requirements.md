@@ -1,7 +1,7 @@
 # 085 — Marca del engine: gestionada o soltada
 
-> Estado: **borrador**
-> Sigue a: [077 — Engine](../../077-watchlist-engine-core/es/requirements.md)
+> Estado: **cerrada**
+> Sigue a: [077 — Engine](../../../../specs/077-watchlist-engine-core/es/requirements.md)
 
 ## Contexto
 El engranaje junto a una posición u orden indica que lleva el número mágico del engine. Cuando el operador cambia a mano su SL o TP, el engine la suelta ("Changed by hand, left alone") y deja de cerrarla en la siguiente señal o a las 22:45, pero el engranaje se ve igual, así que el operador no sabe si el engine la sigue gestionando.

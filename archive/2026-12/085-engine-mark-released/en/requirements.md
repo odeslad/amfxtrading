@@ -1,7 +1,7 @@
 # 085 — Engine mark: managed or released
 
-> Status: **draft**
-> Follows: [077 — Engine](../../077-watchlist-engine-core/en/requirements.md)
+> Status: **closed**
+> Follows: [077 — Engine](../../../../specs/077-watchlist-engine-core/en/requirements.md)
 
 ## Context
 The gear next to a position or order says it carries the engine's magic number. When the trader changes its SL or TP by hand, the engine lets it go ("Changed by hand, left alone") and stops closing it at the next signal or at 22:45, but the gear looks the same, so the trader cannot tell whether the engine still manages it.
