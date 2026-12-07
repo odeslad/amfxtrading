@@ -1,8 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import { EmptyState, Hint, IsoDateInput, Loading, Segmented, Select, SidePanel } from '../../../shared/ui';
 import { useMediaQuery } from '../../../lib/useMediaQuery';
+import { useLocalStorage } from '../../../lib/useLocalStorage';
 import { isBrokerVisible, isSymbolVisible, useVisibility } from '../../../lib/visibility';
 import { DAY_START_HOUR, FROM_HOURS, hourLabel, TARGETS } from '../watchlistFormat';
+import { isPairOff, pairsOfBrokers, PAIRS_OFF_KEY, type PairsOff } from '../pairsFilter';
+import { WatchlistPairsFilter } from '../WatchlistPairsFilter';
 import { DayRChart } from './DayRChart';
 import { PairRChart } from './PairRChart';
 import { StatsSummary } from './StatsSummary';
@@ -24,6 +27,7 @@ export function WatchlistStats() {
   const [broker, setBroker] = useState(ALL_BROKERS);
   const [fromHour, setFromHour] = useState(DAY_START_HOUR);
   const [target, setTarget] = useState(0);
+  const [pairsOff, setPairsOff] = useLocalStorage<PairsOff>(PAIRS_OFF_KEY, {});
   const [view, setView] = useState<StatsView>('day');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const { data, loading, error } = useWatchlistStats(range);
@@ -31,7 +35,9 @@ export function WatchlistStats() {
   const visibleSignals = data.signals.filter(s => isBrokerVisible(visibility, s.broker) && isSymbolVisible(visibility, s.broker, s.symbol));
   const brokers = [...new Set(visibleSignals.map(s => s.broker))].sort((a, b) => a.localeCompare(b));
   const selectedBroker = brokers.includes(broker) ? broker : ALL_BROKERS;
-  const signals = selectedBroker === ALL_BROKERS ? visibleSignals : visibleSignals.filter(s => s.broker === selectedBroker);
+  const brokerSignals = selectedBroker === ALL_BROKERS ? visibleSignals : visibleSignals.filter(s => s.broker === selectedBroker);
+  const pairsByBroker = pairsOfBrokers(brokerSignals, visibility.activeSymbols);
+  const signals = brokerSignals.filter(s => !isPairOff(pairsOff, s));
   const filter = { fromHour, target };
   const days = dayTotals({ days: data.days, signals }, filter);
   const pairs = pairTotals({ days: data.days, signals }, filter);
@@ -53,6 +59,7 @@ export function WatchlistStats() {
           {brokers.map(b => <option key={b} value={b}>{b.toUpperCase()}</option>)}
         </Select>
       </label>
+      <WatchlistPairsFilter pairsByBroker={pairsByBroker} pairsOff={pairsOff} onChange={setPairsOff} />
       <label className={styles.field}>
         <span className={styles.label}>From</span>
         <Select size="sm" value={String(fromHour)} onChange={e => setFromHour(Number(e.target.value))}>

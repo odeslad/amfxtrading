@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Button, FilterPanel, PairPicker, pairsOnCount } from '../../shared/ui';
+import type { PairsOff } from './pairsFilter';
 import styles from './WatchlistPage.module.css';
-
-export type PairsOff = Record<string, string[]>;
 
 interface WatchlistPairsFilterProps {
   pairsByBroker: Record<string, string[]>;

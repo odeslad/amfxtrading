@@ -4,3 +4,4 @@
 |---|---|---|---|---|---|
 | 1 | lint + build + vitest | `eslint src/shared/ui/PairPicker src/features/engine src/dev` · `npm run build` · `npx vitest run` | ✅ clean, build OK, 20 tests pass; `EnginePairs` removed, Engine › Settings uses `PairPicker`; `pairsOnCount` in its own file (react-refresh rule); shown in `/dev/ui` | 0.5 | 0.25 |
 | 2 | lint + build + vitest; local check | `eslint src/features/watchlist` · `npm run build` · `npx vitest run` | ✅ clean, build OK, 20 tests pass; the local check was not visible to the user, checked on production instead (task 3) | 1.5 | 0.5 |
+| 3 | lint + build + vitest | `eslint src/features/watchlist` · `npm run build` · `npx vitest run` | ✅ clean, build OK, 20 tests pass; added on the user's request after task 2 | 0.5 | 0.25 |

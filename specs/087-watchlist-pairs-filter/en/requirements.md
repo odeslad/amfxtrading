@@ -19,6 +19,7 @@ The engine can now skip the pairs turned off in an account (spec 086). The watch
 - AC 4. WHEN the page is reloaded THEN the choice is kept on that device, per broker.
 - AC 5. WHEN every pair of the shown brokers is off THEN the list shows its empty state.
 - AC 6. On mobile the panel opens full width and the chips wrap.
+- AC 7. WHEN the user opens Watchlist › Stats THEN the same Pairs filter sits next to Broker, shares the same choice, and the pairs turned off leave the charts and the summary.
 
 ## Out of scope
-- Linking to the engine's pairs (spec 086); saving the choice on the server; the Stats tab and the signal detail.
+- Linking to the engine's pairs (spec 086); saving the choice on the server; the signal detail.

@@ -8,11 +8,11 @@ import { useWatchlist } from './useWatchlist';
 import { WatchlistTable } from './WatchlistTable';
 import { crossedFrom, DAY_START_HOUR, FROM_HOURS, hourLabel, rowKey, TARGETS, withTarget } from './watchlistFormat';
 import type { WatchlistRow } from './useWatchlist';
-import { WatchlistPairsFilter, type PairsOff } from './WatchlistPairsFilter';
+import { WatchlistPairsFilter } from './WatchlistPairsFilter';
+import { isPairOff, pairsOfBrokers, PAIRS_OFF_KEY, type PairsOff } from './pairsFilter';
 import { SignalDetailPanel } from './SignalDetailPanel';
 import { brokerToday, type DetailQuery } from './useSignalDetail';
 import { WatchlistStats } from './stats/WatchlistStats';
-import { sameSymbol } from '../journal/utils/position';
 import styles from './WatchlistPage.module.css';
 
 type WatchlistTab = 'watchlist' | 'stats';
@@ -34,19 +34,6 @@ function rowFrom(row: WatchlistRow, hour: number, target: number): WatchlistRow 
   return { ...row, signals: 0, r: null, riskPips: null, resultPips: null, mfeR: null, mfePips: null, dayR: null };
 }
 
-const isPairOff = (pairsOff: PairsOff, row: WatchlistRow): boolean =>
-  (pairsOff[row.broker] ?? []).some(pair => sameSymbol(pair, row.symbol));
-
-// Each broker's active pairs (Visibility), or the pairs in its rows when its EA lists none.
-function pairsOfBrokers(rows: WatchlistRow[], active: Record<string, string[]>): Record<string, string[]> {
-  const pairs: Record<string, string[]> = {};
-  for (const row of rows) {
-    if (pairs[row.broker]) continue;
-    pairs[row.broker] = active[row.broker] ?? [...new Set(rows.filter(r => r.broker === row.broker).map(r => r.symbol))];
-  }
-  return pairs;
-}
-
 // Spec 073: the Watchlist section; Schemas lives in Desk. The broker filter sits
 // in the tab bar, as in Stats.
 export function WatchlistPage() {
@@ -62,7 +49,7 @@ export function WatchlistPage() {
   const [detail, setDetail] = useState<DetailQuery | null>(null);
   const [target, setTarget] = useLocalStorage('watchlist.target', 0);
   const [fromHour, setFromHour] = useLocalStorage('watchlist.from', DAY_START_HOUR);
-  const [pairsOff, setPairsOff] = useLocalStorage<PairsOff>('watchlist.pairsOff', {});
+  const [pairsOff, setPairsOff] = useLocalStorage<PairsOff>(PAIRS_OFF_KEY, {});
 
   const visible = rows.filter(row => isBrokerVisible(visibility, row.broker) && isSymbolVisible(visibility, row.broker, row.symbol));
   const brokers = [...new Set(visible.map(row => row.broker))].sort((a, b) => a.localeCompare(b));

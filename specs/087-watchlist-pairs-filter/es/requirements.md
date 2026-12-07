@@ -19,6 +19,7 @@ El engine ya puede saltarse los pares apagados de una cuenta (spec 086). La watc
 - CA 4. CUANDO se recarga la página ENTONCES la elección se conserva en ese dispositivo, por broker.
 - CA 5. CUANDO todos los pares de los brokers mostrados están apagados ENTONCES la lista muestra su estado vacío.
 - CA 6. En móvil el panel se abre a todo el ancho y las fichas pasan de línea.
+- CA 7. CUANDO el usuario abre Watchlist › Stats ENTONCES el mismo filtro Pairs está junto a Broker, comparte la misma elección y los pares apagados salen de los gráficos y del resumen.
 
 ## Fuera de alcance
-- Enlazar con los pares del engine (spec 086); guardar la elección en el servidor; la pestaña Stats y el detalle de la señal.
+- Enlazar con los pares del engine (spec 086); guardar la elección en el servidor; el detalle de la señal.
