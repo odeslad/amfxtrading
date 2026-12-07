@@ -138,6 +138,39 @@
   position: relative;
 }
 
+.cardActive {
+  border-left: 3px solid var(--orange);
+  animation: cardPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes cardPulse {
+  0%, 100% { background: transparent; }
+  50% { background: var(--tint-orange); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cardActive {
+    animation: none;
+    background: var(--tint-orange);
+  }
+}
+
+.activeArrow {
+  font-size: var(--text-sm);
+  line-height: 1;
+  animation: arrowBlink 0.7s infinite;
+}
+
+@keyframes arrowBlink {
+  50% { opacity: 0.25; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .activeArrow {
+    animation: none;
+  }
+}
+
 .cardDetail {
   position: absolute;
   right: 12px;

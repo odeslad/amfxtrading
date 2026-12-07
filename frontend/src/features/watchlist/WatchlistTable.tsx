@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Badge, EmptyState, IconButton, Loading, StatusDot, Table, type TableColumn, type TableSort } from '../../shared/ui';
+import { Badge, EmptyState, IconButton, Loading, Table, type TableColumn, type TableSort } from '../../shared/ui';
 import { IconBulletList } from '../../shared/ui/icons';
 import { useLocalStorage } from '../../lib/useLocalStorage';
 import type { WatchlistRow } from './useWatchlist';
@@ -111,12 +111,14 @@ const columnsOf = (detail: DetailProps): TableColumn<WatchlistRow>[] => [
 ];
 
 function ActiveMark({ row }: { row: WatchlistRow }) {
-  return row.active ? <StatusDot state="active" label="Entry active" /> : null;
+  if (!row.active) return null;
+  const buy = row.direction === 'buy';
+  return <span className={`${styles.activeArrow} ${buy ? styles.buy : styles.sell}`} role="img" aria-label={`Entry active · ${buy ? 'buy' : 'sell'}`}>{buy ? '▲' : '▼'}</span>;
 }
 
 function WatchCard({ row, ...detail }: DetailProps & { row: WatchlistRow }) {
   return (
-    <div className={styles.cardWrap}>
+    <div className={`${styles.cardWrap} ${row.active ? styles.cardActive : ''}`}>
       <Link className={styles.card} to={chartLink(row)}>
       <div className={styles.cardTop}>
         <span className={styles.cardPair}>{row.symbol} <span className={sideClass(row)}>{row.direction.toUpperCase()}</span> <ActiveMark row={row} /></span>
@@ -152,6 +154,7 @@ export function WatchlistTable({ rows, loading, detailKey, onDetail, caption, li
         columns={columnsOf({ detailKey, onDetail })}
         rows={sorted}
         rowKey={rowKey}
+        rowTone={row => (row.active ? 'alert' : undefined)}
         sort={sort ?? undefined}
         onSort={changeSort}
         renderCard={row => <WatchCard row={row} detailKey={detailKey} onDetail={onDetail} />}

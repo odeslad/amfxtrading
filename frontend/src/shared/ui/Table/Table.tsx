@@ -4,7 +4,7 @@ import styles from './Table.module.css';
 
 export type ColumnAlign = 'left' | 'right' | 'center';
 export type SortDirection = 'asc' | 'desc';
-export type RowTone = 'selected' | 'error' | 'marked' | 'muted';
+export type RowTone = 'selected' | 'error' | 'marked' | 'muted' | 'alert';
 
 export interface TableColumn<Row> {
   key: string;

@@ -82,6 +82,26 @@
   background: var(--tint-selected);
 }
 
+.alert td {
+  animation: alertPulse 1.4s ease-in-out infinite;
+}
+
+.alert td:first-child {
+  box-shadow: inset 3px 0 0 var(--orange);
+}
+
+@keyframes alertPulse {
+  0%, 100% { background: transparent; }
+  50% { background: var(--tint-orange); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alert td {
+    animation: none;
+    background: var(--tint-orange);
+  }
+}
+
 .muted td {
   color: var(--muted);
 }
