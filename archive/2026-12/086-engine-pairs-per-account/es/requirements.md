@@ -1,7 +1,7 @@
 # 086 — Pares del engine por cuenta
 
-> Estado: **borrador**
-> Sigue a: [082 — Ajustes del engine por cuenta](../../082-engine-account-settings/es/requirements.md)
+> Estado: **cerrada**
+> Sigue a: [082 — Ajustes del engine por cuenta](../../../../specs/082-engine-account-settings/es/requirements.md)
 
 ## Contexto
 Cada cuenta del engine (spec 082) opera las señales de todos los pares que envía su broker. El operador quiere elegir, por cuenta, qué pares opera el engine.

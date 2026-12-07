@@ -1,7 +1,7 @@
 # 086 — Engine pairs per account
 
-> Status: **draft**
-> Follows: [082 — Engine settings per account](../../082-engine-account-settings/en/requirements.md)
+> Status: **closed**
+> Follows: [082 — Engine settings per account](../../../../specs/082-engine-account-settings/en/requirements.md)
 
 ## Context
 Each engine account (spec 082) trades the signals of every pair its broker sends. The trader wants to choose, per account, which pairs the engine trades.
