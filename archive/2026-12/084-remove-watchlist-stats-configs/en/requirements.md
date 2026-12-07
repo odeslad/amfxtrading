@@ -1,7 +1,7 @@
 # 084 — Remove the watchlist stats configs
 
-> Status: **draft**
-> Undoes the saved configurations of [076-watchlist-day-r-stats](../../076-watchlist-day-r-stats/en/requirements.md).
+> Status: **closed**
+> Undoes the saved configurations of [076-watchlist-day-r-stats](../../../../specs/076-watchlist-day-r-stats/en/requirements.md).
 
 ## Context
 Watchlist › Stats lets the trader save named filter sets (broker, From, Target, range). The trader will not use them and wants them gone, screen to database.
