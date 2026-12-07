@@ -310,6 +310,12 @@ export function syncEnginePositions(broker: string, positions: EnginePosition[],
   }
 }
 
+// Spec 085: whether the engine still manages this ticket (released once changed by hand or ended).
+export function isEngineManaged(broker: string, ticket: number): boolean {
+  for (const entry of entries.values()) if (entry.broker === broker && entry.ticket === ticket) return true;
+  return false;
+}
+
 // Restart: the entries not done come back; their stop and target are taken from the account.
 export async function loadEngineEntries(): Promise<void> {
   const rows = await db.engineEntry.findMany({ where: { state: { not: 'done' } } });

@@ -40,7 +40,7 @@ vi.mock('../db/client', () => ({
   },
 }));
 
-import { evaluateEngineTicks, loadEngineEntries, onEngineSignals, resetEngineForTests, syncEnginePositions } from './engine';
+import { evaluateEngineTicks, loadEngineEntries, onEngineSignals, isEngineManaged, resetEngineForTests, syncEnginePositions } from './engine';
 import type { SignalRecord } from '../watchlist/watchlist-rules';
 import type { TickData } from '../bridge/pipe-reader';
 
@@ -172,7 +172,10 @@ describe('engine', () => {
     await heard([signal(60)]);
     syncEnginePositions('demo', [{ ticket: 100, symbol: 'EURUSD', type: 0, sl: 1.0990, tp: 0 }], 0);
     expect(mocks.rows[0].state).toBe('open');
+    expect(isEngineManaged('demo', 100)).toBe(true);
+    expect(isEngineManaged('ftmo', 100)).toBe(false);
     syncEnginePositions('demo', [{ ticket: 100, symbol: 'EURUSD', type: 0, sl: 1.0995, tp: 0 }], 0);
+    expect(isEngineManaged('demo', 100)).toBe(false);
     await flush();
     expect(mocks.rows[0]).toMatchObject({ state: 'done', reason: 'manual' });
 

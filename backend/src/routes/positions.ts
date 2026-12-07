@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { getAllPositions } from '../store/positions';
 import { setColor, getAllColors } from '../store/positionColors';
 import { getBid, getAsk } from '../store/ticks';
+import { isEngineManaged } from '../engine/engine';
 import { asyncRoute } from '../middleware/asyncRoute';
 import { bodyRecord, nonEmptyString, integer, optionalString } from '../middleware/parse';
 
@@ -15,6 +16,7 @@ router.get('/live', asyncRoute(async (_req, res) => {
     ...rest,
     positions: (positions as { ticket: number; symbol: string }[]).map(p => ({
       ...p,
+      engineManaged: isEngineManaged(broker, p.ticket),
       color: colors.get(`${broker}:${p.ticket}`) ?? '',
       currentBid: getBid(broker, p.symbol) ?? null,
       currentAsk: getAsk(broker, p.symbol) ?? null,

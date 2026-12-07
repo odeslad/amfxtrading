@@ -6,6 +6,7 @@ import { config } from '../config';
 import { getBid, getAsk } from '../store/ticks';
 import type { PnlValues } from '../store/day-pnl';
 import { isAllowedOrigin, tokenFromCookie, sendDecision, parseSubscription, tickKey, HEARTBEAT_MS, SUBSCRIBE_MAX_PAYLOAD } from './policy';
+import { isEngineManaged } from '../engine/engine';
 
 interface Client extends WebSocket {
   userId: number;
@@ -118,8 +119,9 @@ export function createWss(server: Server) {
   return {
     broadcastTicks,
     broadcastPositions(broker: string, positions: unknown, currency: string, brokerOffset: number) {
-      const enriched = (positions as { symbol: string }[]).map(p => ({
+      const enriched = (positions as { ticket: number; symbol: string }[]).map(p => ({
         ...p,
+        engineManaged: isEngineManaged(broker, p.ticket),
         currentBid: getBid(broker, p.symbol) ?? null,
         currentAsk: getAsk(broker, p.symbol) ?? null,
       }));
