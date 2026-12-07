@@ -17,6 +17,7 @@ The backend knows which tickets the engine manages (its live entries). It adds `
 
 ## Mockup
 https://claude.ai/artifact/1Nk2y5dkYAk6R4wjfkYKW2 — desktop Positions table (managed, released, manual) and mobile cards.
+Icon: option A (rounded gear) replaces the old gear everywhere, closed trades included.
 
 ## Risks
 - With `FEATURE_ALERTS=false` (local backend) the engine does not sync, so every engine position shows as released locally. Acceptable.

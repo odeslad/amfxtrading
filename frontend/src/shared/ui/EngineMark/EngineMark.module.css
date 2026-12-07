@@ -4,3 +4,7 @@
   color: var(--blue);
   flex-shrink: 0;
 }
+
+.released {
+  color: var(--disabled);
+}

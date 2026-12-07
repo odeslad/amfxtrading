@@ -48,7 +48,7 @@ export function PositionCard({ position: p, pnlMode, balance, color, groupColor,
           <span className={styles.symbolCell}>
             {groupColor && <GroupStar color={groupColor} />}
             <ColorBadge broker={p.broker!} ticket={p.ticket} color={color} onColorChange={onColorChange} />
-            {isEngineMagic(p.magic) && <EngineMark />}
+            {isEngineMagic(p.magic) && <EngineMark state={p.engineManaged === false ? 'released' : 'managed'} />}
             <span className={p.type === 0 ? styles.buy : styles.sell}>{p.symbol}</span>
           </span>
           <span className={styles.value}>{fmt(p.openPrice, 5)}</span>

@@ -51,7 +51,7 @@ export function OrderCard({ order: p, color, groupColor, onColorChange, onEdit, 
           <span className={styles.symbolCell}>
             {groupColor && <GroupStar color={groupColor} />}
             <ColorBadge broker={p.broker!} ticket={p.ticket} color={color} onColorChange={onColorChange} />
-            {isEngineMagic(p.magic) && <EngineMark />}
+            {isEngineMagic(p.magic) && <EngineMark state={p.engineManaged === false ? 'released' : 'managed'} />}
             <span className={isBuySide(p.type) ? styles.buy : styles.sell}>{p.symbol}</span>
           </span>
           <span className={styles.value}>{fmt(p.openPrice, 5)}</span>

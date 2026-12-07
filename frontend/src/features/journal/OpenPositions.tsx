@@ -172,7 +172,7 @@ export function OpenPositions({ filters, onOptionsChange, onBulkChange }: OpenPo
                       color={colors.get(posKey(p.broker!, p.ticket))}
                       onColorChange={onColorChange}
                     />
-                    {isEngineMagic(p.magic) && <EngineMark />}
+                    {isEngineMagic(p.magic) && <EngineMark state={p.engineManaged === false ? 'released' : 'managed'} />}
                     <span className={p.type === 0 ? styles.buy : styles.sell}>{p.symbol}</span>
                   </span>
                 </td>

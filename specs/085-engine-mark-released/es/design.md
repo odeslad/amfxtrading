@@ -17,6 +17,7 @@ El backend sabe qué tickets gestiona el engine (sus entradas vivas). Añade `en
 
 ## Maqueta
 https://claude.ai/artifact/1Nk2y5dkYAk6R4wjfkYKW2 — tabla de Positions en escritorio (gestionada, soltada, manual) y tarjetas de móvil.
+Icono: opción A (engranaje redondeado) sustituye al antiguo en todas partes, cerradas incluidas.
 
 ## Riesgos
 - Con `FEATURE_ALERTS=false` (backend local) el engine no sincroniza, así que en local todas las posiciones del engine salen soltadas. Aceptable.

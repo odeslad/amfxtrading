@@ -36,6 +36,7 @@ export interface Position {
   currentBid?: number | null;
   currentAsk?: number | null;
   magic?: number;
+  engineManaged?: boolean;
 }
 
 export type PositionColor = 'orange' | 'blue' | 'green' | 'red' | 'gold';

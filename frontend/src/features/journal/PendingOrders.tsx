@@ -131,7 +131,7 @@ export function PendingOrders({ filters, onOptionsChange, onGroupChange, onEdit,
                         color={colors.get(posKey(p.broker!, p.ticket))}
                         onColorChange={onColorChange}
                       />
-                      {isEngineMagic(p.magic) && <EngineMark />}
+                      {isEngineMagic(p.magic) && <EngineMark state={p.engineManaged === false ? 'released' : 'managed'} />}
                       <span className={isBuySide(p.type) ? styles.buy : styles.sell}>{p.symbol}</span>
                     </span>
                   </td>
