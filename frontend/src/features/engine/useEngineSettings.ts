@@ -15,6 +15,7 @@ export interface AccountSettings {
   pauseTo: number;
   spreadRatio: number;
   spreadWindow: number;
+  pairsOff: string[];
 }
 
 export interface EngineSettings {

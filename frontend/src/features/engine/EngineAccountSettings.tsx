@@ -3,6 +3,8 @@ import { FROM_HOURS, hourLabel, TARGETS } from '../watchlist/watchlistFormat';
 import {
   PAUSE_FROM_OPTIONS, PAUSE_TO_OPTIONS, RISK_OPTIONS, SPREAD_RATIO_OPTIONS, SPREAD_WINDOW_OPTIONS, clockLabel, ratioLabel, targetLabel,
 } from './engineOptions';
+import { useVisibility } from '../../lib/visibility';
+import { EnginePairs } from './EnginePairs';
 import type { AccountChange, AccountSettings } from './useEngineSettings';
 import styles from './EngineSettings.module.css';
 
@@ -13,6 +15,8 @@ interface EngineAccountSettingsProps {
 
 // Spec 082: the chosen account's settings; each change is saved at once and applies from its next signal.
 export function EngineAccountSettings({ account, onChange }: EngineAccountSettingsProps) {
+  const visibility = useVisibility();
+  const pairs = visibility.activeSymbols[account.broker] ?? [];
   const id = (name: string) => `engine-${account.broker}-${name}`;
   const title = (
     <span className={styles.state}>
@@ -49,6 +53,9 @@ export function EngineAccountSettings({ account, onChange }: EngineAccountSettin
             {PAUSE_TO_OPTIONS.map(minutes => <option key={minutes} value={minutes}>{clockLabel(minutes)}</option>)}
           </Select>
         </div>
+      </Row>
+      <Row label="Pairs" hint="Signals of a pair turned off are skipped">
+        <EnginePairs pairs={pairs} pairsOff={account.pairsOff} onChange={pairsOff => onChange({ pairsOff })} />
       </Row>
       <Row label="Spread filter" hint="Skip a signal when the spread is over the limit × its average; Off = never skip">
         <div className={styles.pair}>
