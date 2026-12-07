@@ -20,4 +20,3 @@ export const pauseLabel = (pauseFrom: number, pauseTo: number): string => `${clo
 
 export const spreadLabel = (ratio: number, windowMin: number): string => (ratio === 0 ? 'Off' : `${ratio}× / ${windowMin}m`);
 
-export const pairsOnCount = (pairs: string[], pairsOff: string[]): number => pairs.filter(p => !pairsOff.includes(p)).length;

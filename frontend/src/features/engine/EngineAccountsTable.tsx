@@ -1,6 +1,6 @@
-import { LinkButton, StatusDot, Table, type TableColumn } from '../../shared/ui';
+import { LinkButton, StatusDot, Table, type TableColumn, pairsOnCount } from '../../shared/ui';
 import { hourLabel } from '../watchlist/watchlistFormat';
-import { pairsOnCount, pauseLabel, spreadLabel, targetLabel } from './engineOptions';
+import { pauseLabel, spreadLabel, targetLabel } from './engineOptions';
 import { useVisibility } from '../../lib/visibility';
 import type { AccountSettings } from './useEngineSettings';
 import styles from './EngineSettings.module.css';

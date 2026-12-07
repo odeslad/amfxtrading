@@ -31,6 +31,7 @@ import {
   Tabs,
   Toolbar,
   Chip,
+  PairPicker,
   ColorPicker,
   DateInput,
   Field,
@@ -135,6 +136,7 @@ export function UiCatalogPage() {
   const [side, setSide] = useState<Side>('buy');
   const [range, setRange] = useState<Range>('24h');
   const [preset, setPreset] = useState('A');
+  const [pairsOff, setPairsOff] = useState<string[]>(['USDCAD']);
   const [ratios, setRatios] = useState(['1:2', '1:3']);
   const [color, setColor] = useState('#3a7bd5');
   const [dateTime, setDateTime] = useState('21/11/2026 09:30');
@@ -366,6 +368,11 @@ export function UiCatalogPage() {
           <Chip locked title="Has open positions">GBPJPY</Chip>
           <Chip disabled>Disabled</Chip>
         </div>
+      </section>
+
+      <section className={styles.block}>
+        <h2 className={styles.heading}>PairPicker</h2>
+        <PairPicker title="Demo" pairs={['EURUSD', 'GBPJPY', 'USDCAD', 'AUDUSD']} pairsOff={pairsOff} onChange={setPairsOff} />
       </section>
 
       <section className={styles.block}>
