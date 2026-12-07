@@ -38,6 +38,7 @@ export interface AccountSettingsValue {
   pauseTo: number;
   spreadRatio: number;
   spreadWindow: number;
+  pairsOff: string[];
 }
 
 interface LiveEntry {
@@ -119,7 +120,7 @@ const roundTo = (price: number, symbol: string): number => {
 const nextCommandId = (): string => `eng_${Date.now().toString(36)}_${(commandSeq++).toString(36)}`;
 
 export const ACCOUNT_DEFAULTS: AccountSettingsValue = {
-  on: false, fromHour: 23, target: 0, spreadSaving: true, riskPct: 0.5, pauseFrom: 22 * 60 + 45, pauseTo: 2 * 60, spreadRatio: 2, spreadWindow: 10,
+  on: false, fromHour: 23, target: 0, spreadSaving: true, riskPct: 0.5, pauseFrom: 22 * 60 + 45, pauseTo: 2 * 60, spreadRatio: 2, spreadWindow: 10, pairsOff: [],
 };
 
 export async function getMasterOn(): Promise<boolean> {
@@ -127,9 +128,10 @@ export async function getMasterOn(): Promise<boolean> {
   return row.on;
 }
 
-const accountValue = (row: AccountSettingsValue): AccountSettingsValue => ({
+const accountValue = (row: Omit<AccountSettingsValue, 'pairsOff'> & { pairsOff: string[] | null }): AccountSettingsValue => ({
   on: row.on, fromHour: row.fromHour, target: row.target, spreadSaving: row.spreadSaving, riskPct: row.riskPct,
   pauseFrom: row.pauseFrom, pauseTo: row.pauseTo, spreadRatio: row.spreadRatio, spreadWindow: row.spreadWindow,
+  pairsOff: row.pairsOff ?? [],
 });
 
 // Every given broker, with the defaults (off) where it has no row.
@@ -248,6 +250,7 @@ export async function onEngineSignals({ broker, symbol, m5Time, signals }: PairS
   const settings = await getAccountSettings(broker);
   if (!settings.on) return;
   if (!crossedFrom(signal.crossAt, settings.fromHour)) return;
+  if (settings.pairsOff.includes(symbol)) { record({ broker, symbol, crossAt, direction: signal.direction }, 'skip', 'Pair off'); return; }
   if (!inOpeningHours(signal.crossAt, settings.pauseFrom, settings.pauseTo)) {
     record({ broker, symbol, crossAt, direction: signal.direction }, 'skip', `Outside ${clockText(settings.pauseTo)}–${clockText(settings.pauseFrom)}`);
     return;

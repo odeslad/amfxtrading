@@ -5,7 +5,7 @@ vi.mock('../db/client', () => ({ db: {} }));
 
 import { parseAccountSettings, parseEventsQuery, parseMasterSwitch, settingsText } from './engine';
 
-const valid = { on: true, fromHour: 23, target: 2, spreadSaving: true, riskPct: 0.5, pauseFrom: 1365, pauseTo: 120, spreadRatio: 2, spreadWindow: 10 };
+const valid = { on: true, fromHour: 23, target: 2, spreadSaving: true, riskPct: 0.5, pauseFrom: 1365, pauseTo: 120, spreadRatio: 2, spreadWindow: 10, pairsOff: [] as string[] };
 
 describe('parseMasterSwitch', () => {
   it('reads on and nothing else', () => {
@@ -35,6 +35,13 @@ describe('parseAccountSettings', () => {
     expect(() => parseAccountSettings({ ...valid, spreadWindow: 20 })).toThrow('spreadWindow');
     expect(() => parseAccountSettings({ ...valid, riskPct: undefined })).toThrow('riskPct');
   });
+
+  it('reads the pairs turned off: a list of unique names', () => {
+    expect(parseAccountSettings({ ...valid, pairsOff: ['EURGBP', 'GBPCAD'] }).pairsOff).toEqual(['EURGBP', 'GBPCAD']);
+    expect(() => parseAccountSettings({ ...valid, pairsOff: undefined })).toThrow('pairsOff');
+    expect(() => parseAccountSettings({ ...valid, pairsOff: ['EURGBP', 'EURGBP'] })).toThrow('pairsOff');
+    expect(() => parseAccountSettings({ ...valid, pairsOff: [''] })).toThrow('pairsOff');
+  });
 });
 
 describe('parseEventsQuery', () => {
@@ -53,7 +60,8 @@ describe('parseEventsQuery', () => {
 
 describe('settingsText', () => {
   it('reads like the screen', () => {
-    expect(settingsText({ ...valid, fromHour: 8 })).toBe('On · From 08:00 · Target 2R · Risk 0.5% · Pause 22:45–02:00 · Spread 2×/10m · spread saving on');
-    expect(settingsText({ ...valid, on: false, target: 0, spreadSaving: false, riskPct: 1, spreadRatio: 0 })).toBe('Off · From 23:00 · Target Off · Risk 1% · Pause 22:45–02:00 · Spread off · spread saving off');
+    expect(settingsText({ ...valid, fromHour: 8 })).toBe('On · From 08:00 · Target 2R · Risk 0.5% · Pause 22:45–02:00 · Spread 2×/10m · spread saving on · All pairs');
+    expect(settingsText({ ...valid, on: false, target: 0, spreadSaving: false, riskPct: 1, spreadRatio: 0 })).toBe('Off · From 23:00 · Target Off · Risk 1% · Pause 22:45–02:00 · Spread off · spread saving off · All pairs');
+    expect(settingsText({ ...valid, pairsOff: ['EURGBP', 'GBPCAD'] })).toMatch(/ · Pairs off: EURGBP, GBPCAD$/);
   });
 });

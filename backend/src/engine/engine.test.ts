@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   sendCommand: vi.fn(),
   master: { on: true },
-  settings: { on: true, brokers: ['demo'], fromHour: 23, target: 0, spreadSaving: true, riskPct: 0.5, pauseFrom: 1365, pauseTo: 120, spreadRatio: 2, spreadWindow: 10 },
+  settings: { on: true, brokers: ['demo'], fromHour: 23, target: 0, spreadSaving: true, riskPct: 0.5, pauseFrom: 1365, pauseTo: 120, spreadRatio: 2, spreadWindow: 10, pairsOff: [] as string[] },
   rows: [] as { id: number; state: string; reason?: string; ticket?: number | null }[],
   bid: 1.1000,
   ask: 1.1002,
@@ -71,7 +71,7 @@ beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   mocks.rows.length = 0;
   mocks.master.on = true;
-  Object.assign(mocks.settings, { on: true, brokers: ['demo'], fromHour: 23, target: 0, spreadSaving: true, riskPct: 0.5, pauseFrom: 1365, pauseTo: 120, spreadRatio: 2, spreadWindow: 10 });
+  Object.assign(mocks.settings, { on: true, brokers: ['demo'], fromHour: 23, target: 0, spreadSaving: true, riskPct: 0.5, pauseFrom: 1365, pauseTo: 120, spreadRatio: 2, spreadWindow: 10, pairsOff: [] as string[] });
   mocks.bid = 1.1000;
   mocks.ask = 1.1002;
   mocks.sendCommand.mockResolvedValue(ok(100));
@@ -145,6 +145,17 @@ describe('engine', () => {
     await flush();
     expect(sent(1)).toMatchObject({ action: 'close', ticket: 100 });
     expect(mocks.rows[0]).toMatchObject({ state: 'done', reason: 'day end' });
+  });
+
+  it('spec 086: a pair turned off is skipped, and its open trade still closes at the next signal', async () => {
+    mocks.ask = 1.0999;
+    await heard([signal(60)]);
+    mocks.settings.pairsOff = ['EURUSD'];
+    await heard([signal(60), signal(90)]);
+    expect(mocks.sendCommand).toHaveBeenCalledTimes(2);
+    expect(sent(1)).toMatchObject({ action: 'close' });
+    await heard([signal(60)], 'GBPUSD');
+    expect(mocks.sendCommand).toHaveBeenCalledTimes(3);
   });
 
   it('AC 8: off still closes the open trade at the next signal', async () => {

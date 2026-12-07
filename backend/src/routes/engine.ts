@@ -41,6 +41,7 @@ export function parseAccountSettings(raw: unknown): AccountSettingsValue {
     pauseTo: oneOf(body, 'pauseTo', PAUSE_TO_OPTIONS),
     spreadRatio: oneOf(body, 'spreadRatio', SPREAD_RATIO_OPTIONS),
     spreadWindow: oneOf(body, 'spreadWindow', SPREAD_WINDOW_OPTIONS),
+    pairsOff: parsePairsOff(body.pairsOff),
   };
 }
 
@@ -48,6 +49,16 @@ function oneOf(body: Record<string, unknown>, key: string, options: number[]): n
   const value = body[key];
   if (typeof value !== 'number' || !options.includes(value)) throw new BadRequest(`${key} must be one of ${options.join(', ')}`);
   return value;
+}
+
+const MAX_PAIRS = 64;
+
+function parsePairsOff(value: unknown): string[] {
+  if (!Array.isArray(value) || value.length > MAX_PAIRS) throw new BadRequest(`pairsOff must be a list of at most ${MAX_PAIRS} pairs`);
+  if (value.some(p => typeof p !== 'string' || p === '') || new Set(value).size !== value.length) {
+    throw new BadRequest('pairsOff must hold unique pair names');
+  }
+  return value as string[];
 }
 
 const MAX_EVENTS = 200;
@@ -71,7 +82,8 @@ export const settingsText = (s: AccountSettingsValue): string =>
   [s.on ? 'On' : 'Off', `From ${String(s.fromHour).padStart(2, '0')}:00`, `Target ${s.target > 0 ? `${s.target}R` : 'Off'}`,
     `Risk ${s.riskPct}%`, `Pause ${clockText(s.pauseFrom)}–${clockText(s.pauseTo)}`,
     s.spreadRatio > 0 ? `Spread ${s.spreadRatio}×/${s.spreadWindow}m` : 'Spread off',
-    `spread saving ${s.spreadSaving ? 'on' : 'off'}`].join(' · ');
+    `spread saving ${s.spreadSaving ? 'on' : 'off'}`,
+    s.pairsOff.length > 0 ? `Pairs off: ${s.pairsOff.join(', ')}` : 'All pairs'].join(' · ');
 
 const knownBrokers = (): string[] => config.brokers.map(b => b.name).sort((a, b) => a.localeCompare(b));
 
