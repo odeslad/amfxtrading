@@ -13,6 +13,8 @@ import { useBuildInfo } from '../../lib/useBuildInfo';
 import { loadEntryGroups, setEntryGroups } from '../../lib/useEntryGroups';
 import type { EntryGroup } from '../../lib/entryGroups';
 import { loadVisibility, setBrokerSymbols, type BrokerSymbolsState } from '../../lib/visibility';
+import { useLivePositionsFeed } from '../../features/journal/useLivePositions';
+import { PinnedPositions } from './PinnedPositions';
 import styles from './AppLayout.module.css';
 
 const DESKTOP_QUERY = '(min-width: 769px)';
@@ -29,6 +31,7 @@ export function AppLayout() {
   const build = useBuildInfo();
   const navigate = useNavigate();
   const alertNotices = useAlertNotices();
+  useLivePositionsFeed();
 
   useEffect(() => {
     const ac = new AbortController();
@@ -117,6 +120,7 @@ export function AppLayout() {
               <span className={styles.navLabel}>{label}</span>
             </NavLink>
           ))}
+          <div className={styles.pinned}><PinnedPositions /></div>
         </nav>
 
         <main className={styles.main}>

@@ -42,6 +42,10 @@ export interface LiveSnapshot {
 let snapshot: LiveSnapshot = { positions: [], colors: new Map() };
 const listeners = new Set<() => void>();
 const signatures = new Map<string, string>();
+const reportedBrokers = new Set<string>();
+
+// Brokers whose list has arrived at least once (spec 090: pins wait for them).
+export const getReportedBrokers = (): Set<string> => reportedBrokers;
 
 function publish(next: Partial<LiveSnapshot>): void {
   snapshot = { ...snapshot, ...next };
@@ -88,7 +92,7 @@ export function useLivePositionsByKeys(keys: string[] | null): Position[] | null
 }
 
 // Runs the feed: one REST snapshot merged with the WebSocket `positions` stream.
-// Mount it once (the Journal page); it holds no React state of its own.
+// Mount it once (the app layout, spec 090); it holds no React state of its own.
 export function useLivePositionsFeed(): void {
   // Brokers already refreshed by the WebSocket; the REST snapshot must not overwrite them.
   const wsBrokersRef = useRef(new Set<string>());
@@ -100,6 +104,7 @@ export function useLivePositionsFeed(): void {
         const colors = new Map(snapshot.colors);
         // The store outlives the page: the brokers this snapshot brings replace their rows,
         // never pile on top of the ones a previous visit left behind.
+        for (const { broker } of brokers) reportedBrokers.add(broker);
         const restBrokers = brokers.filter(({ broker }) => !wsBrokersRef.current.has(broker));
         const replaced = new Set(restBrokers.map(({ broker }) => broker));
         const fresh = restBrokers
@@ -125,6 +130,7 @@ export function useLivePositionsFeed(): void {
     const msg = data as { type: string; broker: string; currency?: string; brokerOffset?: number; positions: Position[] };
     if (msg.type !== 'positions') return;
     wsBrokersRef.current.add(msg.broker);
+    reportedBrokers.add(msg.broker);
     const sig = signature(msg.positions);
     if (signatures.get(msg.broker) === sig) return;
     signatures.set(msg.broker, sig);

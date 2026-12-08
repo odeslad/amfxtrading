@@ -20,7 +20,7 @@ import { useLocalStorage } from '../../lib/useLocalStorage';
 import { addToast } from '../../lib/toast';
 import { type Position, TYPE_LABEL, fmt } from './utils/position';
 import { normalizeDateRange } from './utils/dateRange';
-import { useLivePositionsFeed, useLivePositionsByKeys, posKey } from './useLivePositions';
+import { useLivePositionsByKeys, posKey } from './useLivePositions';
 import styles from './JournalPage.module.css';
 
 type Tab = 'accounts' | 'open' | 'orders' | 'closed';
@@ -71,9 +71,6 @@ export function JournalPage() {
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  // The feed runs here; the tabs subscribe to it themselves (spec 019).
-  useLivePositionsFeed();
 
   const [openOptions, setOpenOptions] = useState<FilterOptions>(DEFAULT_OPTIONS);
   const [orderOptions, setOrderOptions] = useState<FilterOptions>(DEFAULT_OPTIONS);
