@@ -1,6 +1,6 @@
 # 088 — Collapsible candle sync
 
-> Status: **draft**
+> Status: **closed**
 
 ## Context
 Settings › Data (spec 049) shows one open block per broker with a five-row table each. With six brokers the page needs a lot of scrolling to find the one to sync.

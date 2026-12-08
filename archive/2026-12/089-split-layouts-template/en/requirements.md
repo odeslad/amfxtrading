@@ -1,7 +1,7 @@
 # 089 — Split layouts show the MA template
 
-> Status: **draft**
-> Follows: [063 — Split layouts](../../../archive/2026-11/063-split-layouts/en/requirements.md) and spec 052 (MA templates)
+> Status: **closed**
+> Follows: [063 — Split layouts](../../../../archive/2026-11/063-split-layouts/en/requirements.md) and spec 052 (MA templates)
 
 ## Context
 A split layout stores broker, pair and timeframe per side; the moving averages each chart draws come from the MA template rule of spec 052 (broker + timeframe → broker → default). The layout never shows which template that is, so the user can't see the strategy each side will open with.

@@ -1,7 +1,7 @@
 # 089 — Los split layouts muestran la plantilla de medias
 
-> Estado: **borrador**
-> Sigue a: [063 — Split layouts](../../../archive/2026-11/063-split-layouts/es/requirements.md) y spec 052 (plantillas de medias)
+> Estado: **cerrada**
+> Sigue a: [063 — Split layouts](../../../../archive/2026-11/063-split-layouts/es/requirements.md) y spec 052 (plantillas de medias)
 
 ## Contexto
 Un split layout guarda broker, par y temporalidad por lado; las medias que dibuja cada gráfico salen de la regla de plantillas de la spec 052 (broker + temporalidad → broker → por defecto). El layout nunca muestra qué plantilla es, así que el usuario no ve con qué estrategia se abrirá cada lado.

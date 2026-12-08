@@ -1,6 +1,6 @@
 # 088 — Sincronización de velas plegable
 
-> Estado: **borrador**
+> Estado: **cerrada**
 
 ## Contexto
 Settings › Data (spec 049) muestra un bloque abierto por broker con una tabla de cinco filas cada uno. Con seis brokers hay que hacer mucho scroll para encontrar el que se quiere sincronizar.
