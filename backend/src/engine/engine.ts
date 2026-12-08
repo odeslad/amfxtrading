@@ -8,6 +8,8 @@ import { calculateLots } from '../services/sizing';
 import { getAccount } from '../store/accounts';
 import { getAllBids, getAsk, getBid } from '../store/ticks';
 import { recordEngineEvent, type EngineAction } from './engine-events';
+import type { AccountSettingsValue } from '../strategies/account-settings';
+import { getAccountSettings } from '../strategies/store';
 import type { Direction, SignalRecord } from '../watchlist/watchlist-rules';
 import type { PairSignals } from '../watchlist/watchlist';
 import {
@@ -28,19 +30,6 @@ const SPREAD_KEEP_MS = MAX_SPREAD_WINDOW_MIN * 60_000;
 const SPREAD_SAMPLE_MS = 1_000;
 
 // Spec 082: one set per account; the master switch sits apart.
-export interface AccountSettingsValue {
-  on: boolean;
-  fromHour: number;
-  target: number;
-  spreadSaving: boolean;
-  riskPct: number;
-  pauseFrom: number;
-  pauseTo: number;
-  spreadRatio: number;
-  spreadWindow: number;
-  pairsOff: string[];
-}
-
 interface LiveEntry {
   id: number;
   broker: string;
@@ -119,31 +108,9 @@ const roundTo = (price: number, symbol: string): number => {
 
 const nextCommandId = (): string => `eng_${Date.now().toString(36)}_${(commandSeq++).toString(36)}`;
 
-export const ACCOUNT_DEFAULTS: AccountSettingsValue = {
-  on: false, fromHour: 23, target: 0, spreadSaving: true, riskPct: 0.5, pauseFrom: 22 * 60 + 45, pauseTo: 2 * 60, spreadRatio: 2, spreadWindow: 10, pairsOff: [],
-};
-
 export async function getMasterOn(): Promise<boolean> {
   const row = await db.engineSettings.upsert({ where: { id: 1 }, create: { id: 1 }, update: {} });
   return row.on;
-}
-
-const accountValue = (row: Omit<AccountSettingsValue, 'pairsOff'> & { pairsOff: string[] | null }): AccountSettingsValue => ({
-  on: row.on, fromHour: row.fromHour, target: row.target, spreadSaving: row.spreadSaving, riskPct: row.riskPct,
-  pauseFrom: row.pauseFrom, pauseTo: row.pauseTo, spreadRatio: row.spreadRatio, spreadWindow: row.spreadWindow,
-  pairsOff: row.pairsOff ?? [],
-});
-
-// Every given broker, with the defaults (off) where it has no row.
-export async function getAccountsSettings(brokers: string[]): Promise<Map<string, AccountSettingsValue>> {
-  const rows = await db.engineAccountSettings.findMany({ where: { broker: { in: brokers } } });
-  const byBroker = new Map(rows.map(row => [row.broker, accountValue(row)]));
-  return new Map(brokers.map(broker => [broker, byBroker.get(broker) ?? ACCOUNT_DEFAULTS]));
-}
-
-async function getAccountSettings(broker: string): Promise<AccountSettingsValue> {
-  const row = await db.engineAccountSettings.findUnique({ where: { broker } });
-  return row ? accountValue(row) : ACCOUNT_DEFAULTS;
 }
 
 async function finish(entry: LiveEntry, reason: string, announce = true): Promise<void> {

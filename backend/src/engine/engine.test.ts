@@ -17,12 +17,13 @@ vi.mock('../store/ticks', () => ({
   getAsk: () => mocks.ask,
   getAllBids: () => new Map([['EURUSD', mocks.bid]]),
 }));
+vi.mock('../strategies/store', async () => {
+  const { ACCOUNT_DEFAULTS } = await vi.importActual<typeof import('../strategies/account-settings')>('../strategies/account-settings');
+  return { getAccountSettings: vi.fn(async (broker: string) => (mocks.settings.brokers.includes(broker) ? mocks.settings : ACCOUNT_DEFAULTS)) };
+});
 vi.mock('../db/client', () => ({
   db: {
     engineSettings: { upsert: vi.fn(async () => mocks.master) },
-    engineAccountSettings: {
-      findUnique: vi.fn(async ({ where }: { where: { broker: string } }) => (mocks.settings.brokers.includes(where.broker) ? mocks.settings : null)),
-    },
     engineEvent: { create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({ id: 1, at: new Date(), ...data })) },
     engineEntry: {
       create: vi.fn(async ({ data }: { data: { broker: string; symbol: string; crossAt: Date } }) => {

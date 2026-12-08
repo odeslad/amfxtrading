@@ -4,7 +4,9 @@ import { BadRequest, NotFound } from '../middleware/errors';
 import { bodyRecord } from '../middleware/parse';
 import { config } from '../config';
 import { db } from '../db/client';
-import { getAccountsSettings, getMasterOn, type AccountSettingsValue } from '../engine/engine';
+import { getMasterOn } from '../engine/engine';
+import type { AccountSettingsValue } from '../strategies/account-settings';
+import { getAccountsSettings, saveAccountSettings } from '../strategies/store';
 import {
   ENGINE_MAGIC, PAUSE_FROM_OPTIONS, PAUSE_TO_OPTIONS, RISK_OPTIONS, SPREAD_RATIO_OPTIONS, SPREAD_WINDOW_OPTIONS, clockText,
 } from '../engine/engine-rules';
@@ -104,7 +106,7 @@ router.put('/settings/:broker', asyncRoute(async (req, res) => {
   const broker = String(req.params.broker);
   if (!knownBrokers().includes(broker)) throw new NotFound(`unknown broker ${broker}`);
   const settings = parseAccountSettings(req.body);
-  await db.engineAccountSettings.upsert({ where: { broker }, create: { broker, ...settings }, update: settings });
+  await saveAccountSettings(broker, settings);
   void recordEngineEvent({ broker, action: 'settings', detail: settingsText(settings) });
   res.json({ broker, ...settings });
 }));
