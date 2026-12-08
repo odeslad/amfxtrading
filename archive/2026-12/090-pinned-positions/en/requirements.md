@@ -1,6 +1,6 @@
 # 090 — Pinned positions in the side menu
 
-> Status: **draft**
+> Status: **closed**
 
 ## Context
 Following an open position means going to Journal › Positions, which leaves the chart. The desktop side menu (44 px, opens on hover to 180 px) has free space below the sections.

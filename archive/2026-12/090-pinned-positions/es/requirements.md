@@ -1,6 +1,6 @@
 # 090 — Posiciones fijadas en el menú lateral
 
-> Estado: **borrador**
+> Estado: **cerrada**
 
 ## Contexto
 Seguir una posición abierta obliga a ir a Journal › Positions y salir del gráfico. El menú lateral de escritorio (44 px, se abre a 180 px al pasar el ratón) tiene hueco libre debajo de las secciones.
