@@ -2,7 +2,7 @@
 
 Cada tarea es un commit convencional; el proyecto compila tras cada una. Despliegue: solo backend.
 
-- [ ] 1. [db] `strategy_settings`, `strategy_variants`, `engine_account_settings.variantId` y la migración de datos (se mantienen las columnas antiguas) · **Verificar:** `prisma generate` + migración aplicada en una copia local, filas comprobadas · **Est:** 1 SP
+- [x] 1. [db] `strategy_settings`, `strategy_variants`, `engine_account_settings.variantId` y la migración de datos (se mantienen las columnas antiguas) · **Verificar:** `prisma generate` + migración aplicada en una copia local, filas comprobadas · **Est:** 1 SP
 - [ ] 2. [backend] Catálogo de estrategias, store, engine con ajustes compuestos y `/engine/settings` compatible · **Verificar:** lint + typecheck + test (composición, reparto compatible, engine sin cambios) · **Est:** 2 SP
 - [ ] 3. [backend] API `/strategies`, `PUT /engine/accounts/:broker`, WS `strategies` · **Verificar:** lint + typecheck + test (rutas, 409 al borrar en uso) · **Est:** 1,5 SP
 - [ ] 4. [db] Borrar las columnas movidas de `engine_account_settings` · **Verificar:** `prisma generate` + build + `prisma migrate diff` vacío · **Est:** 0,25 SP
