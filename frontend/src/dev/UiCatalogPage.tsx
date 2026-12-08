@@ -136,6 +136,7 @@ export function UiCatalogPage() {
   const [side, setSide] = useState<Side>('buy');
   const [range, setRange] = useState<Range>('24h');
   const [preset, setPreset] = useState('A');
+  const [sectionOpen, setSectionOpen] = useState(false);
   const [pairsOff, setPairsOff] = useState<string[]>(['USDCAD']);
   const [ratios, setRatios] = useState(['1:2', '1:3']);
   const [color, setColor] = useState('#3a7bd5');
@@ -429,6 +430,9 @@ export function UiCatalogPage() {
           </Section>
           <div className={styles.stack}>
             <Section title="[Broker 1]" accent="green" flush />
+            <Section title="[Collapsible]" accent="green" collapsible open={sectionOpen} onToggle={() => setSectionOpen(o => !o)} summary={<span>M5 2 047 · D1 1 681</span>}>
+              <Row label="Inside" inline><Checkbox aria-label="Inside" /></Row>
+            </Section>
             <Section title="[Broker 2]" accent="orange" flush />
             <Section title="[Broker 3]" accent="red" flush />
             <Toolbar
