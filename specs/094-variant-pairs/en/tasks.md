@@ -2,7 +2,7 @@
 
 Each task is one conventional commit. The project must build after every task. Tasks of different layers never share a commit. Deploy order: db + backend (tasks 1–3, one push) → frontend.
 
-- [ ] 1. [db] Add `strategy_variants.pairs` and fill it from `pairs_off` (AC 3); `pairs_off` stays for now · **Verify:** `prisma generate` + migration rehearsed on production inside `BEGIN … ROLLBACK` (demo variant → 6 pairs, darwinex → 21) · **Est:** 0.75 SP
+- [x] 1. [db] Add `strategy_variants.pairs` and fill it from `pairs_off` (AC 3); `pairs_off` stays for now · **Verify:** `prisma generate` + migration rehearsed on production inside `BEGIN … ROLLBACK` (demo variant → 6 pairs, darwinex → 21) · **Est:** 0.75 SP
 - [ ] 2. [backend] `CROSSES` / `crossOf`; variants API on `pairs`; compose and engine skip on the variant's pairs; remove `PUT /engine/settings/:broker` · **Verify:** lint + typecheck + test (compose, engine skip with a suffixed symbol, API refuses an empty list) · **Est:** 1.5 SP
 - [ ] 3. [db] Drop `strategy_variants.pairs_off` · **Verify:** `prisma generate` + backend build · **Est:** 0.25 SP
 - [ ] 4. [frontend] Update artboard 2 of the mockup; one pair block in the variants panel; Engine table on visible brokers with the variant's pairs; watchlist and Stats on `pairs`; pencil hint and button spacing · **Verify:** lint + build + vitest · **Est:** 1.5 SP
