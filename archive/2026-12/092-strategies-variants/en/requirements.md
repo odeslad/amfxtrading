@@ -1,7 +1,7 @@
 # 092 — Strategies and variants (backend)
 
-> Status: **draft**
-> Epic: [Strategies](../../../epics/strategies/concept.md), candidate spec 1
+> Status: **closed**
+> Epic: [Strategies](../../../../epics/strategies/concept.md), candidate spec 1
 
 ## Context
 The day-trading section has its settings split: each engine account stores From, Target, pairs off, pause and spread filter (`engine_account_settings`), while the watchlist keeps broker, From, Target and pairs on the device. The epic groups them into **strategy → variants → engine per account**. This spec builds that model on the server and moves the engine onto it, with no change in what the engine trades. Guiding idea: **the watchlist is the backtest of the engine** — same variant, same strategy settings; only execution (on/off, risk, spread saving, live spread filter) is the engine's own.

@@ -1,7 +1,7 @@
 # 092 — Estrategias y variantes (backend)
 
-> Estado: **borrador**
-> Épica: [Estrategias](../../../epics/strategies/es/concept.md), spec candidata 1
+> Estado: **cerrada**
+> Épica: [Estrategias](../../../../epics/strategies/es/concept.md), spec candidata 1
 
 ## Contexto
 La sección de day trading tiene sus ajustes repartidos: cada cuenta del engine guarda From, Target, pares apagados, pausa y filtro de spread (`engine_account_settings`), mientras que la watchlist guarda broker, From, Target y pares en el dispositivo. La épica los agrupa en **estrategia → variantes → engine por cuenta**. Esta spec construye ese modelo en el servidor y pasa el engine a él, sin cambiar lo que opera. Idea guía: **la watchlist es el backtest del engine**: misma variante, mismos ajustes de estrategia; solo la ejecución (on/off, riesgo, ahorro de spread, filtro de spread en vivo) es propia del engine.
