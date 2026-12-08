@@ -87,7 +87,7 @@
 
 .side {
   display: grid;
-  grid-template-columns: 44px 1fr auto auto;
+  grid-template-columns: 44px 1fr auto auto minmax(0, 96px);
   align-items: baseline;
   gap: 12px;
 }
@@ -152,4 +152,14 @@
   margin: 0;
   font-size: var(--text-base);
   color: var(--muted);
+}
+
+.template {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--orange);
 }

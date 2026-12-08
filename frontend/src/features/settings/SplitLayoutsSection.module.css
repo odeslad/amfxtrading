@@ -33,3 +33,25 @@
     grid-template-columns: 1fr;
   }
 }
+
+.template {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.templateName {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--orange);
+}
+
+.templateSource {
+  padding: 2px 5px;
+  border: 1px solid var(--border);
+  font-family: var(--font-sans);
+  font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--muted);
+}

@@ -826,6 +826,7 @@ export function ChartPage() {
         }}
         visibility={visibility}
         onApply={applySplitLayout}
+        templateFor={maTemplates.templateFor}
       />
 
       <ClosePositionPanel

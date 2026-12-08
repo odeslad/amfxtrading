@@ -1,4 +1,5 @@
 import { Button, Card, EmptyState, Field, Section, Select, Table, TextInput, type TableColumn } from '../../shared/ui';
+import { useMaTemplates, type MaSource } from '../../lib/useMaTemplates';
 import { LAYOUT_TIMEFRAMES, type LayoutSide, type SplitLayout } from '../../lib/useSplitLayouts';
 import styles from './SplitLayoutsSection.module.css';
 
@@ -25,10 +26,17 @@ interface SplitLayoutsSectionProps {
   onChange: (key: string, patch: Partial<SplitLayout>) => void;
 }
 
-const DESCRIPTION = 'Broker, pair and timeframe of each chart, applied from the split layouts button on the chart. Same broker and pair on both sides: the charts are applied linked.';
+const SOURCE_LABEL: Record<MaSource, (tf: string) => string> = {
+  timeframe: tf => `broker · ${tf}`,
+  broker: () => 'broker',
+  default: () => 'default',
+};
+
+const DESCRIPTION = 'Broker, pair, timeframe and MA template of each chart, applied from the split layouts button on the chart. Same broker and pair on both sides: the charts are applied linked.';
 
 export function SplitLayoutsSection({ layouts, selectedKey, brokers, pairsOf, onSelect, onAdd, onDelete, onChange }: SplitLayoutsSectionProps) {
   const selected = layouts.find(l => l.key === selectedKey) ?? layouts[0];
+  const { templateFor, sourceOf } = useMaTemplates();
 
   if (!selected) {
     return (
@@ -72,6 +80,13 @@ export function SplitLayoutsSection({ layouts, selectedKey, brokers, pairsOf, on
     </Select>
   );
 
+  const templateView = (r: SideRow) => (
+    <span className={styles.template}>
+      <span className={styles.templateName}>{templateFor(r.value.broker, r.value.timeframe)?.name ?? '—'}</span>
+      <span className={styles.templateSource}>{SOURCE_LABEL[sourceOf(r.value.broker, r.value.timeframe)](r.value.timeframe)}</span>
+    </span>
+  );
+
   const rows: SideRow[] = [
     { side: 'left', label: 'Left', value: selected.left },
     { side: 'right', label: 'Right', value: selected.right },
@@ -82,6 +97,7 @@ export function SplitLayoutsSection({ layouts, selectedKey, brokers, pairsOf, on
     { key: 'broker', label: 'Broker', render: brokerSelect },
     { key: 'pair', label: 'Pair', render: pairSelect },
     { key: 'timeframe', label: 'Timeframe', render: timeframeSelect },
+    { key: 'template', label: 'Template', render: templateView },
   ];
 
   return (
@@ -113,6 +129,7 @@ export function SplitLayoutsSection({ layouts, selectedKey, brokers, pairsOf, on
                 {brokerSelect(r)}
                 {pairSelect(r)}
                 {timeframeSelect(r)}
+                {templateView(r)}
               </div>
             </Card>
           )}

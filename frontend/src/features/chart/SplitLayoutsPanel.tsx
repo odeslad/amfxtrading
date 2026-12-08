@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { EmptyState, LinkButton, SidePanel } from '../../shared/ui';
 import { isLinkedLayout, type LayoutSide, type SplitLayout } from '../../lib/useSplitLayouts';
+import type { MaTemplate } from '../../lib/useMaTemplates';
 import { isBrokerVisible, isSymbolVisible, type Visibility } from '../../lib/visibility';
 import styles from './SplitLayoutsPanel.module.css';
 
@@ -18,6 +19,7 @@ interface SplitLayoutsPanelProps {
   shown: ShownCharts;
   visibility: Visibility;
   onApply: (layout: SplitLayout) => void;
+  templateFor: (broker: string, timeframe: string) => MaTemplate | null;
 }
 
 const sameSide = (a: LayoutSide, b: LayoutSide): boolean =>
@@ -35,18 +37,19 @@ function unavailableReason(l: SplitLayout, v: Visibility): string | null {
   return null;
 }
 
-function SideRow({ label, side }: { label: string; side: LayoutSide }) {
+function SideRow({ label, side, template }: { label: string; side: LayoutSide; template: string }) {
   return (
     <span className={styles.side}>
       <span className={styles.sideLabel}>{label}</span>
       <span className={styles.broker}>{side.broker}</span>
       <span className={styles.symbol}>{side.symbol}</span>
       <span className={styles.timeframe}>{side.timeframe}</span>
+      <span className={styles.template}>{template}</span>
     </span>
   );
 }
 
-export const SplitLayoutsPanel = memo(function SplitLayoutsPanel({ open, onClose, layouts, shown, visibility, onApply }: SplitLayoutsPanelProps) {
+export const SplitLayoutsPanel = memo(function SplitLayoutsPanel({ open, onClose, layouts, shown, visibility, onApply, templateFor }: SplitLayoutsPanelProps) {
   const navigate = useNavigate();
   const openSettings = () => navigate('/settings?section=chart');
 
@@ -78,8 +81,8 @@ export const SplitLayoutsPanel = memo(function SplitLayoutsPanel({ open, onClose
                   {reason && <span className={styles.tagWarning}>Unavailable</span>}
                 </span>
                 <span className={styles.sides}>
-                  <SideRow label="Left" side={l.left} />
-                  <SideRow label="Right" side={l.right} />
+                  <SideRow label="Left" side={l.left} template={templateFor(l.left.broker, l.left.timeframe)?.name ?? '—'} />
+                  <SideRow label="Right" side={l.right} template={templateFor(l.right.broker, l.right.timeframe)?.name ?? '—'} />
                 </span>
                 <span className={styles.foot}>
                   <span className={styles.link}>{isLinkedLayout(l) ? 'Linked' : 'Unlinked'}</span>
