@@ -10,6 +10,7 @@ import { getAllBids, getAsk, getBid } from '../store/ticks';
 import { recordEngineEvent, type EngineAction } from './engine-events';
 import type { AccountSettingsValue } from '../strategies/account-settings';
 import { getAccountSettings } from '../strategies/store';
+import { crossOf } from '../strategies/catalog';
 import type { Direction, SignalRecord } from '../watchlist/watchlist-rules';
 import type { PairSignals } from '../watchlist/watchlist';
 import {
@@ -217,7 +218,7 @@ export async function onEngineSignals({ broker, symbol, m5Time, signals }: PairS
   const settings = await getAccountSettings(broker);
   if (!settings.on) return;
   if (!crossedFrom(signal.crossAt, settings.fromHour)) return;
-  if (settings.pairsOff.includes(symbol)) { record({ broker, symbol, crossAt, direction: signal.direction }, 'skip', 'Pair off'); return; }
+  if (!settings.pairs.includes(crossOf(symbol))) { record({ broker, symbol, crossAt, direction: signal.direction }, 'skip', 'Pair off'); return; }
   if (!inOpeningHours(signal.crossAt, settings.pauseFrom, settings.pauseTo)) {
     record({ broker, symbol, crossAt, direction: signal.direction }, 'skip', `Outside ${clockText(settings.pauseTo)}–${clockText(settings.pauseFrom)}`);
     return;

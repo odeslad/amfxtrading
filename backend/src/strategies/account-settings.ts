@@ -11,7 +11,7 @@ export interface AccountSettingsValue {
   pauseTo: number;
   spreadRatio: number;
   spreadWindow: number;
-  pairsOff: string[];
+  pairs: string[];
 }
 
 export interface ExecutionSettings {
@@ -27,54 +27,30 @@ export interface StrategySettingsValue {
   spreadWindow: number;
 }
 
-export type PairsOffByBroker = Record<string, string[]>;
-
-export interface VariantValue {
-  fromHour: number;
-  target: number;
-  pairsOff: PairsOffByBroker;
-}
 
 export const ACCOUNT_DEFAULTS: AccountSettingsValue = {
-  on: false, fromHour: 23, target: 0, spreadSaving: true, riskPct: 0.5, pauseFrom: 22 * 60 + 45, pauseTo: 2 * 60, spreadRatio: 2, spreadWindow: 10, pairsOff: [],
+  on: false, fromHour: 23, target: 0, spreadSaving: true, riskPct: 0.5, pauseFrom: 22 * 60 + 45, pauseTo: 2 * 60, spreadRatio: 2, spreadWindow: 10, pairs: [],
 };
 
 export const STRATEGY_DEFAULTS: StrategySettingsValue = {
   pauseFrom: ACCOUNT_DEFAULTS.pauseFrom, pauseTo: ACCOUNT_DEFAULTS.pauseTo, spreadRatio: ACCOUNT_DEFAULTS.spreadRatio, spreadWindow: ACCOUNT_DEFAULTS.spreadWindow,
 };
 
-// The variant's pairs off for one broker; a malformed value reads as none.
-export function pairsOffOf(pairsOff: unknown, broker: string): string[] {
-  if (typeof pairsOff !== 'object' || pairsOff === null) return [];
-  const list = (pairsOff as Record<string, unknown>)[broker];
-  return Array.isArray(list) ? list.filter((p): p is string => typeof p === 'string') : [];
+// Spec 094: the variant's pairs, the same on every broker; a malformed value reads as none.
+export function pairsOf(pairs: unknown): string[] {
+  return Array.isArray(pairs) ? pairs.filter((p): p is string => typeof p === 'string') : [];
 }
 
 // An account without a variant is off, whatever its execution settings say.
 export function composeAccountSettings(
-  broker: string,
   execution: ExecutionSettings | null,
-  variant: { fromHour: number; target: number; pairsOff: unknown } | null,
+  variant: { fromHour: number; target: number; pairs: unknown } | null,
   strategy: StrategySettingsValue,
 ): AccountSettingsValue {
   if (!execution || !variant) return { ...ACCOUNT_DEFAULTS, ...strategy };
   return {
     on: execution.on, riskPct: execution.riskPct, spreadSaving: execution.spreadSaving,
-    fromHour: variant.fromHour, target: variant.target, pairsOff: pairsOffOf(variant.pairsOff, broker),
+    fromHour: variant.fromHour, target: variant.target, pairs: pairsOf(variant.pairs),
     ...strategy,
-  };
-}
-
-// The old one-account body, split into the three levels it now lives in.
-export function splitAccountSettings(broker: string, value: AccountSettingsValue, currentPairsOff: unknown): {
-  execution: ExecutionSettings;
-  variant: VariantValue;
-  strategy: StrategySettingsValue;
-} {
-  const pairsOff: PairsOffByBroker = { ...(typeof currentPairsOff === 'object' && currentPairsOff !== null ? currentPairsOff as PairsOffByBroker : {}), [broker]: value.pairsOff };
-  return {
-    execution: { on: value.on, riskPct: value.riskPct, spreadSaving: value.spreadSaving },
-    variant: { fromHour: value.fromHour, target: value.target, pairsOff },
-    strategy: { pauseFrom: value.pauseFrom, pauseTo: value.pauseTo, spreadRatio: value.spreadRatio, spreadWindow: value.spreadWindow },
   };
 }

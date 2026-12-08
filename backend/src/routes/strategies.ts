@@ -2,13 +2,12 @@ import { Router } from 'express';
 import { asyncRoute } from '../middleware/asyncRoute';
 import { BadRequest, Conflict, NotFound } from '../middleware/errors';
 import { bodyRecord, nonEmptyString } from '../middleware/parse';
-import { config } from '../config';
 import {
   PAUSE_FROM_OPTIONS, PAUSE_TO_OPTIONS, SPREAD_RATIO_OPTIONS, SPREAD_WINDOW_OPTIONS,
 } from '../engine/engine-rules';
 import { recordEngineEvent } from '../engine/engine-events';
 import { STATS_TARGETS } from './watchlist-stats';
-import { STRATEGIES, strategyOf } from '../strategies/catalog';
+import { CROSSES, STRATEGIES, strategyOf } from '../strategies/catalog';
 import type { StrategySettingsValue } from '../strategies/account-settings';
 import {
   createVariant, deleteVariant, getStrategySettings, listVariants, saveStrategySettings, updateVariant,
@@ -24,7 +23,6 @@ export const setStrategiesBroadcaster = (fn: () => void): void => { notify = fn;
 export const notifyStrategies = (): void => notify();
 
 const MAX_NAME = 40;
-const MAX_PAIRS = 64;
 
 const optionOf = (body: Record<string, unknown>, key: string, options: number[]): number => {
   const value = body[key];
@@ -42,30 +40,22 @@ export function parseStrategySettings(raw: unknown): StrategySettingsValue {
   };
 }
 
-export function parseVariant(raw: unknown, brokers: string[]): VariantInput {
+export function parseVariant(raw: unknown): VariantInput {
   const body = bodyRecord(raw);
   const name = nonEmptyString(body.name, 'name').trim();
   if (name === '' || name.length > MAX_NAME) throw new BadRequest(`name must be 1–${MAX_NAME} characters`);
-  const { fromHour, target, pairsOff } = body;
+  const { fromHour, target, pairs } = body;
   if (typeof fromHour !== 'number' || !Number.isInteger(fromHour) || fromHour < 0 || fromHour > 23) {
     throw new BadRequest('fromHour must be an integer 0–23');
   }
   if (typeof target !== 'number' || !STATS_TARGETS.includes(target)) {
     throw new BadRequest(`target must be one of ${STATS_TARGETS.join(', ')}`);
   }
-  if (typeof pairsOff !== 'object' || pairsOff === null || Array.isArray(pairsOff)) throw new BadRequest('pairsOff must map brokers to pairs');
-  const parsed: Record<string, string[]> = {};
-  for (const [broker, list] of Object.entries(pairsOff as Record<string, unknown>)) {
-    if (!brokers.includes(broker)) throw new BadRequest(`unknown broker ${broker}`);
-    if (!Array.isArray(list) || list.length > MAX_PAIRS || list.some(p => typeof p !== 'string' || p === '') || new Set(list).size !== list.length) {
-      throw new BadRequest(`pairsOff.${broker} must hold at most ${MAX_PAIRS} unique pair names`);
-    }
-    parsed[broker] = list as string[];
+  if (!Array.isArray(pairs) || pairs.length === 0 || pairs.some(p => typeof p !== 'string' || !CROSSES.includes(p)) || new Set(pairs).size !== pairs.length) {
+    throw new BadRequest('pairs must hold at least one of the crosses, each once');
   }
-  return { name, fromHour, target, pairsOff: parsed };
+  return { name, fromHour, target, pairs: [...pairs as string[]].sort() };
 }
-
-const knownBrokers = (): string[] => config.brokers.map(b => b.name);
 
 const strategyParam = (raw: unknown): string => {
   const id = String(raw);
@@ -98,7 +88,7 @@ router.put('/:id/settings', asyncRoute(async (req, res) => {
 
 router.post('/:id/variants', asyncRoute(async (req, res) => {
   const id = strategyParam(req.params.id);
-  const input = parseVariant(req.body, knownBrokers());
+  const input = parseVariant(req.body);
   const created = await createVariant(id, input);
   if (created === null) throw new Conflict(`a variant named ${input.name} already exists`);
   notify();
@@ -108,7 +98,7 @@ router.post('/:id/variants', asyncRoute(async (req, res) => {
 router.put('/:id/variants/:variantId', asyncRoute(async (req, res) => {
   const id = strategyParam(req.params.id);
   const variantId = variantParam(req.params.variantId);
-  const input = parseVariant(req.body, knownBrokers());
+  const input = parseVariant(req.body);
   const result = await updateVariant(id, variantId, input);
   if (result === 'missing') throw new NotFound(`unknown variant ${variantId}`);
   if (result === 'taken') throw new Conflict(`a variant named ${input.name} already exists`);

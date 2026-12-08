@@ -17,22 +17,22 @@ import { parseAccountExecution } from './engine';
 import { deleteVariant } from '../strategies/store';
 import { BadRequest } from '../middleware/errors';
 
-const brokers = ['demo', 'darwinex'];
-const variant = (over: Record<string, unknown> = {}) => ({ name: ' Main ', fromHour: 9, target: 1.5, pairsOff: { demo: ['AUDCAD'] }, ...over });
+const variant = (over: Record<string, unknown> = {}) => ({ name: ' Main ', fromHour: 9, target: 1.5, pairs: ['EURUSD', 'AUDCAD'], ...over });
 
 describe('parseVariant (spec 092)', () => {
   it('reads a valid variant, trimming its name', () => {
-    expect(parseVariant(variant(), brokers)).toEqual({ name: 'Main', fromHour: 9, target: 1.5, pairsOff: { demo: ['AUDCAD'] } });
+    expect(parseVariant(variant())).toEqual({ name: 'Main', fromHour: 9, target: 1.5, pairs: ['AUDCAD', 'EURUSD'] });
   });
 
   it('rejects a bad name, hour, target or pairs', () => {
-    expect(() => parseVariant(variant({ name: '  ' }), brokers)).toThrow(BadRequest);
-    expect(() => parseVariant(variant({ name: 'x'.repeat(41) }), brokers)).toThrow(BadRequest);
-    expect(() => parseVariant(variant({ fromHour: 24 }), brokers)).toThrow(BadRequest);
-    expect(() => parseVariant(variant({ target: 2.5 }), brokers)).toThrow(BadRequest);
-    expect(() => parseVariant(variant({ pairsOff: ['AUDCAD'] }), brokers)).toThrow(BadRequest);
-    expect(() => parseVariant(variant({ pairsOff: { nope: [] } }), brokers)).toThrow(BadRequest);
-    expect(() => parseVariant(variant({ pairsOff: { demo: ['A', 'A'] } }), brokers)).toThrow(BadRequest);
+    expect(() => parseVariant(variant({ name: '  ' }))).toThrow(BadRequest);
+    expect(() => parseVariant(variant({ name: 'x'.repeat(41) }))).toThrow(BadRequest);
+    expect(() => parseVariant(variant({ fromHour: 24 }))).toThrow(BadRequest);
+    expect(() => parseVariant(variant({ target: 2.5 }))).toThrow(BadRequest);
+    expect(() => parseVariant(variant({ pairs: [] }))).toThrow(BadRequest);
+    expect(() => parseVariant(variant({ pairs: { demo: ['AUDCAD'] } }))).toThrow(BadRequest);
+    expect(() => parseVariant(variant({ pairs: ['XAUUSD'] }))).toThrow(BadRequest);
+    expect(() => parseVariant(variant({ pairs: ['EURUSD', 'EURUSD'] }))).toThrow(BadRequest);
   });
 });
 

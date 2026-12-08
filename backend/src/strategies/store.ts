@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { db } from '../db/client';
 import {
-  composeAccountSettings, splitAccountSettings, STRATEGY_DEFAULTS,
+  composeAccountSettings, pairsOf, STRATEGY_DEFAULTS,
   type AccountSettingsValue, type ExecutionSettings, type StrategySettingsValue,
 } from './account-settings';
 import { DAY_TRADING } from './catalog';
@@ -22,7 +22,7 @@ export async function getAccountsSettings(brokers: string[]): Promise<Map<string
   const byBroker = new Map(rows.map(row => [row.broker, row]));
   return new Map(brokers.map(broker => {
     const row = byBroker.get(broker);
-    return [broker, composeAccountSettings(broker, row ?? null, row?.variant ?? null, strategy)];
+    return [broker, composeAccountSettings(row ?? null, row?.variant ?? null, strategy)];
   }));
 }
 
@@ -30,38 +30,12 @@ export async function getAccountSettings(broker: string): Promise<AccountSetting
   return (await getAccountsSettings([broker])).get(broker)!;
 }
 
-// The old per-account save (spec 082), kept until the Desk moves to strategies (spec 094).
-export async function saveAccountSettings(broker: string, value: AccountSettingsValue): Promise<void> {
-  await db.$transaction(async (tx) => {
-    const account = await tx.engineAccountSettings.findUnique({ where: { broker }, include: { variant: true } });
-    const parts = splitAccountSettings(broker, value, account?.variant?.pairsOff);
-    const variantData = { fromHour: parts.variant.fromHour, target: parts.variant.target, pairsOff: parts.variant.pairsOff as Prisma.InputJsonValue };
-    const variantId = account?.variant
-      ? (await tx.strategyVariant.update({ where: { id: account.variant.id }, data: variantData })).id
-      : (await tx.strategyVariant.upsert({
-        where: { strategy_name: { strategy: DAY_TRADING, name: broker } },
-        create: { strategy: DAY_TRADING, name: broker, ...variantData },
-        update: variantData,
-      })).id;
-    await tx.engineAccountSettings.upsert({
-      where: { broker },
-      create: { broker, ...parts.execution, variantId },
-      update: { ...parts.execution, variantId },
-    });
-    await tx.strategySettings.upsert({
-      where: { strategy: DAY_TRADING },
-      create: { strategy: DAY_TRADING, ...parts.strategy },
-      update: parts.strategy,
-    });
-  });
-}
-
 export interface VariantRow {
   id: number;
   name: string;
   fromHour: number;
   target: number;
-  pairsOff: Record<string, string[]>;
+  pairs: string[];
   accounts: string[];
 }
 
@@ -69,7 +43,7 @@ export interface VariantInput {
   name: string;
   fromHour: number;
   target: number;
-  pairsOff: Record<string, string[]>;
+  pairs: string[];
 }
 
 export async function listVariants(strategy: string): Promise<VariantRow[]> {
@@ -80,7 +54,7 @@ export async function listVariants(strategy: string): Promise<VariantRow[]> {
   });
   return rows.map(r => ({
     id: r.id, name: r.name, fromHour: r.fromHour, target: r.target,
-    pairsOff: (typeof r.pairsOff === 'object' && r.pairsOff !== null ? r.pairsOff : {}) as Record<string, string[]>,
+    pairs: pairsOf(r.pairs),
     accounts: r.accounts.map(a => a.broker).sort((a, b) => a.localeCompare(b)),
   }));
 }
@@ -95,7 +69,7 @@ const isUniqueViolation = (err: unknown): boolean =>
 // Returns null when the name is already taken in the strategy.
 export async function createVariant(strategy: string, input: VariantInput): Promise<number | null> {
   try {
-    const row = await db.strategyVariant.create({ data: { strategy, ...input, pairsOff: input.pairsOff as Prisma.InputJsonValue } });
+    const row = await db.strategyVariant.create({ data: { strategy, ...input } });
     return row.id;
   } catch (err) {
     if (isUniqueViolation(err)) return null;
@@ -109,7 +83,7 @@ export async function updateVariant(strategy: string, id: number, input: Variant
   const found = await db.strategyVariant.findFirst({ where: { id, strategy } });
   if (!found) return 'missing';
   try {
-    await db.strategyVariant.update({ where: { id }, data: { ...input, pairsOff: input.pairsOff as Prisma.InputJsonValue } });
+    await db.strategyVariant.update({ where: { id }, data: input });
     return 'ok';
   } catch (err) {
     if (isUniqueViolation(err)) return 'taken';

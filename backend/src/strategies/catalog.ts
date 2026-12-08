@@ -22,4 +22,12 @@ export const STRATEGIES: StrategyType[] = [
   },
 ];
 
+// Spec 094: the pairs a variant can trade, and a broker symbol read as one of them.
+export const CROSSES = [
+  'AUDCAD', 'AUDJPY', 'AUDNZD', 'AUDUSD', 'CADJPY', 'EURAUD', 'EURCAD', 'EURGBP', 'EURJPY', 'EURNZD', 'EURUSD',
+  'GBPAUD', 'GBPCAD', 'GBPJPY', 'GBPNZD', 'GBPUSD', 'NZDCAD', 'NZDJPY', 'NZDUSD', 'USDCAD', 'USDJPY',
+];
+
+export const crossOf = (symbol: string): string => symbol.slice(0, 6).toUpperCase();
+
 export const strategyOf = (id: string): StrategyType | undefined => STRATEGIES.find(s => s.id === id);

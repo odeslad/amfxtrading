@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   sendCommand: vi.fn(),
   master: { on: true },
-  settings: { on: true, brokers: ['demo'], fromHour: 23, target: 0, spreadSaving: true, riskPct: 0.5, pauseFrom: 1365, pauseTo: 120, spreadRatio: 2, spreadWindow: 10, pairsOff: [] as string[] },
+  settings: { on: true, brokers: ['demo'], fromHour: 23, target: 0, spreadSaving: true, riskPct: 0.5, pauseFrom: 1365, pauseTo: 120, spreadRatio: 2, spreadWindow: 10, pairs: ['EURUSD', 'GBPUSD'] },
   rows: [] as { id: number; state: string; reason?: string; ticket?: number | null }[],
   bid: 1.1000,
   ask: 1.1002,
@@ -72,7 +72,7 @@ beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   mocks.rows.length = 0;
   mocks.master.on = true;
-  Object.assign(mocks.settings, { on: true, brokers: ['demo'], fromHour: 23, target: 0, spreadSaving: true, riskPct: 0.5, pauseFrom: 1365, pauseTo: 120, spreadRatio: 2, spreadWindow: 10, pairsOff: [] as string[] });
+  Object.assign(mocks.settings, { on: true, brokers: ['demo'], fromHour: 23, target: 0, spreadSaving: true, riskPct: 0.5, pauseFrom: 1365, pauseTo: 120, spreadRatio: 2, spreadWindow: 10, pairs: ['EURUSD', 'GBPUSD'] });
   mocks.bid = 1.1000;
   mocks.ask = 1.1002;
   mocks.sendCommand.mockResolvedValue(ok(100));
@@ -151,12 +151,18 @@ describe('engine', () => {
   it('spec 086: a pair turned off is skipped, and its open trade still closes at the next signal', async () => {
     mocks.ask = 1.0999;
     await heard([signal(60)]);
-    mocks.settings.pairsOff = ['EURUSD'];
+    mocks.settings.pairs = ['GBPUSD'];
     await heard([signal(60), signal(90)]);
     expect(mocks.sendCommand).toHaveBeenCalledTimes(2);
     expect(sent(1)).toMatchObject({ action: 'close' });
     await heard([signal(60)], 'GBPUSD');
     expect(mocks.sendCommand).toHaveBeenCalledTimes(3);
+  });
+
+  it('spec 094: a broker symbol with a suffix trades when its cross is in the variant', async () => {
+    mocks.ask = 1.0999;
+    await heard([signal(60)], 'EURUSD.r');
+    expect(sent(0)).toMatchObject({ action: 'buy', symbol: 'EURUSD.r' });
   });
 
   it('AC 8: off still closes the open trade at the next signal', async () => {
