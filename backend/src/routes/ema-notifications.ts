@@ -11,7 +11,7 @@ import { MA_TYPES, type MaType } from '../indicators/moving-average';
 
 const router = Router();
 
-const TIMEFRAMES = ['M5', 'M15', 'H1', 'H4', 'D1'] as const;
+const TIMEFRAMES = ['M5', 'M15', 'H1', 'H4', 'D1', 'W1'] as const;
 const EVENTS = ['cross', 'approach', 'both'] as const;
 const DIRECTIONS = ['buy', 'sell', 'both'] as const;
 

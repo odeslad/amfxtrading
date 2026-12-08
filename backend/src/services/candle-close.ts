@@ -27,6 +27,7 @@ const TF_FIELDS = [
   { tf: 'H1', time: 'h1_time', open: 'h1_open', high: 'h1_high', low: 'h1_low' },
   { tf: 'H4', time: 'h4_time', open: 'h4_open', high: 'h4_high', low: 'h4_low' },
   { tf: 'D1', time: 'd1_time', open: 'd1_open', high: 'd1_high', low: 'd1_low' },
+  { tf: 'W1', time: 'w1_time', open: 'w1_open', high: 'w1_high', low: 'w1_low' },
 ] as const satisfies ReadonlyArray<{ tf: string; time: keyof TickData; open: keyof TickData; high: keyof TickData; low: keyof TickData }>;
 
 export type CandleCloseState = Map<string, Snapshot>;
@@ -40,14 +41,17 @@ export function trackCandleCloses(state: CandleCloseState, broker: string, batch
   for (const tick of batch) {
     for (const f of TF_FIELDS) {
       const time = tick[f.time];
-      if (!Number.isFinite(time)) continue;
+      const open = tick[f.open];
+      const high = tick[f.high];
+      const low = tick[f.low];
+      if (time === undefined || open === undefined || high === undefined || low === undefined || !Number.isFinite(time)) continue;
       const key = `${broker}:${tick.symbol}:${f.tf}`;
       const prev = state.get(key);
       // A bar at time 0 is MT4 before the history of a just-added pair is loaded (spec 056).
       if (prev && prev.time !== time && prev.time > 0) {
         closed.push({ symbol: tick.symbol, timeframe: f.tf, time: prev.time, open: prev.open, high: prev.high, low: prev.low, close: prev.bid });
       }
-      state.set(key, { time, open: tick[f.open], high: tick[f.high], low: tick[f.low], bid: tick.bid });
+      state.set(key, { time, open, high, low, bid: tick.bid });
     }
   }
   return closed;

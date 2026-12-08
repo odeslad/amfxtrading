@@ -25,7 +25,7 @@ export interface BridgeCandles {
   candles: { time: number; open: number; high: number; low: number; close: number }[];
 }
 
-const TIMEFRAME_RE = /^candles_(.+)_(M5|M15|H1|H4|D1)\.json$/;
+const TIMEFRAME_RE = /^candles_(.+)_(M5|M15|H1|H4|D1|W1)\.json$/;
 const LIST_ERROR_EVERY_MS = 60_000;
 
 export type AccountHandler = (account: BridgeAccount) => Promise<void>;

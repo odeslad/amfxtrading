@@ -27,7 +27,7 @@ vi.mock('../config', () => ({ config: cfg }));
 vi.mock('../store/ticks', () => ticks);
 cfg.brokers.push({ name: 'demo', bridgePath: bridge });
 
-import router, { parseSyncRequest, parseTargets, syncNewSymbols } from './candle-sync';
+import router, { defaultTarget, parseSyncRequest, parseTargets, syncNewSymbols } from './candle-sync';
 import { BadRequest, errorHandler } from '../middleware/errors';
 
 let server: http.Server;
@@ -84,7 +84,7 @@ describe('parseSyncRequest', () => {
 
   it('rejects an empty list or an unknown timeframe', () => {
     expect(() => parseSyncRequest({ broker: 'demo', timeframes: [] })).toThrow(BadRequest);
-    expect(() => parseSyncRequest({ broker: 'demo', timeframes: ['W1'] })).toThrow(BadRequest);
+    expect(() => parseSyncRequest({ broker: 'demo', timeframes: ['MN'] })).toThrow(BadRequest);
   });
 });
 
@@ -149,7 +149,7 @@ describe('PUT /candle-sync/targets', () => {
 
 describe('syncNewSymbols (spec 056)', () => {
   const fast = { tickWaitMs: 30, busyWaitMs: 30, pollMs: 5 };
-  const rows = (state: string) => ['M5', 'M15', 'H1', 'H4', 'D1'].map((timeframe) => ({ broker: 'demo', timeframe, target: 2000, state }));
+  const rows = (state: string) => ['M5', 'M15', 'H1', 'H4', 'D1', 'W1'].map((timeframe) => ({ broker: 'demo', timeframe, target: 2000, state }));
 
   it('asks the EA for the new symbols only, on every timeframe, once they tick', async () => {
     ticks.getBid.mockReturnValue(1.1);
@@ -158,7 +158,7 @@ describe('syncNewSymbols (spec 056)', () => {
     expect(await syncNewSymbols('demo', ['AUDCAD'], fast)).toBe('queued');
     const command = JSON.parse(fs.readFileSync(path.join(bridge, 'sync-command.json'), 'utf8'));
     expect(command.symbols).toEqual(['AUDCAD']);
-    expect(command.timeframes).toEqual(['M5', 'M15', 'H1', 'H4', 'D1'].map((tf) => ({ tf, target: 2000 })));
+    expect(command.timeframes).toEqual(['M5', 'M15', 'H1', 'H4', 'D1', 'W1'].map((tf) => ({ tf, target: 2000 })));
     fs.unlinkSync(path.join(bridge, 'sync-command.json'));
   });
 
@@ -173,5 +173,12 @@ describe('syncNewSymbols (spec 056)', () => {
     liveness.pipeStateOf.mockReturnValue('down');
     expect(await syncNewSymbols('demo', ['AUDCAD'], fast)).toBe('disconnected');
     expect(fs.existsSync(path.join(bridge, 'sync-command.json'))).toBe(false);
+  });
+});
+
+describe('defaultTarget (spec 091)', () => {
+  it('asks 1 000 weekly candles and 10 000 for the rest', () => {
+    expect(defaultTarget('W1')).toBe(1000);
+    expect(defaultTarget('D1')).toBe(10000);
   });
 });

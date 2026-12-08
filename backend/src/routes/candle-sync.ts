@@ -9,12 +9,14 @@ import { pipeStateOf } from '../store/liveness';
 import { writeSyncCommand } from '../bridge/sync-io';
 import { getBid } from '../store/ticks';
 
-export const SYNC_TIMEFRAMES = ['M5', 'M15', 'H1', 'H4', 'D1'] as const;
+export const SYNC_TIMEFRAMES = ['M5', 'M15', 'H1', 'H4', 'D1', 'W1'] as const;
 export type SyncTimeframe = (typeof SYNC_TIMEFRAMES)[number];
 
 export const TARGET_MIN = 100;
 export const TARGET_MAX = 50_000;
 export const TARGET_DEFAULT = 10_000;
+const TARGET_DEFAULT_W1 = 1_000;
+export const defaultTarget = (timeframe: string): number => (timeframe === 'W1' ? TARGET_DEFAULT_W1 : TARGET_DEFAULT);
 
 const BUSY_STATES: ReadonlySet<string> = new Set(['queued', 'running']);
 
@@ -62,7 +64,7 @@ function bridgePathOf(broker: string): string {
 async function ensureRows(): Promise<void> {
   await db.candleSync.createMany({
     data: config.brokers.flatMap((b) =>
-      SYNC_TIMEFRAMES.map((timeframe) => ({ broker: b.name, timeframe, target: TARGET_DEFAULT })),
+      SYNC_TIMEFRAMES.map((timeframe) => ({ broker: b.name, timeframe, target: defaultTarget(timeframe) })),
     ),
     skipDuplicates: true,
   });
@@ -126,7 +128,7 @@ export async function syncNewSymbols(broker: string, symbols: string[], timing: 
   }
 
   const id = randomUUID();
-  const targetOf = (tf: string): number => rows.find((r) => r.timeframe === tf)?.target ?? TARGET_DEFAULT;
+  const targetOf = (tf: string): number => rows.find((r) => r.timeframe === tf)?.target ?? defaultTarget(tf);
   await markRows(broker, {}, 'queued', `${label} · history requested`, id);
   writeSyncCommand(bridgePath, { id, timeframes: SYNC_TIMEFRAMES.map((tf) => ({ tf, target: targetOf(tf) })), symbols });
   return 'queued';
@@ -180,7 +182,7 @@ router.post('/', asyncRoute(async (req, res) => {
   if (rows.some((r) => BUSY_STATES.has(r.state))) throw new Conflict(`A sync of ${broker} is already in progress`);
 
   const id = randomUUID();
-  const targetOf = (tf: string): number => rows.find((r) => r.timeframe === tf)?.target ?? TARGET_DEFAULT;
+  const targetOf = (tf: string): number => rows.find((r) => r.timeframe === tf)?.target ?? defaultTarget(tf);
   await db.candleSync.updateMany({
     where: { broker, timeframe: { in: timeframes } },
     data: { state: 'queued', detail: null, requestId: id },

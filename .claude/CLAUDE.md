@@ -339,7 +339,7 @@ Las velas activas **no se persisten**: cada tick trae OHLC de todos los TF (`m5_
 
 ### Sincronización del histórico de velas (spec 049)
 
-La tabla `candles` antigua tenía páginas dañadas: se apartó, `candles` empezó vacía y, sincronizados todos los brokers con EA, la antigua se borró (un broker sin sincronizar empieza vacío). Settings › Data lista cada broker × M5/M15/H1/H4/D1 con velas, objetivo (100 … 50 000, por defecto 10 000), última sincronización y estado en vivo. `POST /candle-sync` deja el encargo al EA de órdenes (2.23+, necesita *Allow DLL imports* por la tecla Inicio que fuerza a MT4 a bajar histórico); el EA trabaja un símbolo × temporalidad por segundo sin retrasar órdenes, y al completar una temporalidad el backend sustituye esa pareja en una transacción (si falla, no se borra nada).
+La tabla `candles` antigua tenía páginas dañadas: se apartó, `candles` empezó vacía y, sincronizados todos los brokers con EA, la antigua se borró (un broker sin sincronizar empieza vacío). Settings › Data lista cada broker × M5/M15/H1/H4/D1/W1 con velas, objetivo (100 … 50 000, por defecto 10 000; W1 1 000, spec 091), última sincronización y estado en vivo. `POST /candle-sync` deja el encargo al EA de órdenes (2.23+, necesita *Allow DLL imports* por la tecla Inicio que fuerza a MT4 a bajar histórico); el EA trabaja un símbolo × temporalidad por segundo sin retrasar órdenes, y al completar una temporalidad el backend sustituye esa pareja en una transacción (si falla, no se borra nada).
 
 ### Pares de cada broker (spec 056)
 

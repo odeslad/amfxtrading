@@ -4,6 +4,7 @@ const TF_MINUTES: Record<string, number> = {
   H1: 60,
   H4: 240,
   D1: 1440,
+  W1: 10080,
 };
 
 export function getTimeframeMs(timeframe: string): number {

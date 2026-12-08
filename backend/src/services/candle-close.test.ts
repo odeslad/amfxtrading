@@ -64,4 +64,21 @@ describe('trackCandleCloses', () => {
     const closed = trackCandleCloses(state, 'ftmo', [tick('EURUSD', hour, 5, 1.1, { m5_time: Number.NaN })]);
     expect(closed).toEqual([]);
   });
+
+  it('closes the W1 candle when w1_time advances (spec 091)', () => {
+    const state = createCandleCloseState();
+    const week = Date.UTC(2026, 10, 29);
+    const w1 = { w1_time: week, w1_open: 1.08, w1_high: 1.1, w1_low: 1.07 };
+    trackCandleCloses(state, 'ftmo', [tick('EURUSD', hour, 1, 1.0950, w1)]);
+    const closed = trackCandleCloses(state, 'ftmo', [tick('EURUSD', hour, 2, 1.0960, { w1_time: week + 7 * 24 * H1, w1_open: 1.096, w1_high: 1.096, w1_low: 1.096 })]);
+    expect(closed).toEqual([
+      { symbol: 'EURUSD', timeframe: 'W1', time: week, open: 1.08, high: 1.1, low: 1.07, close: 1.0950 },
+    ]);
+  });
+
+  it('ignores W1 while the EA does not send it (older State EA)', () => {
+    const state = createCandleCloseState();
+    trackCandleCloses(state, 'ftmo', [tick('EURUSD', hour, 1, 1.1)]);
+    expect(trackCandleCloses(state, 'ftmo', [tick('EURUSD', hour, 2, 1.1)])).toEqual([]);
+  });
 });

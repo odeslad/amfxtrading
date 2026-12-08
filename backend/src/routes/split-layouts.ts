@@ -9,7 +9,7 @@ import { bodyRecord, nonEmptyString, oneOf } from '../middleware/parse';
 // Spec 063: named split layouts per user — the broker, pair and timeframe of each chart.
 // Settings saves the whole list at once (autosave), so PUT replaces the user's rows.
 
-export const LAYOUT_TIMEFRAMES = ['M5', 'M15', 'H1', 'H4', 'D1'] as const;
+export const LAYOUT_TIMEFRAMES = ['M5', 'M15', 'H1', 'H4', 'D1', 'W1'] as const;
 const NAME_MAX = 40;
 const MAX_LAYOUTS = 20;
 

@@ -39,6 +39,7 @@ const TF_FIELDS: Array<{ tf: string; field: keyof TickData }> = [
   { tf: 'H1', field: 'h1_time' },
   { tf: 'H4', field: 'h4_time' },
   { tf: 'D1', field: 'd1_time' },
+  { tf: 'W1', field: 'w1_time' },
 ];
 
 // broker:symbol:tf → last seen candle time, to detect a close (time changed).

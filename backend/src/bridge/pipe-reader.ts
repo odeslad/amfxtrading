@@ -15,6 +15,8 @@ export interface TickData {
   h1_time: number; h1_open: number; h1_high: number; h1_low: number;
   h4_time: number; h4_open: number; h4_high: number; h4_low: number;
   d1_time: number; d1_open: number; d1_high: number; d1_low: number;
+  // Spec 091: State EA 3.18+; older EAs send no W1.
+  w1_time?: number; w1_open?: number; w1_high?: number; w1_low?: number;
 }
 
 const RETRY_BASE_MS = 1_000;
