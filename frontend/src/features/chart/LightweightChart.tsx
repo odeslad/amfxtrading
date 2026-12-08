@@ -43,11 +43,11 @@ interface Candle {
   close: number;
 }
 
-const ROLLOVER_TIMEFRAMES = new Set(['M5', 'M15', 'H1', 'H4', 'D1']);
+const ROLLOVER_TIMEFRAMES = new Set(['M5', 'M15', 'H1', 'H4', 'D1', 'W1']);
 // Minimum gap between two live-tick applications to the chart (spec 042).
 const LIVE_MIN_INTERVAL_MS = 250;
 const DEFAULT_BAR_SPACING = 6;
-const TF_SECONDS: Record<string, number> = { M5: 300, M15: 900, H1: 3600, H4: 14400, D1: 86400 };
+const TF_SECONDS: Record<string, number> = { M5: 300, M15: 900, H1: 3600, H4: 14400, D1: 86400, W1: 604800 };
 // EMA cross trades overlay (spec 039)
 const EMA_TRADE_ENTRY_COLOR = '#c8a840';
 // Pending orders are not in the market yet: their entry line is pastel yellow, apart from positions.
@@ -64,6 +64,13 @@ const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'S
 const WEEKLY_ONLY_TIMEFRAMES = new Set(['H4']);
 // timeframes that show month-start lines
 const MONTH_START_TIMEFRAMES = new Set(['H4', 'D1']);
+
+// Spec 091: MT4's weekly bar opens on Sunday, so W1 keeps its weekend times.
+const isHiddenWeekendBar = (timeSec: number, timeframe: string): boolean => {
+  if (timeframe === 'W1') return false;
+  const d = new Date(timeSec * 1000).getUTCDay();
+  return d === 0 || d === 6;
+};
 
 // Candle times come 1h ahead of broker time; shift only the displayed labels.
 const DISPLAY_TIME_SHIFT_SEC = 3600;
@@ -230,6 +237,16 @@ function getRolloverTimes(fromSec: number, toSec: number): RolloverLine[] {
 // First operational candle of each month. Detected from real candle data so a
 // month that opens on a sunday lands on its actual first bar. Times are compared
 // in broker time (candle.time shifted back by DISPLAY_TIME_SHIFT_SEC).
+function getYearStartTimes(candles: Candle[]): Set<number> {
+  const firstOfYear = new Map<number, number>();
+  for (const c of candles) {
+    const year = new Date((c.time - DISPLAY_TIME_SHIFT_SEC) * 1000).getUTCFullYear();
+    const existing = firstOfYear.get(year);
+    if (existing === undefined || c.time < existing) firstOfYear.set(year, c.time);
+  }
+  return new Set(firstOfYear.values());
+}
+
 function getMonthStartTimes(candles: Candle[]): Set<number> {
   // Group by calendar month (broker time) and take the earliest candle of each.
   // Order-independent so it survives unsorted arrays (loadMore prepends).
@@ -742,9 +759,9 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
     const tf = timeframeRef.current;
     const weeklyOnly = WEEKLY_ONLY_TIMEFRAMES.has(tf);
     const showMonthly = MONTH_START_TIMEFRAMES.has(tf);
-    const isDaily = tf === 'D1';
+    const isDaily = tf === 'D1' || tf === 'W1';
 
-    const monthStarts = showMonthly ? getMonthStartTimes(data) : new Set<number>();
+    const monthStarts = tf === 'W1' ? getYearStartTimes(data) : showMonthly ? getMonthStartTimes(data) : new Set<number>();
 
     // stop lines before the time axis so they don't overlap the date labels
     const bottom = canvas.clientHeight - chart.timeScale().height();
@@ -752,10 +769,7 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
     // Snap a target time to a candle that is actually on the chart axis.
     // Weekend bars are filtered out of the series, so a month-start landing on a
     // sunday has no coordinate — snap forward to the next weekday bar instead.
-    const isWeekend = (sec: number) => {
-      const d = new Date(sec * 1000).getUTCDay();
-      return d === 0 || d === 6;
-    };
+    const isWeekend = (sec: number) => isHiddenWeekendBar(sec, tf);
     // Candles are sorted by time, so the snap is a lower bound over the weekday times
     // built once per repaint (spec 042) instead of a scan of every candle per line.
     const weekdayTimes: number[] = [];
@@ -855,8 +869,7 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
     const seen = new Set<number>();
     const filteredCandles = candlesRef.current
       .filter(c => {
-        const d = new Date(c.time * 1000).getUTCDay();
-        if (d === 0 || d === 6) return false;
+        if (isHiddenWeekendBar(c.time, timeframeRef.current)) return false;
         if (!Number.isFinite(c.time) || seen.has(c.time)) return false;
         seen.add(c.time);
         return true;
@@ -980,10 +993,7 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
       manager.setOnSelectionChange(hasSelection => { if (hasSelection) releaseLevelsRef.current(); });
       trendlineManagerRef.current = manager;
       if (candlesRef.current.length > 0) {
-        const filtered = candlesRef.current.filter(c => {
-          const d = new Date(c.time * 1000).getUTCDay();
-          return d !== 0 && d !== 6;
-        });
+        const filtered = candlesRef.current.filter(c => !isHiddenWeekendBar(c.time, timeframeRef.current));
         manager.setCandleIndex(filtered);
       }
     }
@@ -1119,7 +1129,7 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
     const preserve = sameChart && oldCandles.length > 0;
 
     const filterWeekend = (arr: Candle[]) =>
-      arr.filter(c => { const d = new Date(c.time * 1000).getUTCDay(); return d !== 0 && d !== 6; });
+      arr.filter(c => !isHiddenWeekendBar(c.time, timeframeRef.current));
 
     // Re-anchor on the first visible candle's TIME so trims on either side don't
     // shift the view.
@@ -1256,11 +1266,11 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
     // of opening one MT4 does not have.
     const tfSec = TF_SECONDS[timeframeRef.current] ?? interval;
     const rawSec = Math.floor(liveCandle.time / 1000);
-    const liveTime = Math.floor(rawSec / tfSec) * tfSec;
+    // A week is not a multiple of the epoch: W1 takes the bar time the tick carries.
+    const liveTime = timeframeRef.current === 'W1' ? rawSec : Math.floor(rawSec / tfSec) * tfSec;
     if (liveTime < lastTime) return;
     // The market is closed on weekends: like the history, no live candle on Saturday or Sunday.
-    const liveDay = new Date(liveTime * 1000).getUTCDay();
-    if (liveDay === 0 || liveDay === 6) return;
+    if (isHiddenWeekendBar(liveTime, timeframeRef.current)) return;
 
     liveCandleTimeRef.current = liveTime;
     try {

@@ -119,6 +119,7 @@ const TF_KEYS: Record<string, { time: string; open: string; high: string; low: s
   H1:  { time: 'h1_time',  open: 'h1_open',  high: 'h1_high',  low: 'h1_low'  },
   H4:  { time: 'h4_time',  open: 'h4_open',  high: 'h4_high',  low: 'h4_low'  },
   D1:  { time: 'd1_time',  open: 'd1_open',  high: 'd1_high',  low: 'd1_low'  },
+  W1:  { time: 'w1_time',  open: 'w1_open',  high: 'w1_high',  low: 'w1_low'  },
 };
 
 const RESYNC_LIMIT = 500;
@@ -254,7 +255,8 @@ export function ChartSlot({
     const keys = TF_KEYS[timeframe];
     if (!keys) return;
     const last = m.ticks.findLast((t) => t.symbol === symbol);
-    if (!last) return;
+    // An older State EA sends no W1 fields (spec 091).
+    if (!last || !Number.isFinite(last[keys.time])) return;
     const candle: Candle = {
       time: last[keys.time],
       open: last[keys.open],

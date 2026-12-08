@@ -27,7 +27,7 @@ interface SetupRow {
 
 const toSeconds = (iso: string) => Math.floor(new Date(iso).getTime() / 1000);
 
-const TF_SECONDS: Record<string, number> = { M5: 300, M15: 900, H1: 3600, H4: 14400, D1: 86400 };
+const TF_SECONDS: Record<string, number> = { M5: 300, M15: 900, H1: 3600, H4: 14400, D1: 86400, W1: 604800 };
 
 // Entry = cross-candle close ± the offset in the trade direction; TP = entry ± the entry-SL
 // distance times the configured ratio; the lines last until the next opposite cross or the

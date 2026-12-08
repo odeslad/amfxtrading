@@ -7,7 +7,7 @@ import { maLabel } from '../features/chart/movingAverages';
 export type NotificationEvent = 'cross' | 'approach' | 'both';
 export type NotificationDirection = 'buy' | 'sell' | 'both';
 export type NotificationState = 'active' | 'paused' | 'ended';
-export const TIMEFRAMES = ['M5', 'M15', 'H1', 'H4', 'D1'] as const;
+export const TIMEFRAMES = ['M5', 'M15', 'H1', 'H4', 'D1', 'W1'] as const;
 
 export interface EmaNotification {
   id: number;

@@ -6,7 +6,7 @@ import styles from './ChartToolbar.module.css';
 // The native list ignores option padding: non-breaking spaces leave room after the longest name.
 const OPTION_ROOM = '    ';
 
-const TIMEFRAMES = ['M5', 'M15', 'H1', 'H4', 'D1'];
+const TIMEFRAMES = ['M5', 'M15', 'H1', 'H4', 'D1', 'W1'];
 
 export type PositionsMode = 'none' | 'all' | 'buys' | 'sells';
 

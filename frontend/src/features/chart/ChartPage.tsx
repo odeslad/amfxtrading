@@ -41,7 +41,7 @@ const positionsSignature = (list: Position[]): string =>
   list.map(p => `${p.ticket}|${p.type}|${p.lots}|${p.openPrice}|${p.sl}|${p.tp}|${p.profit}`).join(';');
 
 // Split view (spec 036): the right chart opens one timeframe above the left one.
-const NEXT_TIMEFRAME_UP: Record<string, string> = { M5: 'M15', M15: 'H1', H1: 'H4', H4: 'D1', D1: 'H1' };
+const NEXT_TIMEFRAME_UP: Record<string, string> = { M5: 'M15', M15: 'H1', H1: 'H4', H4: 'D1', D1: 'W1', W1: 'D1' };
 const nextTimeframeUp = (tf: string): string => NEXT_TIMEFRAME_UP[tf] ?? 'H4';
 
 interface SplitState {

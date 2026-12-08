@@ -4,7 +4,7 @@ import { useWs } from './useWs';
 
 // Spec 063: named split layouts per user — the broker, pair and timeframe of each chart.
 
-export const LAYOUT_TIMEFRAMES = ['M5', 'M15', 'H1', 'H4', 'D1'] as const;
+export const LAYOUT_TIMEFRAMES = ['M5', 'M15', 'H1', 'H4', 'D1', 'W1'] as const;
 
 export interface LayoutSide {
   broker: string;

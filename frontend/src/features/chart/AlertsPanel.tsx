@@ -13,7 +13,7 @@ import { ALERT_SOUND_KEY, ALERT_SOUNDS, DEFAULT_ALERT_SOUND, playAlertSound } fr
 import { useLocalStorage } from '../../lib/useLocalStorage';
 import styles from './AlertsPanel.module.css';
 
-const TIMEFRAMES = ['M5', 'M15', 'H1', 'H4', 'D1'];
+const TIMEFRAMES = ['M5', 'M15', 'H1', 'H4', 'D1', 'W1'];
 
 interface AlertsPanelProps {
   open: boolean;

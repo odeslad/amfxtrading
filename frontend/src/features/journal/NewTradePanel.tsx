@@ -66,7 +66,7 @@ const pickDefaultSymbol = (list: string[], chartSymbol?: string): string => {
 };
 
 const ACTION_OPTIONS: CommandAction[] = ['buy', 'sell', 'buylimit', 'selllimit', 'buystop', 'sellstop'];
-const TIMEFRAMES = ['M5', 'M15', 'H1', 'H4', 'D1'];
+const TIMEFRAMES = ['M5', 'M15', 'H1', 'H4', 'D1', 'W1'];
 const DEFAULT_EMA_FAST = 24;
 const DEFAULT_EMA_SLOW = 48;
 

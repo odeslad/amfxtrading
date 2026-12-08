@@ -4,7 +4,7 @@ import { apiFetch, apiSend, errorMessage } from './api';
 import { addToast } from './toast';
 import { useWs } from './useWs';
 
-export const SYNC_TIMEFRAMES = ['M5', 'M15', 'H1', 'H4', 'D1'] as const;
+export const SYNC_TIMEFRAMES = ['M5', 'M15', 'H1', 'H4', 'D1', 'W1'] as const;
 export const TARGET_MIN = 100;
 export const TARGET_MAX = 50_000;
 
