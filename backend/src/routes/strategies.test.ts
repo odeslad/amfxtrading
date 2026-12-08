@@ -1,0 +1,63 @@
+import { describe, it, expect, vi } from 'vitest';
+
+const found = vi.hoisted(() => ({ variant: null as null | { id: number; accounts: { broker: string }[] } }));
+
+vi.mock('../db/client', () => ({
+  db: {
+    strategyVariant: {
+      findFirst: vi.fn(async () => found.variant),
+      delete: vi.fn(async () => ({})),
+    },
+  },
+}));
+vi.mock('../config', () => ({ config: { brokers: [] } }));
+
+import { parseStrategySettings, parseVariant } from './strategies';
+import { parseAccountExecution } from './engine';
+import { deleteVariant } from '../strategies/store';
+import { BadRequest } from '../middleware/errors';
+
+const brokers = ['demo', 'darwinex'];
+const variant = (over: Record<string, unknown> = {}) => ({ name: ' Main ', fromHour: 9, target: 1.5, pairsOff: { demo: ['AUDCAD'] }, ...over });
+
+describe('parseVariant (spec 092)', () => {
+  it('reads a valid variant, trimming its name', () => {
+    expect(parseVariant(variant(), brokers)).toEqual({ name: 'Main', fromHour: 9, target: 1.5, pairsOff: { demo: ['AUDCAD'] } });
+  });
+
+  it('rejects a bad name, hour, target or pairs', () => {
+    expect(() => parseVariant(variant({ name: '  ' }), brokers)).toThrow(BadRequest);
+    expect(() => parseVariant(variant({ name: 'x'.repeat(41) }), brokers)).toThrow(BadRequest);
+    expect(() => parseVariant(variant({ fromHour: 24 }), brokers)).toThrow(BadRequest);
+    expect(() => parseVariant(variant({ target: 2.5 }), brokers)).toThrow(BadRequest);
+    expect(() => parseVariant(variant({ pairsOff: ['AUDCAD'] }), brokers)).toThrow(BadRequest);
+    expect(() => parseVariant(variant({ pairsOff: { nope: [] } }), brokers)).toThrow(BadRequest);
+    expect(() => parseVariant(variant({ pairsOff: { demo: ['A', 'A'] } }), brokers)).toThrow(BadRequest);
+  });
+});
+
+describe('parseStrategySettings (spec 092)', () => {
+  it('accepts the option values and rejects others', () => {
+    expect(parseStrategySettings({ pauseFrom: 1365, pauseTo: 60, spreadRatio: 2, spreadWindow: 10 })).toEqual({ pauseFrom: 1365, pauseTo: 60, spreadRatio: 2, spreadWindow: 10 });
+    expect(() => parseStrategySettings({ pauseFrom: 1, pauseTo: 60, spreadRatio: 2, spreadWindow: 10 })).toThrow(BadRequest);
+  });
+});
+
+describe('parseAccountExecution (spec 092)', () => {
+  it('needs on, a variant id, a risk option and spread saving', () => {
+    expect(parseAccountExecution({ on: true, variantId: 2, riskPct: 0.5, spreadSaving: false })).toEqual({ on: true, variantId: 2, riskPct: 0.5, spreadSaving: false });
+    expect(() => parseAccountExecution({ on: true, variantId: 0, riskPct: 0.5, spreadSaving: false })).toThrow(BadRequest);
+    expect(() => parseAccountExecution({ on: true, variantId: 2, riskPct: 7, spreadSaving: false })).toThrow(BadRequest);
+  });
+});
+
+describe('deleteVariant (spec 092)', () => {
+  it('refuses a variant an engine account trades, and reports a missing one', async () => {
+    found.variant = { id: 2, accounts: [{ broker: 'demo' }] };
+    expect(await deleteVariant('day-trading', 2)).toBe('in use');
+    found.variant = null;
+    expect(await deleteVariant('day-trading', 9)).toBe('missing');
+    found.variant = { id: 3, accounts: [] };
+    expect(await deleteVariant('day-trading', 3)).toBe('ok');
+  });
+});

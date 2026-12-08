@@ -30,6 +30,7 @@ import { startServerMonitor } from './services/server-monitor';
 import { prepareNotebookDir } from './services/notebook-files';
 import { setMaTemplatesBroadcaster } from './routes/ma-templates';
 import { setSplitLayoutsBroadcaster } from './routes/split-layouts';
+import { setStrategiesBroadcaster } from './routes/strategies';
 import { setBrokerSymbolsBroadcaster, setSymbolsTurnedOnHandler } from './routes/broker-symbols';
 import { setCandleSyncBroadcaster, syncNewSymbols } from './routes/candle-sync';
 import { startHiddenSymbolsRollout } from './services/hidden-symbols-rollout';
@@ -151,6 +152,7 @@ async function main() {
   setEmaNotificationBroadcaster((fire) => wss.broadcastEmaNotification(fire.userId, { ...fire }));
   setMaTemplatesBroadcaster((userId) => wss.broadcastMaTemplates(userId));
   setSplitLayoutsBroadcaster((userId) => wss.broadcastSplitLayouts(userId));
+  setStrategiesBroadcaster(() => wss.broadcastStrategies());
   setBrokerSymbolsBroadcaster((state) => wss.broadcastBrokerSymbols(state));
   if (config.features.alerts && config.features.wsBroadcast) startWatchlistBroadcast((rows) => wss.broadcastWatchlist(rows));
   if (config.features.wsBroadcast) startWatchlistStore();

@@ -142,6 +142,7 @@ Every router except `/auth` and `/health` sits behind `requireAuth`: the JWT tra
 | `/commands` | `POST` | Send an order to the EA (below) |
 | `/trades` | `GET` | Closed trades (broker, symbol, from, to, limit, offset) |
 | `/positions` | `GET /live`, `PATCH /color` | Open positions from the stores; colour per ticket |
+| `/strategies` | `GET`, `PUT /:id/settings`, `POST|PUT|DELETE /:id/variants[/:variantId]` | Spec 092: strategy types in code (Day trading, with its legend), their settings (pause, spread filter) and their variants (name, From, Target, pairs off per broker); a variant an engine account trades cannot be deleted (409); every change sends `strategies` to all clients. `PUT /engine/accounts/:broker { on, variantId, riskPct, spreadSaving }` picks an account's variant; the engine reads account + variant + strategy settings together |
 | `/split-layouts` | `GET`, `PUT` | Spec 063: the user's named split layouts (broker, pair and timeframe of each chart); `PUT { layouts }` replaces the whole list in a transaction (≤ 20, names unique, brokers from `brokers.json`, timeframes M5 · M15 · H1 · H4 · D1 · W1) and sends `split_layouts` to the user |
 | `/entry-groups` | `GET`, `DELETE /members` | Spec 062: groups of entries placed with a mirror preset; `DELETE` takes `{ broker, ticket }` out of its group (`404` when not grouped) |
 | `/balances` | `GET`, `PATCH /color` | Daily balance rows with the account colour (spec 055); set an account colour. The Day P&L no longer has a route: it comes with the WS `account` message (spec 068) |

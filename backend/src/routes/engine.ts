@@ -6,7 +6,8 @@ import { config } from '../config';
 import { db } from '../db/client';
 import { getMasterOn } from '../engine/engine';
 import type { AccountSettingsValue } from '../strategies/account-settings';
-import { getAccountsSettings, saveAccountSettings } from '../strategies/store';
+import { getAccountsSettings, saveAccountExecution, saveAccountSettings, variantExists } from '../strategies/store';
+import { notifyStrategies } from './strategies';
 import {
   ENGINE_MAGIC, PAUSE_FROM_OPTIONS, PAUSE_TO_OPTIONS, RISK_OPTIONS, SPREAD_RATIO_OPTIONS, SPREAD_WINDOW_OPTIONS, clockText,
 } from '../engine/engine-rules';
@@ -107,8 +108,30 @@ router.put('/settings/:broker', asyncRoute(async (req, res) => {
   if (!knownBrokers().includes(broker)) throw new NotFound(`unknown broker ${broker}`);
   const settings = parseAccountSettings(req.body);
   await saveAccountSettings(broker, settings);
+  notifyStrategies();
   void recordEngineEvent({ broker, action: 'settings', detail: settingsText(settings) });
   res.json({ broker, ...settings });
+}));
+
+// Spec 092: an account's execution settings and the variant it trades.
+export function parseAccountExecution(raw: unknown): { on: boolean; variantId: number; riskPct: number; spreadSaving: boolean } {
+  const body = bodyRecord(raw);
+  const { on, variantId, spreadSaving } = body;
+  if (typeof on !== 'boolean') throw new BadRequest('on must be a boolean');
+  if (typeof spreadSaving !== 'boolean') throw new BadRequest('spreadSaving must be a boolean');
+  if (typeof variantId !== 'number' || !Number.isInteger(variantId) || variantId < 1) throw new BadRequest('variantId must be a variant id');
+  return { on, variantId, spreadSaving, riskPct: oneOf(body, 'riskPct', RISK_OPTIONS) };
+}
+
+router.put('/accounts/:broker', asyncRoute(async (req, res) => {
+  const broker = String(req.params.broker);
+  if (!knownBrokers().includes(broker)) throw new NotFound(`unknown broker ${broker}`);
+  const execution = parseAccountExecution(req.body);
+  if (!(await variantExists(execution.variantId))) throw new BadRequest(`unknown variant ${execution.variantId}`);
+  await saveAccountExecution(broker, execution);
+  void recordEngineEvent({ broker, action: 'settings', detail: `${execution.on ? 'On' : 'Off'} · variant ${execution.variantId} · Risk ${execution.riskPct}% · spread saving ${execution.spreadSaving ? 'on' : 'off'}` });
+  notifyStrategies();
+  res.json({ broker, ...execution });
 }));
 
 // Spec 083: the engine's closed trades of a range of signal days, next to the list's result.

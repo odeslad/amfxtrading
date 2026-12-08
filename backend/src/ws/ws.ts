@@ -151,6 +151,10 @@ export function createWss(server: Server) {
     broadcastSplitLayouts(userId: number) {
       sendToUser(userId, 'split_layouts', {});
     },
+    // Spec 092: a strategy's settings, its variants or an engine account's variant changed.
+    broadcastStrategies() {
+      broadcast('strategies', {});
+    },
     // Spec 062: groups of mirror entries changed; sent whole, they are few.
     broadcastWatchlist(rows: unknown) {
       broadcast('watchlist', { rows });
