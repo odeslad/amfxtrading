@@ -1,5 +1,5 @@
 #property copyright "HttpBridge"
-#property version   "2.25"
+#property version   "2.26"
 #property strict
 
 // Spec 049: the Home key makes MT4 ask the broker for older bars (ChartNavigate alone does not).
@@ -107,7 +107,7 @@ int OnInit() {
    ParseSymbols();
    g_configStamp = ConfigStamp();
    EventSetTimer(1);
-   Print("[CMD] HttpBridgeCommands v2.25 | broker: ", g_brokerName, " | symbols: ", g_symbolCount,
+   Print("[CMD] HttpBridgeCommands v2.26 | broker: ", g_brokerName, " | symbols: ", g_symbolCount,
          " | max bars in chart: ", TerminalInfoInteger(TERMINAL_MAXBARS),
          " | DLL imports: ", DllsAllowed() ? "allowed" : "OFF (candle sync unavailable)", " | ready");
    return INIT_SUCCEEDED;
@@ -377,6 +377,7 @@ int LabelToPeriod(string label) {
    if (label == "H1")  return PERIOD_H1;
    if (label == "H4")  return PERIOD_H4;
    if (label == "D1")  return PERIOD_D1;
+   if (label == "W1")  return PERIOD_W1;
    return 0;
 }
 

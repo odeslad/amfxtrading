@@ -139,7 +139,7 @@ Enviado cada 100ms. Array JSON con un objeto por símbolo configurado:
 | `{tf}_time` | Timestamp de apertura de la vela en formación (ms) |
 | `{tf}_open/high/low` | OHLC parcial de la vela viva (sin `close` — la vela no ha cerrado) |
 
-Los timeframes incluidos: **M5, M15, H1, H4, D1**.
+Los timeframes incluidos: **M5, M15, H1, H4, D1, W1** (W1 desde 3.18, spec 091).
 
 ---
 

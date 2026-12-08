@@ -1,5 +1,5 @@
 #property copyright "HttpBridge"
-#property version   "3.17"
+#property version   "3.18"
 #property strict
 
 #import "kernel32.dll"
@@ -298,20 +298,21 @@ int OnInit() {
    g_event = CreateEventW(0, 1, 0, 0);
    EventSetMillisecondTimer(100);
 
-   Print("[STATE] HttpBridgeState v3.17 | broker: ", g_brokerName,
+   Print("[STATE] HttpBridgeState v3.18 | broker: ", g_brokerName,
          " | symbols: ", g_symbolsRaw,
          " | symbol count: ", g_symbolCount,
          " | state every: ", STATE_EVERY_S, "s",
          " | history max: ", HISTORY_MAX,
          " | full history on start: ", HISTORY_FULL_ON_START);
 
-   Print("[STATE] Writing historical candles (", g_symbolCount, " symbols × 5 timeframes × all available bars)...");
+   Print("[STATE] Writing historical candles (", g_symbolCount, " symbols × 6 timeframes × all available bars)...");
    for (int i = 0; i < g_symbolCount; i++) {
       WriteHistoricalCandles(g_symbols[i], PERIOD_M5,  999999);
       WriteHistoricalCandles(g_symbols[i], PERIOD_M15, 999999);
       WriteHistoricalCandles(g_symbols[i], PERIOD_H1,  999999);
       WriteHistoricalCandles(g_symbols[i], PERIOD_H4,  999999);
       WriteHistoricalCandles(g_symbols[i], PERIOD_D1,  999999);
+      WriteHistoricalCandles(g_symbols[i], PERIOD_W1,  999999);
    }
 
    lastStateSend = (ulong)GetTickCount();
@@ -368,7 +369,11 @@ void OnTimer() {
       batch += "\"d1_time\":"    + IntegerToString(iTime(sym, PERIOD_D1,  0) * 1000)       + ",";
       batch += "\"d1_open\":"    + DoubleToString(iOpen(sym,  PERIOD_D1,  0), 5)           + ",";
       batch += "\"d1_high\":"    + DoubleToString(iHigh(sym,  PERIOD_D1,  0), 5)           + ",";
-      batch += "\"d1_low\":"     + DoubleToString(iLow(sym,   PERIOD_D1,  0), 5);
+      batch += "\"d1_low\":"     + DoubleToString(iLow(sym,   PERIOD_D1,  0), 5)           + ",";
+      batch += "\"w1_time\":"    + IntegerToString(iTime(sym, PERIOD_W1,  0) * 1000)       + ",";
+      batch += "\"w1_open\":"    + DoubleToString(iOpen(sym,  PERIOD_W1,  0), 5)           + ",";
+      batch += "\"w1_high\":"    + DoubleToString(iHigh(sym,  PERIOD_W1,  0), 5)           + ",";
+      batch += "\"w1_low\":"     + DoubleToString(iLow(sym,   PERIOD_W1,  0), 5);
       batch += "}";
    }
    batch += "]\n";
@@ -414,6 +419,7 @@ void OnTimer() {
          WriteHistoricalCandles(g_symbols[i], PERIOD_H1,  RECENT_BARS);
          WriteHistoricalCandles(g_symbols[i], PERIOD_H4,  RECENT_BARS);
          WriteHistoricalCandles(g_symbols[i], PERIOD_D1,  RECENT_BARS);
+         WriteHistoricalCandles(g_symbols[i], PERIOD_W1,  RECENT_BARS);
       }
    }
 }
@@ -517,6 +523,7 @@ string PeriodToLabel(int period) {
    if (period == PERIOD_H1)  return "H1";
    if (period == PERIOD_H4)  return "H4";
    if (period == PERIOD_D1)  return "D1";
+   if (period == PERIOD_W1)  return "W1";
    return "M15";
 }
 
