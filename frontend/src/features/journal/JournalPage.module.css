@@ -598,3 +598,8 @@
 .table tr.groupRow td {
   background: var(--tint-selected);
 }
+
+.pinCell {
+  width: 32px;
+  padding-right: 0;
+}

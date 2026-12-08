@@ -15,6 +15,7 @@ export interface ChartMenuContext {
   quickOrders: QuickOrders | null;
   quickPresetName: string | null;
   slFromClick: boolean;        // spec 070: the clicked price is the stop loss of a market quick order
+  pinned: boolean;             // spec 090: the clicked position is pinned in the side menu
 }
 
 export interface ChartMenuHandlers {
@@ -27,13 +28,14 @@ export interface ChartMenuHandlers {
   onClearDrawings: () => void;
   onStyleDrawing: (target: DrawingStyleTarget) => void;
   onQuickOrder: (side: Side, price: number | null, slPrice?: number) => void;
+  onTogglePin: (ticket: number) => void;
 }
 
 const ORDER_LABEL: Partial<Record<CommandAction, string>> = {
   buylimit: 'buy limit', buystop: 'buy stop', selllimit: 'sell limit', sellstop: 'sell stop',
 };
 
-function positionSection(p: Position, priceText: (v: number) => string, handlers: ChartMenuHandlers): MenuSection {
+function positionSection(p: Position, pinned: boolean, priceText: (v: number) => string, handlers: ChartMenuHandlers): MenuSection {
   const pending = isPending(p.type);
   const side = isBuySide(p.type) ? 'BUY' : 'SELL';
   const items: MenuItem[] = [
@@ -41,12 +43,13 @@ function positionSection(p: Position, priceText: (v: number) => string, handlers
   ];
   if (p.sl) items.push({ key: 'remove-sl', label: 'Remove SL', hint: priceText(p.sl), onSelect: () => handlers.onModifyPosition(p.ticket, 0, p.tp) });
   if (p.tp) items.push({ key: 'remove-tp', label: 'Remove TP', hint: priceText(p.tp), onSelect: () => handlers.onModifyPosition(p.ticket, p.sl, 0) });
+  if (!pending) items.push({ key: 'pin', label: pinned ? 'Unpin' : 'Pin', hint: 'side menu', onSelect: () => handlers.onTogglePin(p.ticket) });
   items.push({ key: 'close', label: pending ? 'Cancel order…' : 'Close position…', tone: 'danger', onSelect: () => handlers.onClosePosition(p.ticket) });
   return { key: 'position', title: `#${p.ticket} ${side} ${p.lots} @ ${priceText(p.openPrice)}`, items };
 }
 
 export function buildChartMenu(ctx: ChartMenuContext, handlers: ChartMenuHandlers): MenuSection[] {
-  const { symbol, request, position, locked, quickOrders, quickPresetName, slFromClick } = ctx;
+  const { symbol, request, position, locked, quickOrders, quickPresetName, slFromClick, pinned } = ctx;
   const { price, bid, ask, target, drawingCount } = request;
   const priceText = (v: number) => v.toFixed(pricePrecision(symbol));
   const hasQuote = bid !== null && ask !== null;
@@ -87,7 +90,7 @@ export function buildChartMenu(ctx: ChartMenuContext, handlers: ChartMenuHandler
   ];
 
   return [
-    ...(position && !locked ? [positionSection(position, priceText, handlers)] : []),
+    ...(position && !locked ? [positionSection(position, pinned, priceText, handlers)] : []),
     { key: 'quick', title: position && !locked ? undefined : `${symbol} · ${price}`, items: quickItems },
     {
       key: 'trade',

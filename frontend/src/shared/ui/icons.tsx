@@ -3,6 +3,15 @@ interface IconProps {
   color?: string;
 }
 
+export function IconPin({ size = 14, color = 'currentColor' }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M6 2h4l-.5 4 2.5 2.5v1H4v-1L6.5 6 6 2z" stroke={color} strokeWidth="1.2" strokeLinejoin="round" />
+      <line x1="8" y1="9.5" x2="8" y2="14.5" stroke={color} strokeWidth="1.2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function IconBook({ size = 14, color = 'currentColor' }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">

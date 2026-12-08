@@ -10,6 +10,8 @@ import { LightweightChart, type ChartContextRequest, type ChartHandle, type Draw
 import { ChartContextMenu } from './ChartContextMenu';
 import { ConfirmPanel } from '../journal/ConfirmPanel';
 import { buildChartMenu } from './chartMenu';
+import { posKey } from '../journal/useLivePositions';
+import { togglePin, usePinnedKeys } from '../../lib/pinnedPositions';
 import type { CommandAction } from '../../lib/commands';
 import type { NewAlert } from '../../lib/useAlerts';
 import { buildQuickOrder, slFromClick, type QuickOrderPlan } from '../../lib/quickOrders';
@@ -370,11 +372,13 @@ export function ChartSlot({
   const [confirmClear, setConfirmClear] = useState<(() => void) | null>(null);
   const menuTicket = menu?.target?.kind === 'position' ? menu.target.ticket : null;
   const menuPosition = menuTicket !== null ? chartPositions.find(p => p.ticket === menuTicket) ?? null : null;
+  const pinnedKeys = usePinnedKeys();
   const menuSections = menu ? buildChartMenu({
     symbol, request: menu, position: menuPosition, locked,
     quickOrders: quickOrders?.config ?? null,
     quickPresetName: quickOrders?.presets.find(p => p.id === quickOrders.config.mirrorPresetId)?.name ?? null,
     slFromClick: quickOrders ? slFromClick(quickOrders.config, quickOrders.presets) : false,
+    pinned: menuTicket !== null && pinnedKeys.includes(posKey(broker, menuTicket)),
   }, {
     onOrderAt: (action, price) => onNewTrade(timeframe, { action, price }),
     onNewTrade: openNewTrade,
@@ -384,6 +388,7 @@ export function ChartSlot({
     onEditPosition,
     onClosePosition,
     onModifyPosition,
+    onTogglePin: ticket => togglePin(posKey(broker, ticket)),
     onClearDrawings: () => setConfirmClear(() => menu.clearDrawings),
     onStyleDrawing: target => setStyleEdit({ target, x: menu.x, y: menu.y, chartKey, setStyle: menu.setDrawingStyle }),
     onQuickOrder: (side, price, slPrice) => {

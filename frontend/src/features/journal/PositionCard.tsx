@@ -1,6 +1,7 @@
 import { type Position, type PnlMode, fmt, fmtPnlMode, calcPnl, currentQuote, fmtLocalTime, currencySymbol } from './utils/position';
 import { useSwipeActions } from './utils/useSwipeActions';
 import { ColorBadge } from './ColorBadge';
+import { PinToggle } from './PinToggle';
 import { EngineMark, GroupStar } from '../../shared/ui';
 import { isEngineMagic } from '../../lib/engineSource';
 import styles from './PositionCard.module.css';
@@ -50,6 +51,7 @@ export function PositionCard({ position: p, pnlMode, balance, color, groupColor,
             <ColorBadge broker={p.broker!} ticket={p.ticket} color={color} onColorChange={onColorChange} />
             {isEngineMagic(p.magic) && <EngineMark state={p.engineManaged === false ? 'released' : 'managed'} />}
             <span className={p.type === 0 ? styles.buy : styles.sell}>{p.symbol}</span>
+            <PinToggle broker={p.broker!} ticket={p.ticket} />
           </span>
           <span className={styles.value}>{fmt(p.openPrice, 5)}</span>
           <span className={`${pnlValue >= 0 ? styles.profit : styles.loss} ${styles.right} ${styles.pnl}`}>

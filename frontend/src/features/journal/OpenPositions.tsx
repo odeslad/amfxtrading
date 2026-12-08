@@ -13,6 +13,7 @@ import { type FilterValues, type FilterOptions } from './FiltersPanel';
 import { PositionCard } from './PositionCard';
 import { matchesColorFilter } from './utils/colorFilter';
 import { ColorBadge } from './ColorBadge';
+import { PinToggle } from './PinToggle';
 import { ConfirmPanel } from './ConfirmPanel';
 import { BulkEditPanel } from './BulkEditPanel';
 import { posKey, setLiveColor, useLivePositions } from './useLivePositions';
@@ -134,6 +135,7 @@ export function OpenPositions({ filters, onOptionsChange, onBulkChange }: OpenPo
         <table className={styles.table}>
           <thead>
             <tr>
+              <th className={styles.pinCell} aria-label="Pinned"></th>
               <th>Broker</th>
               <th>Symbol</th>
               <th>Lots</th>
@@ -158,6 +160,7 @@ export function OpenPositions({ filters, onOptionsChange, onBulkChange }: OpenPo
                   onMouseLeave={() => setHoveredGroup(null)}
                   style={{ cursor: 'pointer' }}
                 >
+                <td className={styles.pinCell}><PinToggle broker={p.broker!} ticket={p.ticket} /></td>
                 <td className={styles.broker}>
                   <span className={styles.brokerCell}>
                     {markOf(p.broker, p.ticket) && <GroupStar color={markOf(p.broker, p.ticket)!.color} />}
