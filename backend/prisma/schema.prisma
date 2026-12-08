@@ -507,19 +507,12 @@ model EngineSettings {
   @@map("engine_settings")
 }
 
-// Spec 082: each account's engine settings; an account without a row is off with these defaults.
+// Spec 082 + 092: each account's execution settings and the variant it trades; without a row (or variant) it is off.
 model EngineAccountSettings {
   broker       String   @id
   on           Boolean  @default(false)
-  fromHour     Int      @default(23)
-  target       Float    @default(0) // 0 = Off
   spreadSaving Boolean  @default(true)
   riskPct      Float    @default(0.5)
-  pauseFrom    Int      @default(1365) // minutes of the Madrid clock
-  pauseTo      Int      @default(120)
-  spreadRatio  Float    @default(2) // 0 = Off
-  spreadWindow Int      @default(10) // minutes
-  pairsOff     String[] @default([]) // pairs the engine skips (spec 086)
   variantId    Int? // spec 092: the strategy variant this account trades
   variant      StrategyVariant? @relation(fields: [variantId], references: [id], onDelete: Restrict)
   updatedAt    DateTime @default(now()) @updatedAt
