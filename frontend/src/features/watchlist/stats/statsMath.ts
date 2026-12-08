@@ -1,6 +1,8 @@
 import { crossedFrom, withTarget } from '../watchlistFormat';
+import { inPause } from '../../strategies/strategyRules';
 
-// Spec 076: the Day R of stored days under a From hour and a Target, the same rules as the list.
+// Spec 076: the Day R of stored days under a From hour and a Target, the same rules as the list;
+// spec 093 adds the strategy's pause, skipped as the engine does.
 
 export interface StatsSignal {
   day: string;
@@ -20,6 +22,7 @@ export interface StatsData {
 export interface StatsFilter {
   fromHour: number;
   target: number;
+  pause?: { from: number; to: number };
 }
 
 export interface DayTotal {
@@ -44,9 +47,9 @@ export interface StatsSummary {
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
-function counted(signals: StatsSignal[], { fromHour, target }: StatsFilter): { signal: StatsSignal; r: number }[] {
+function counted(signals: StatsSignal[], { fromHour, target, pause }: StatsFilter): { signal: StatsSignal; r: number }[] {
   return signals
-    .filter(signal => crossedFrom(signal.crossAt, fromHour))
+    .filter(signal => crossedFrom(signal.crossAt, fromHour) && !(pause && inPause(signal.crossAt, pause.from, pause.to)))
     .map(signal => ({ signal, r: withTarget(signal.r, signal.mfeR, target) ?? 0 }));
 }
 

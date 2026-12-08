@@ -1,15 +1,20 @@
 import { useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
-import { IsoDateInput, Select, Tabs, type TabItem } from '../../shared/ui';
+import { IsoDateInput, Loading, Select, Tabs, type TabItem } from '../../shared/ui';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { isBrokerVisible, isSymbolVisible, useVisibility } from '../../lib/visibility';
 import { useLocalStorage } from '../../lib/useLocalStorage';
 import { useWatchlist } from './useWatchlist';
 import { WatchlistTable } from './WatchlistTable';
-import { crossedFrom, DAY_START_HOUR, FROM_HOURS, hourLabel, rowKey, TARGETS, withTarget } from './watchlistFormat';
+import { crossedFrom, DAY_START_HOUR, hourLabel, rowKey, withTarget } from './watchlistFormat';
 import type { WatchlistRow } from './useWatchlist';
-import { WatchlistPairsFilter } from './WatchlistPairsFilter';
-import { isPairOff, pairsOfBrokers, PAIRS_OFF_KEY, type PairsOff } from './pairsFilter';
+import { isPairOff } from './pairsFilter';
+import { useStrategies, type Strategy, type Variant } from '../../lib/useStrategies';
+import { inPause } from '../strategies/strategyRules';
+import { useDeskVariant } from '../strategies/useDeskVariant';
+import { StrategyBar } from '../strategies/StrategyBar';
+import { VariantPicker } from '../strategies/VariantPicker';
+import { VariantsPanel } from '../strategies/VariantsPanel';
 import { SignalDetailPanel } from './SignalDetailPanel';
 import { brokerToday, type DetailQuery } from './useSignalDetail';
 import { WatchlistStats } from './stats/WatchlistStats';
@@ -24,12 +29,15 @@ const TABS: TabItem<WatchlistTab>[] = [
 
 const ALL_BROKERS = '';
 
-// The row counting only the signals from the chosen hour, each closed at the target if it reached it.
-function rowFrom(row: WatchlistRow, hour: number, target: number): WatchlistRow {
-  if (hour === DAY_START_HOUR && target === 0) return row;
-  const kept = row.daySignals.filter(s => crossedFrom(s.crossAt, hour));
+// The row counting only the signals the variant trades (from its hour, outside the strategy's pause),
+// each closed at the target if it reached it.
+function rowFrom(row: WatchlistRow, strategy: Strategy, variant: Variant): WatchlistRow {
+  const { fromHour: hour, target } = variant;
+  const { pauseFrom, pauseTo } = strategy.settings;
+  if (row.daySignals.length === 0) return row;
+  const kept = row.daySignals.filter(s => crossedFrom(s.crossAt, hour) && !inPause(s.crossAt, pauseFrom, pauseTo));
+  if (kept.length === row.daySignals.length && target === 0) return row;
   const dayR = kept.length === 0 ? null : Math.round(kept.reduce((sum, s) => sum + (withTarget(s.r, s.mfeR, target) ?? 0), 0) * 100) / 100;
-  if (hour === DAY_START_HOUR) return { ...row, dayR: row.daySignals.length === 0 ? row.dayR : dayR };
   if (kept.length > 0) return { ...row, signals: kept.length, dayR };
   return { ...row, signals: 0, r: null, riskPips: null, resultPips: null, mfeR: null, mfePips: null, dayR: null };
 }
@@ -47,16 +55,21 @@ export function WatchlistPage() {
   const visibility = useVisibility();
   const [broker, setBroker] = useLocalStorage('watchlist.broker', ALL_BROKERS);
   const [detail, setDetail] = useState<DetailQuery | null>(null);
-  const [target, setTarget] = useLocalStorage('watchlist.target', 0);
-  const [fromHour, setFromHour] = useLocalStorage('watchlist.from', DAY_START_HOUR);
-  const [pairsOff, setPairsOff] = useLocalStorage<PairsOff>(PAIRS_OFF_KEY, {});
+  const strategiesApi = useStrategies();
+  const strategies = strategiesApi.strategies ?? [];
+  const [strategyId, setStrategyId] = useState<string | null>(null);
+  const strategy = strategies.find(s => s.id === strategyId) ?? strategies[0];
+  const [variant, chooseVariant] = useDeskVariant(strategy);
+  const [variantsOpen, setVariantsOpen] = useState(false);
+  const fromHour = variant?.fromHour ?? DAY_START_HOUR;
+  const target = variant?.target ?? 0;
 
   const visible = rows.filter(row => isBrokerVisible(visibility, row.broker) && isSymbolVisible(visibility, row.broker, row.symbol));
   const brokers = [...new Set(visible.map(row => row.broker))].sort((a, b) => a.localeCompare(b));
   const selected = brokers.includes(broker) ? broker : ALL_BROKERS;
   const filtered = selected === ALL_BROKERS ? visible : visible.filter(row => row.broker === selected);
-  const pairsByBroker = pairsOfBrokers(filtered, visibility.activeSymbols);
-  const shown = filtered.filter(row => !isPairOff(pairsOff, row)).map(row => rowFrom(row, fromHour, target));
+  const shown = strategy && variant ? filtered.filter(row => !isPairOff(variant.pairsOff, row)).map(row => rowFrom(row, strategy, variant)) : [];
+  const pausedCount = strategy ? filtered.reduce((n, row) => n + row.daySignals.filter(s => inPause(s.crossAt, strategy.settings.pauseFrom, strategy.settings.pauseTo)).length, 0) : 0;
   const totalR = Math.round(shown.reduce((sum, row) => sum + (row.dayR ?? 0), 0) * 100) / 100;
 
   const selectTab = (next: WatchlistTab) => setParams(next === 'watchlist' ? {} : { tab: next }, { replace: true });
@@ -72,38 +85,41 @@ export function WatchlistPage() {
       <span className={totalR > 0 ? styles.up : totalR < 0 ? styles.down : undefined}>{totalR > 0 ? '+' : ''}{totalR.toFixed(2)}R</span>
     </span>
     <label className={styles.field}>
-      <span className={styles.label}>From</span>
-      <Select size="sm" value={String(fromHour)} onChange={e => setFromHour(Number(e.target.value))}>
-        {FROM_HOURS.map(h => <option key={h} value={h}>{hourLabel(h)}</option>)}
-      </Select>
-    </label>
-    <label className={styles.field}>
-      <span className={styles.label}>Target</span>
-      <Select size="sm" value={String(target)} onChange={e => setTarget(Number(e.target.value))}>
-        {TARGETS.map(t => <option key={t} value={t}>{t === 0 ? 'Off' : `${t}R`}</option>)}
-      </Select>
-    </label>
-    <label className={styles.field}>
       <span className={styles.label}>Broker</span>
       <Select size="sm" value={selected} onChange={e => setBroker(e.target.value)}>
         <option value={ALL_BROKERS}>All</option>
         {brokers.map(b => <option key={b} value={b}>{b.toUpperCase()}</option>)}
       </Select>
     </label>
-    <WatchlistPairsFilter pairsByBroker={pairsByBroker} pairsOff={pairsOff} onChange={setPairsOff} />
     </div>
   );
 
   if (tabParam === 'schemas') return <Navigate to="/desk/schemas" replace />;
 
   const [, month, date] = day.split('-');
-  const caption = `Day ${date}/${month} from ${hourLabel(fromHour)}`;
+  const paused = pausedCount > 0 ? ` · ${pausedCount} in pause` : '';
+  const caption = `Day ${date}/${month} from ${hourLabel(fromHour)}${paused}`;
   const splitView = split && detail !== null;
 
   return (
     <div className={`${styles.page} ${splitView ? styles.split : ''}`}>
       <Tabs tabs={TABS} active={tab} onChange={selectTab} label="Watchlist" actions={brokerFilter || undefined} />
-      {tab === 'watchlist' ? (
+      {strategy && variant ? (
+        <StrategyBar strategies={strategies} strategy={strategy} onStrategy={setStrategyId}>
+          <VariantPicker variants={strategy.variants} value={variant.id} onChange={chooseVariant} onEdit={() => setVariantsOpen(true)} />
+        </StrategyBar>
+      ) : <Loading />}
+      {strategy && variant && (
+        <VariantsPanel
+          open={variantsOpen}
+          onClose={() => setVariantsOpen(false)}
+          strategy={strategy}
+          variantId={variant.id}
+          onVariant={chooseVariant}
+          api={strategiesApi}
+        />
+      )}
+      {!strategy || !variant ? null : tab === 'watchlist' ? (
         <>
           <div className={splitView ? styles.listPane : undefined}>
           <WatchlistTable
@@ -117,11 +133,11 @@ export function WatchlistPage() {
           </div>
           {detail && (
             <div className={splitView ? styles.detailPane : undefined}>
-              <SignalDetailPanel query={detail} target={target} fromHour={fromHour} onChange={setDetail} onClose={() => setDetail(null)} />
+              <SignalDetailPanel query={detail} target={target} fromHour={fromHour} pause={strategy.settings} onChange={setDetail} onClose={() => setDetail(null)} />
             </div>
           )}
         </>
-      ) : <WatchlistStats />}
+      ) : <WatchlistStats strategy={strategy} variant={variant} />}
     </div>
   );
 }

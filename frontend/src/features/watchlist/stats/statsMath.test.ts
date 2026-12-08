@@ -33,6 +33,11 @@ describe('dayTotals', () => {
     expect(dayTotals(data, { fromHour: 23, target: 2 })[0]).toEqual({ day: '2026-12-01', r: 3 });
   });
 
+  it('skips the signals inside the strategy pause (spec 093)', () => {
+    // 01:00 on the candles' clock is 00:00 Madrid, inside a 22:45–01:00 pause.
+    expect(dayTotals(data, { ...ALL, pause: { from: 22 * 60 + 45, to: 60 } })[0]).toEqual({ day: '2026-12-01', r: 2.3 });
+  });
+
   it('ignores signals of a day that is not stored', () => {
     expect(dayTotals({ days: ['2026-12-02'], signals: data.signals }, ALL)).toEqual([{ day: '2026-12-02', r: 0 }]);
   });

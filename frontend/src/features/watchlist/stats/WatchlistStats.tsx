@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import { EmptyState, Hint, IsoDateInput, Loading, Segmented, Select, SidePanel } from '../../../shared/ui';
 import { useMediaQuery } from '../../../lib/useMediaQuery';
-import { useLocalStorage } from '../../../lib/useLocalStorage';
 import { isBrokerVisible, isSymbolVisible, useVisibility } from '../../../lib/visibility';
-import { DAY_START_HOUR, FROM_HOURS, hourLabel, TARGETS } from '../watchlistFormat';
-import { isPairOff, pairsOfBrokers, PAIRS_OFF_KEY, type PairsOff } from '../pairsFilter';
-import { WatchlistPairsFilter } from '../WatchlistPairsFilter';
+import { hourLabel } from '../watchlistFormat';
+import { isPairOff } from '../pairsFilter';
+import type { Strategy, Variant } from '../../../lib/useStrategies';
+import { targetLabel } from '../../engine/engineOptions';
 import { DayRChart } from './DayRChart';
 import { PairRChart } from './PairRChart';
 import { StatsSummary } from './StatsSummary';
@@ -19,15 +19,17 @@ type StatsView = 'day' | 'pair';
 const ALL_BROKERS = '';
 const VIEWS = [{ value: 'day' as const, label: 'By day' }, { value: 'pair' as const, label: 'By pair' }];
 
-// Spec 076: the Day R of the closed days under a chosen configuration.
-export function WatchlistStats() {
+interface WatchlistStatsProps {
+  strategy: Strategy;
+  variant: Variant;
+}
+
+// Spec 076: the Day R of the closed days; spec 093 reads them under the desk's variant and the strategy's pause.
+export function WatchlistStats({ strategy, variant }: WatchlistStatsProps) {
   const desktop = useMediaQuery('(min-width: 769px)');
   const visibility = useVisibility();
   const [range, setRange] = useState(() => lastDays(DEFAULT_RANGE_DAYS));
   const [broker, setBroker] = useState(ALL_BROKERS);
-  const [fromHour, setFromHour] = useState(DAY_START_HOUR);
-  const [target, setTarget] = useState(0);
-  const [pairsOff, setPairsOff] = useLocalStorage<PairsOff>(PAIRS_OFF_KEY, {});
   const [view, setView] = useState<StatsView>('day');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const { data, loading, error } = useWatchlistStats(range);
@@ -36,9 +38,9 @@ export function WatchlistStats() {
   const brokers = [...new Set(visibleSignals.map(s => s.broker))].sort((a, b) => a.localeCompare(b));
   const selectedBroker = brokers.includes(broker) ? broker : ALL_BROKERS;
   const brokerSignals = selectedBroker === ALL_BROKERS ? visibleSignals : visibleSignals.filter(s => s.broker === selectedBroker);
-  const pairsByBroker = pairsOfBrokers(brokerSignals, visibility.activeSymbols);
-  const signals = brokerSignals.filter(s => !isPairOff(pairsOff, s));
-  const filter = { fromHour, target };
+  const signals = brokerSignals.filter(s => !isPairOff(variant.pairsOff, s));
+  const { fromHour, target } = variant;
+  const filter = { fromHour, target, pause: { from: strategy.settings.pauseFrom, to: strategy.settings.pauseTo } };
   const days = dayTotals({ days: data.days, signals }, filter);
   const pairs = pairTotals({ days: data.days, signals }, filter);
 
@@ -59,23 +61,10 @@ export function WatchlistStats() {
           {brokers.map(b => <option key={b} value={b}>{b.toUpperCase()}</option>)}
         </Select>
       </label>
-      <WatchlistPairsFilter pairsByBroker={pairsByBroker} pairsOff={pairsOff} onChange={setPairsOff} />
-      <label className={styles.field}>
-        <span className={styles.label}>From</span>
-        <Select size="sm" value={String(fromHour)} onChange={e => setFromHour(Number(e.target.value))}>
-          {FROM_HOURS.map(h => <option key={h} value={h}>{hourLabel(h)}</option>)}
-        </Select>
-      </label>
-      <label className={styles.field}>
-        <span className={styles.label}>Target</span>
-        <Select size="sm" value={String(target)} onChange={e => setTarget(Number(e.target.value))}>
-          {TARGETS.map(t => <option key={t} value={t}>{t === 0 ? 'Off' : `${t}R`}</option>)}
-        </Select>
-      </label>
     </div>
   );
 
-  const caption = `${shortDay(range.from)} – ${shortDay(range.to)} · ${selectedBroker ? selectedBroker.toUpperCase() : 'All'} · ${hourLabel(fromHour)} · ${target === 0 ? 'Off' : `${target}R`}`;
+  const caption = `${shortDay(range.from)} – ${shortDay(range.to)} · ${selectedBroker ? selectedBroker.toUpperCase() : 'All'} · ${hourLabel(fromHour)} · ${targetLabel(target)}`;
 
   const body = (() => {
     if (range.from > range.to) return <Hint tone="error">From day must not be after To day.</Hint>;
