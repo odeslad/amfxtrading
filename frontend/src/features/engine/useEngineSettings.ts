@@ -3,6 +3,8 @@ import { apiFetch, apiSend } from '../../lib/api';
 import { addToast } from '../../lib/toast';
 
 // Spec 077 + 082: the master switch and each account's settings; every change is saved at once.
+// Spec 093: an account saves only what is its own (on, variant, risk, spread saving); the rest
+// comes from its variant and its strategy, read here as the backend composes them.
 
 export interface AccountSettings {
   broker: string;
@@ -24,12 +26,19 @@ export interface EngineSettings {
   accounts: AccountSettings[];
 }
 
-export type AccountChange = Partial<Omit<AccountSettings, 'broker'>>;
+export interface AccountExecution {
+  on: boolean;
+  variantId: number;
+  riskPct: number;
+  spreadSaving: boolean;
+}
+
+export type AccountChange = Partial<AccountExecution>;
 
 export interface UseEngineSettings {
   settings: EngineSettings | null;
   setMaster: (on: boolean) => void;
-  changeAccount: (broker: string, change: AccountChange) => void;
+  changeAccount: (broker: string, variantId: number, change: AccountChange) => void;
 }
 
 export function useEngineSettings(): UseEngineSettings {
@@ -63,13 +72,13 @@ export function useEngineSettings(): UseEngineSettings {
     apply({ ...current, on }, () => apiSend('/engine/settings', 'PUT', { on }));
   }, [apply]);
 
-  const changeAccount = useCallback((broker: string, change: AccountChange) => {
+  const changeAccount = useCallback((broker: string, variantId: number, change: AccountChange) => {
     const current = latest.current;
     const account = current?.accounts.find(a => a.broker === broker);
     if (!current || !account) return;
-    const updated = { ...account, ...change };
-    const accounts = current.accounts.map(a => (a.broker === broker ? updated : a));
-    apply({ ...current, accounts }, () => apiSend(`/engine/settings/${encodeURIComponent(broker)}`, 'PUT', updated));
+    const execution: AccountExecution = { on: account.on, variantId, riskPct: account.riskPct, spreadSaving: account.spreadSaving, ...change };
+    const accounts = current.accounts.map(a => (a.broker === broker ? { ...a, on: execution.on, riskPct: execution.riskPct, spreadSaving: execution.spreadSaving } : a));
+    apply({ ...current, accounts }, () => apiSend(`/engine/accounts/${encodeURIComponent(broker)}`, 'PUT', execution));
   }, [apply]);
 
   return { settings, setMaster, changeAccount };

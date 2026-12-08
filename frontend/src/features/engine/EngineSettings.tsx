@@ -1,17 +1,31 @@
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Hint, Loading, Section, StatusDot, Toggle } from '../../shared/ui';
+import { Hint, IconButton, Loading, Section, StatusDot, Toggle } from '../../shared/ui';
+import { IconEdit } from '../../shared/ui/icons';
+import { useStrategies } from '../../lib/useStrategies';
+import { StrategyBar } from '../strategies/StrategyBar';
+import { VariantsPanel } from '../strategies/VariantsPanel';
+import { useDeskVariant } from '../strategies/useDeskVariant';
 import { useEngineSettings } from './useEngineSettings';
 import { EngineAccountsTable } from './EngineAccountsTable';
 import { EngineAccountSettings } from './EngineAccountSettings';
 import { EngineLog } from './EngineLog';
 import styles from './EngineSettings.module.css';
 
-// Spec 077 + 082: Desk › Engine. The master switch, the accounts in short and the chosen one's settings.
+// Spec 077 + 082 + 093: Desk › Engine. The strategy, the master switch, the accounts in short and the chosen one's settings.
 export function EngineSettings() {
   const { settings, setMaster, changeAccount } = useEngineSettings();
+  const strategiesApi = useStrategies();
+  const strategies = strategiesApi.strategies ?? [];
+  const [strategyId, setStrategyId] = useState<string | null>(null);
+  const strategy = strategies.find(s => s.id === strategyId) ?? strategies[0];
+  const [deskVariant, chooseVariant] = useDeskVariant(strategy);
+  const [variantsOpen, setVariantsOpen] = useState(false);
   const [params, setParams] = useSearchParams();
 
-  if (!settings) return <Loading />;
+  if (!settings || !strategy || !deskVariant) return <Loading />;
+
+  const variantOf = (broker: string) => strategy.variants.find(v => v.accounts.includes(broker));
 
   const chosen = settings.accounts.find(a => a.broker === params.get('account')) ?? settings.accounts[0] ?? null;
   const choose = (broker: string) => setParams({ account: broker }, { replace: true });
@@ -25,16 +39,32 @@ export function EngineSettings() {
 
   return (
     <div className={styles.page}>
+      <StrategyBar strategies={strategies} strategy={strategy} onStrategy={setStrategyId}>
+        <IconButton icon={<IconEdit />} label="Edit variants" onClick={() => setVariantsOpen(true)} />
+      </StrategyBar>
+      <VariantsPanel
+        open={variantsOpen}
+        onClose={() => setVariantsOpen(false)}
+        strategy={strategy}
+        variantId={deskVariant.id}
+        onVariant={chooseVariant}
+        api={strategiesApi}
+      />
       <Section title={header} description="Master switch: off stops every account at once" accent="orange" actions={<Toggle checked={settings.on} onChange={setMaster} label="Engine on/off" />} />
       <div className={styles.accounts}>
         <div className={styles.list}>
           <Section title="Accounts" description="Pick an account to change its settings" flush>
-            <EngineAccountsTable accounts={settings.accounts} chosen={chosen?.broker ?? null} onChoose={choose} />
+            <EngineAccountsTable accounts={settings.accounts} chosen={chosen?.broker ?? null} variantOf={variantOf} onChoose={choose} />
           </Section>
         </div>
         {chosen && (
           <div className={styles.detail}>
-            <EngineAccountSettings account={chosen} onChange={change => changeAccount(chosen.broker, change)} />
+            <EngineAccountSettings
+              account={chosen}
+              variantId={variantOf(chosen.broker)?.id ?? deskVariant.id}
+              variants={strategy.variants}
+              onChange={change => changeAccount(chosen.broker, variantOf(chosen.broker)?.id ?? deskVariant.id, change)}
+            />
           </div>
         )}
       </div>
