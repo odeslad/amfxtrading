@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { brokerBusy, type SyncBroker, type SyncTimeframe, type TargetEdits } from '../../lib/useCandleSync';
-import { Button, Card, Checkbox, EmptyState, Hint, Loading, NumberInput, ProgressBar, Section, StatusDot, Table, type SectionAccent, type TableColumn } from '../../shared/ui';
+import { useLocalStorage } from '../../lib/useLocalStorage';
+import { Button, Card, Checkbox, EmptyState, Hint, LinkButton, Loading, NumberInput, ProgressBar, Section, StatusDot, Table, type SectionAccent, type TableColumn } from '../../shared/ui';
 import own from './DataSyncTab.module.css';
 
 interface DataSyncTabProps {
@@ -49,8 +50,15 @@ const progress = (t: SyncTimeframe): number | null =>
 
 const ACCENT: Record<'off' | 'busy' | 'error' | 'idle', SectionAccent> = { off: 'neutral', busy: 'orange', error: 'red', idle: 'green' };
 
-function BrokerBlock({ broker, edits, onTarget, onSync }: {
+function lastSync(b: SyncBroker): string | null {
+  const dates = b.timeframes.map(t => t.lastSyncAt).filter((d): d is string => d !== null);
+  return dates.length === 0 ? null : dates.reduce((a, c) => (c > a ? c : a));
+}
+
+function BrokerBlock({ broker, edits, open, onToggle, onTarget, onSync }: {
   broker: SyncBroker;
+  open: boolean;
+  onToggle: () => void;
   edits: Record<string, string>;
   onTarget: (timeframe: string, value: string) => void;
   onSync: (timeframes: string[]) => Promise<boolean>;
@@ -108,9 +116,25 @@ function BrokerBlock({ broker, edits, onTarget, onSync }: {
     { key: 'state', label: 'State', mono: true, render: stateView },
   ];
 
+  const running = broker.timeframes.find(t => progress(t) !== null);
+  const summary = running ? (
+    <span className={own.summaryProgress}><ProgressBar value={progress(running) ?? 0} label={`${running.timeframe} progress`} /></span>
+  ) : (
+    <span className={own.summary}>
+      {broker.timeframes.map(t => (
+        <span key={t.timeframe}>{t.timeframe} <span className={own.summaryCount}>{formatCount(t.candleCount)}</span></span>
+      ))}
+      <span>· {formatDate(lastSync(broker))}</span>
+    </span>
+  );
+
   return (
     <Section
       accent={accent}
+      collapsible={broker.connected}
+      open={open}
+      onToggle={onToggle}
+      summary={broker.connected ? summary : undefined}
       title={
         <span className={own.blockTitle}>
           <StatusDot state={broker.connected ? (busy ? 'busy' : 'ok') : 'off'} />
@@ -118,14 +142,14 @@ function BrokerBlock({ broker, edits, onTarget, onSync }: {
           <span className={own[header.tone]}>{header.text}</span>
         </span>
       }
-      actions={
+      actions={open && broker.connected && (
         <Button variant="edit" size="sm" onClick={handleSync} disabled={locked || marked.length === 0}>
           {syncLabel}
         </Button>
-      }
+      )}
       flush
     >
-      {broker.connected && (
+      {broker.connected && open && (
         <div className={own.tableBox}>
           <Table
             caption={`${broker.broker} timeframes`}
@@ -150,6 +174,10 @@ function BrokerBlock({ broker, edits, onTarget, onSync }: {
 }
 
 export function DataSyncTab({ brokers, edits, onTarget, onSync }: DataSyncTabProps) {
+  const [openBrokers, setOpenBrokers] = useLocalStorage<string[]>('settings.dataSync.open', []);
+  const toggle = (broker: string) =>
+    setOpenBrokers(prev => (prev.includes(broker) ? prev.filter(b => b !== broker) : [...prev, broker]));
+
   if (brokers === null) return <Loading />;
   if (brokers.length === 0) return <EmptyState>No brokers configured</EmptyState>;
 
@@ -159,11 +187,17 @@ export function DataSyncTab({ brokers, edits, onTarget, onSync }: DataSyncTabPro
         Candles per broker and timeframe. Mark the timeframes to rebuild and press Sync selected: the EA fetches the
         target number of candles for every symbol of that broker and replaces the ones in the database. Target between 100 and 50 000.
       </Hint>
+      <div className={own.openBar}>
+        <LinkButton onClick={() => setOpenBrokers(brokers.filter(b => b.connected).map(b => b.broker))}>Expand all</LinkButton>
+        <LinkButton onClick={() => setOpenBrokers([])}>Collapse all</LinkButton>
+      </div>
       {brokers.map(b => (
         <BrokerBlock
           key={b.broker}
           broker={b}
           edits={edits[b.broker] ?? {}}
+          open={b.connected && openBrokers.includes(b.broker)}
+          onToggle={() => toggle(b.broker)}
           onTarget={(tf, value) => onTarget(b.broker, tf, value)}
           onSync={tfs => onSync(b.broker, tfs)}
         />

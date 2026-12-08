@@ -67,3 +67,37 @@
     width: 96px;
   }
 }
+
+.openBar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 16px;
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.summaryCount {
+  color: var(--text);
+}
+
+.summaryProgress {
+  width: 160px;
+}
+
+@media (max-width: 768px) {
+  .summary {
+    gap: 4px 10px;
+    font-size: var(--text-xs);
+  }
+
+  .summaryProgress {
+    width: 100%;
+  }
+}
