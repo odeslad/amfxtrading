@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button, Hint, PairPicker, Row, Section, Select, SidePanel, TextInput } from '../../shared/ui';
 import { errorMessage } from '../../lib/api';
-import { useVisibility } from '../../lib/visibility';
+import { isBrokerVisible, useVisibility } from '../../lib/visibility';
 import type { Strategy, StrategySettings, UseStrategies, Variant, VariantInput } from '../../lib/useStrategies';
 import { FROM_HOURS, hourLabel, TARGETS } from '../watchlist/watchlistFormat';
 import {
@@ -26,7 +26,7 @@ export function VariantsPanel({ open, onClose, strategy, variantId, onVariant, a
   const visibility = useVisibility();
   const [error, setError] = useState<string | null>(null);
   const variant = strategy.variants.find(v => v.id === variantId) ?? strategy.variants[0];
-  const brokers = Object.keys(visibility.activeSymbols).sort();
+  const brokers = Object.keys(visibility.activeSymbols).filter(b => isBrokerVisible(visibility, b)).sort();
 
   const run = (work: Promise<unknown>) => {
     setError(null);
@@ -77,6 +77,7 @@ export function VariantsPanel({ open, onClose, strategy, variantId, onVariant, a
           <Row label="Traded by">
             <span className={styles.accounts}>{variant.accounts.length ? variant.accounts.join(', ') : 'No account'}</span>
           </Row>
+          <div className={styles.pairs}>
           {brokers.map(broker => (
             <PairPicker
               key={broker}
@@ -86,6 +87,7 @@ export function VariantsPanel({ open, onClose, strategy, variantId, onVariant, a
               onChange={pairsOff => change({ pairsOff: { ...variant.pairsOff, [broker]: pairsOff } })}
             />
           ))}
+          </div>
           <div className={styles.actions}>
             <Button variant="outlined" size="sm" onClick={handleNew}>New variant</Button>
             <Button variant="danger" size="sm" onClick={handleDelete} disabled={strategy.variants.length < 2}>Delete</Button>
