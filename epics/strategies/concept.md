@@ -10,6 +10,7 @@ The watchlist (specs 073–076) and the engine (specs 077–087) follow one mark
 - **One strategy per type**: today Day trading; Swing comes later as a new type with its own rules.
 - **Variants** of a strategy are selections that never change entry or stop: pairs (per broker, as the engine has them today), From and Target.
 - **Strategy settings** belong to the strategy and apply to all its variants: for Day trading, the pause (22:45–2:00) and the spread filter, editable as today.
+- **The watchlist is the backtest of the engine**: it counts exactly what the engine would trade.
 - **The watchlist and the engine share everything**: the engine trades a strategy + variant exactly as the watchlist counts it; it only adds execution: account, risk, spread saving, on/off.
 - **Unify first**: phase 1 turns today's day-trading section into this model without changing its behaviour; Swing is designed afterwards.
 

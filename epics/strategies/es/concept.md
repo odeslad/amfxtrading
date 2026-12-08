@@ -10,6 +10,7 @@ La watchlist (specs 073–076) y el engine (specs 077–087) siguen una sola lec
 - **Una estrategia por tipo**: hoy Day trading; Swing llegará después como un tipo nuevo con sus propias reglas.
 - **Las variantes** de una estrategia son selecciones que nunca cambian la entrada ni el stop: pares (por broker, como los tiene hoy el engine), From y Target.
 - **Los ajustes de la estrategia** son suyos y valen para todas sus variantes: en Day trading, la pausa (22:45–2:00) y el filtro de spread, editables como hoy.
+- **La watchlist es el backtest del engine**: cuenta exactamente lo que el engine operaría.
 - **La watchlist y el engine lo comparten todo**: el engine opera una estrategia + variante exactamente como la cuenta la watchlist; solo añade la ejecución: cuenta, riesgo, ahorro de spread, on/off.
 - **Primero unificar**: la fase 1 convierte la sección actual de day trading en este modelo sin cambiar su comportamiento; Swing se diseña después.
 
