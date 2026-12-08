@@ -1,6 +1,6 @@
 # 091 — Temporalidad semanal (W1)
 
-> Estado: **borrador**
+> Estado: **cerrada**
 
 ## Contexto
 La app trabaja con M5, M15, H1, H4 y D1. El usuario quiere la temporalidad semanal en todo lo que hoy ofrece D1. La temporalidad se guarda como texto, así que la base de datos no necesita migración; el EA tiene que enviar y escribir W1, el backend aceptarlo y el frontend ofrecerlo.

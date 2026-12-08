@@ -1,6 +1,6 @@
 # 091 — Weekly timeframe (W1)
 
-> Status: **draft**
+> Status: **closed**
 
 ## Context
 The app works with M5, M15, H1, H4 and D1. The user wants the weekly timeframe everywhere D1 is offered today. The timeframe is stored as text, so the database needs no migration; the EA must send and write W1, the backend must accept it and the frontend must offer it.
