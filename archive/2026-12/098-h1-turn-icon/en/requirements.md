@@ -1,6 +1,6 @@
 # 098 — H1 turn icon on the watchlist row
 
-> Status: **draft**
+> Status: **closed**
 
 ## Context
 A pair can join the watchlist one way, give signals, and join again the other way when the H1 EMAs cross. The row then shows the current side (e.g. BUY) while its signal count and Day R still add up the earlier signals (e.g. SELL). On 2026-12-09, AUDUSD on Darwinex showed BUY with 2 signals and +1.15R, and both signals were sells. The signal detail already tells the whole story; the row only needs to say that the trend turned.

@@ -1,6 +1,6 @@
 # 098 — Icono de giro de H1 en la fila de la watchlist
 
-> Estado: **borrador**
+> Estado: **cerrada**
 
 ## Contexto
 Un par puede entrar en la watchlist en un sentido, dar señales y volver a entrar en el otro cuando se cruzan las EMAs de H1. La fila muestra entonces el lado actual (p. ej. BUY), mientras sus señales y su Day R siguen sumando las señales anteriores (p. ej. SELL). El 09-12-2026, AUDUSD en Darwinex mostraba BUY con 2 señales y +1,15R, y las dos señales eran ventas. El detalle de señales ya lo cuenta todo; a la fila solo le falta decir que la tendencia giró.
