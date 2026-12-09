@@ -132,6 +132,7 @@ export function WatchlistPage() {
             detailKey={detail ? rowKey(detail) : null}
             caption={caption}
             live={live}
+            periods={strategy.settings}
             onDetail={row => setDetail({ broker: row.broker, symbol: row.symbol, day })}
           />
           </div>

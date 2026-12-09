@@ -31,7 +31,7 @@ export function WatchlistStats({ strategy, variant }: WatchlistStatsProps) {
   const [broker, setBroker] = useState(ALL_BROKERS);
   const [view, setView] = useState<StatsView>('day');
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const { data, loading, error } = useWatchlistStats(range);
+  const { data, loading, error } = useWatchlistStats(range, strategy.recompute !== null);
 
   const visibleSignals = data.signals.filter(s => isBrokerVisible(visibility, s.broker) && isSymbolVisible(visibility, s.broker, s.symbol));
   const brokers = [...new Set(visibleSignals.map(s => s.broker))].sort((a, b) => a.localeCompare(b));

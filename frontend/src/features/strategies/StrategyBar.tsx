@@ -19,7 +19,7 @@ interface StrategyBarProps {
 export function StrategyBar({ strategies, strategy, onStrategy, onSettings, children }: StrategyBarProps) {
   const [rulesOpen, setRulesOpen] = useState(false);
   const tps = TP_CASES.map(c => targetLabel(strategy.settings[c.key])).join(' / ');
-  const legend = [...strategy.legend, 'D1 EMA 50 / 200', `TP ${tps}`, `Pause ${pauseText(strategy.settings)}`, `Spread ${spreadText(strategy.settings)}`];
+  const legend = [...strategy.legend, `D1 EMA ${strategy.settings.d1Fast} / ${strategy.settings.d1Slow}`, `TP ${tps}`, `Pause ${pauseText(strategy.settings)}`, `Spread ${spreadText(strategy.settings)}`];
 
   return (
     <div className={styles.bar}>

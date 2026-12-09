@@ -7,6 +7,7 @@ import {
   PAUSE_FROM_OPTIONS, PAUSE_TO_OPTIONS, SPREAD_RATIO_OPTIONS, SPREAD_WINDOW_OPTIONS, clockLabel, ratioLabel, targetLabel,
 } from '../engine/engineOptions';
 import { TP_CASES } from './tpCase';
+import { EmaPeriodsSection } from './EmaPeriodsSection';
 import styles from './VariantsPanel.module.css';
 
 interface StrategySettingsPanelProps {
@@ -20,9 +21,11 @@ interface PendingChange {
   label: string;
   text: string;
   patch: Partial<StrategySettings>;
+  description: string;
 }
 
-const D1_EMAS = '50 / 200';
+const APPLIES_TO_ALL = 'Applies to every engine account from its next signal, and recomputes the watchlist and its Stats.';
+const RECOMPUTES = 'Applies to the watchlist and every engine account from the next M5 close, and recomputes the stored watchlist days and their Stats.';
 
 // Spec 095: the strategy's own settings, apart from its variants; every change is confirmed,
 // as it moves every engine account and the backtest at once.
@@ -31,7 +34,7 @@ export function StrategySettingsPanel({ open, onClose, strategy, api }: Strategy
   const [error, setError] = useState<string | null>(null);
   const { settings } = strategy;
 
-  const ask = (label: string, text: string, patch: Partial<StrategySettings>) => setPending({ label, text, patch });
+  const ask = (label: string, text: string, patch: Partial<StrategySettings>, description = APPLIES_TO_ALL) => setPending({ label, text, patch, description });
   const handleConfirm = () => {
     if (!pending) return;
     setError(null);
@@ -42,7 +45,8 @@ export function StrategySettingsPanel({ open, onClose, strategy, api }: Strategy
   return (
     <SidePanel open={open} title={`${strategy.name} · settings`} onClose={onClose} width="wide">
       <div className={styles.body}>
-        <Section title="Take profit · by the D1 trend" accent="orange">
+        <EmaPeriodsSection periods={settings} recompute={strategy.recompute} onChange={(label, text, patch) => ask(label, text, patch, RECOMPUTES)} />
+        <Section title="Take profit · by the D1 trend" accent="neutral">
           {TP_CASES.map(c => (
             <Row key={c.case} label={c.label} hint={c.example} htmlFor={`tp-${c.case}`}>
               <Select
@@ -56,13 +60,6 @@ export function StrategySettingsPanel({ open, onClose, strategy, api }: Strategy
             </Row>
           ))}
           <Hint>Sells mirror it. Off: exit by stop, next signal or 22:45.</Hint>
-        </Section>
-
-        <Section title="Daily trend" accent="neutral">
-          <Row label="D1 EMA">
-            <span className={styles.accounts}>{D1_EMAS}</span>
-          </Row>
-          <Hint>Close above both = strong bullish · above 50 = bullish · below 50 = bearish · below both = strong bearish. Editable in a later spec.</Hint>
         </Section>
 
         <Section title="Session" accent="neutral">
@@ -93,7 +90,7 @@ export function StrategySettingsPanel({ open, onClose, strategy, api }: Strategy
       <ConfirmDialog
         open={pending !== null}
         title={pending ? `Change ${pending.label} to ${pending.text}?` : ''}
-        description="Applies to every engine account from its next signal, and recomputes the watchlist and its Stats."
+        description={pending?.description ?? ''}
         confirmLabel="Apply"
         tone="primary"
         onConfirm={handleConfirm}

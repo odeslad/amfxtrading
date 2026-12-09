@@ -1,0 +1,34 @@
+.head {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.head span {
+  width: 80px;
+}
+
+.pair {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.pair input {
+  width: 80px;
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.progressText {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}

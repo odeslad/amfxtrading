@@ -4,6 +4,7 @@ import { Badge, EmptyState, IconButton, Loading, Table, type TableColumn, type T
 import { IconBulletList } from '../../shared/ui/icons';
 import { useLocalStorage } from '../../lib/useLocalStorage';
 import type { WatchlistRow } from './useWatchlist';
+import type { EmaPeriods } from '../../lib/useStrategies';
 import { optionalPips, pips, riskText, rowKey, rText } from './watchlistFormat';
 import styles from './WatchlistTable.module.css';
 
@@ -14,6 +15,7 @@ interface WatchlistTableProps {
   onDetail: (row: WatchlistRow) => void;
   caption: string;   // the day and the hour the counts start from
   live: boolean;
+  periods: EmaPeriods;
 }
 
 // 2R or more in green, 1R or more in gold.
@@ -106,14 +108,14 @@ function byColumn(sort: TableSort): (a: WatchlistRow, b: WatchlistRow) => number
   };
 }
 
-const columnsOf = (detail: DetailProps): TableColumn<WatchlistRow>[] => [
+const columnsOf = (detail: DetailProps, p: EmaPeriods): TableColumn<WatchlistRow>[] => [
   { key: 'broker', sortable: true, label: 'Broker', render: row => <span className={styles.muted}>{row.broker.toUpperCase()}</span> },
   { key: 'symbol', sortable: true, label: 'Pair', mono: true, render: row => <span className={styles.pairCell}><DetailButton row={row} {...detail} /><Link className={styles.pair} to={chartLink(row)}>{row.symbol}</Link><ActiveMark row={row} /></span> },
   { key: 'side', sortable: true, label: 'Side', mono: true, render: row => <span className={sideClass(row)}>{row.direction.toUpperCase()}</span> },
   { key: 'd1', sortable: true, label: 'D1', render: row => <D1Badge row={row} /> },
-  { key: 'h1Fast', sortable: true, label: 'H1 EMA 24', align: 'right', mono: true, render: row => pips(row.h1FastPips) },
-  { key: 'h1Slow', sortable: true, label: 'H1 EMA 48', align: 'right', mono: true, render: row => pips(row.h1SlowPips) },
-  { key: 'm5Gap', sortable: true, label: 'M5 12 / 24', align: 'right', mono: true, render: row => <GapValue gap={row.m5GapPips} /> },
+  { key: 'h1Fast', sortable: true, label: `H1 EMA ${p.h1Fast}`, align: 'right', mono: true, render: row => pips(row.h1FastPips) },
+  { key: 'h1Slow', sortable: true, label: `H1 EMA ${p.h1Slow}`, align: 'right', mono: true, render: row => pips(row.h1SlowPips) },
+  { key: 'm5Gap', sortable: true, label: `M5 ${p.m5Fast} / ${p.m5Slow}`, align: 'right', mono: true, render: row => <GapValue gap={row.m5GapPips} /> },
   { key: 'm5', sortable: true, label: 'M5', align: 'center', render: row => <M5Badge row={row} /> },
   { key: 'signals', sortable: true, label: 'Signals', align: 'right', mono: true, render: row => <span className={signalsClass(row.signals)}>{row.signals}</span> },
   { key: 'r', sortable: true, label: 'R', align: 'right', mono: true, render: row => <RValue r={row.r} /> },
@@ -130,7 +132,7 @@ function ActiveMark({ row }: { row: WatchlistRow }) {
   return <span className={`${styles.activeArrow} ${buy ? styles.buy : styles.sell}`} role="img" aria-label={`Entry active · ${buy ? 'buy' : 'sell'}`}>{buy ? '▲' : '▼'}</span>;
 }
 
-function WatchCard({ row, ...detail }: DetailProps & { row: WatchlistRow }) {
+function WatchCard({ row, periods: p, ...detail }: DetailProps & { row: WatchlistRow; periods: EmaPeriods }) {
   return (
     <div className={`${styles.cardWrap} ${row.active ? styles.cardActive : ''}`}>
       <Link className={styles.card} to={chartLink(row)}>
@@ -140,9 +142,9 @@ function WatchCard({ row, ...detail }: DetailProps & { row: WatchlistRow }) {
       </div>
       <div className={styles.cardMeta}>{row.broker.toUpperCase()} · <D1Badge row={row} /> · <span className={signalsClass(row.signals)}>{row.signals}</span> {row.signals === 1 ? 'signal' : 'signals'}</div>
       <div className={styles.cardFields}>
-        <div><div className={styles.fieldLabel}>H1 EMA 24</div><div className={styles.fieldValue}>{pips(row.h1FastPips)}</div></div>
-        <div><div className={styles.fieldLabel}>H1 EMA 48</div><div className={styles.fieldValue}>{pips(row.h1SlowPips)}</div></div>
-        <div><div className={styles.fieldLabel}>M5 12 / 24</div><div className={styles.fieldValue}><GapValue gap={row.m5GapPips} /></div></div>
+        <div><div className={styles.fieldLabel}>H1 EMA {p.h1Fast}</div><div className={styles.fieldValue}>{pips(row.h1FastPips)}</div></div>
+        <div><div className={styles.fieldLabel}>H1 EMA {p.h1Slow}</div><div className={styles.fieldValue}>{pips(row.h1SlowPips)}</div></div>
+        <div><div className={styles.fieldLabel}>M5 {p.m5Fast} / {p.m5Slow}</div><div className={styles.fieldValue}><GapValue gap={row.m5GapPips} /></div></div>
         <div><div className={styles.fieldLabel}>MFE</div><div className={styles.fieldValue}><RValue r={row.mfeR} /> · {optionalPips(row.mfePips)}</div></div>
         <div><div className={styles.fieldLabel}>Day R</div><div className={styles.fieldValue}><RValue r={row.dayR} /></div></div>
         <div><div className={styles.fieldLabel}>R</div><div className={styles.fieldValue}><RValue r={row.r} /> · {optionalPips(row.resultPips)}</div></div>
@@ -153,7 +155,7 @@ function WatchCard({ row, ...detail }: DetailProps & { row: WatchlistRow }) {
   );
 }
 
-export function WatchlistTable({ rows, loading, detailKey, onDetail, caption, live }: WatchlistTableProps) {
+export function WatchlistTable({ rows, loading, detailKey, onDetail, caption, live, periods }: WatchlistTableProps) {
   const [sort, setSort] = useLocalStorage<TableSort | null>('watchlist.sort', null);
   if (loading) return <Loading />;
 
@@ -165,17 +167,17 @@ export function WatchlistTable({ rows, loading, detailKey, onDetail, caption, li
     <>
       <p className={styles.note}>{caption} · {rows.length} {rows.length === 1 ? 'pair' : 'pairs'} · {live ? 'live' : 'at 23:00 close'}</p>
       <Table
-        columns={columnsOf({ detailKey, onDetail })}
+        columns={columnsOf({ detailKey, onDetail }, periods)}
         rows={sorted}
         rowKey={rowKey}
         rowTone={row => (row.active ? 'alert' : undefined)}
         sort={sort ?? undefined}
         onSort={changeSort}
-        renderCard={row => <WatchCard row={row} detailKey={detailKey} onDetail={onDetail} />}
+        renderCard={row => <WatchCard row={row} periods={periods} detailKey={detailKey} onDetail={onDetail} />}
         empty={(
           <EmptyState>
             <span className={styles.emptyTitle}>{live ? 'No pair on the watchlist yet today' : 'No pair on the watchlist that day'}</span>
-            <span className={styles.emptyText}>A pair joins when its price reaches the zone between the H1 EMA 24 and 48 while the M5 EMAs run against the H1 trend.</span>
+            <span className={styles.emptyText}>A pair joins when its price reaches the zone between the H1 EMA {periods.h1Fast} and {periods.h1Slow} while the M5 EMAs run against the H1 trend.</span>
           </EmptyState>
         )}
       />

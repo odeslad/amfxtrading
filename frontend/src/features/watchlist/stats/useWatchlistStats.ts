@@ -10,7 +10,8 @@ export interface StatsRange {
 const EMPTY: StatsData = { days: [], signals: [] };
 
 // Spec 076: the stored signals of the closed days in a range, every broker.
-export function useWatchlistStats({ from, to }: StatsRange): { data: StatsData; loading: boolean; error: boolean } {
+// Spec 097: `recomputing` turning off reloads the stored days just rewritten.
+export function useWatchlistStats({ from, to }: StatsRange, recomputing = false): { data: StatsData; loading: boolean; error: boolean } {
   const key = `${from}|${to}`;
   const [loaded, setLoaded] = useState<{ key: string; data: StatsData; error: boolean } | null>(null);
 
@@ -21,7 +22,7 @@ export function useWatchlistStats({ from, to }: StatsRange): { data: StatsData; 
       .then(data => setLoaded({ key, data, error: false }))
       .catch(() => { if (!ac.signal.aborted) setLoaded({ key, data: EMPTY, error: true }); });
     return () => ac.abort();
-  }, [from, to, key]);
+  }, [from, to, key, recomputing]);
 
   const current = loaded?.key === key ? loaded : null;
   return { data: current?.data ?? EMPTY, loading: current === null && from <= to, error: current?.error ?? false };

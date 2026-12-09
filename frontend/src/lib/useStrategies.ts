@@ -6,7 +6,23 @@ import { useWs } from './useWs';
 // Spec 093: the strategies of spec 092, their settings and their variants; reloaded on
 // the WS `strategies` message, so a change made on another device shows at once.
 
-export interface StrategySettings {
+// Spec 097: the EMA periods of the strategy.
+export interface EmaPeriods {
+  d1Fast: number;
+  d1Slow: number;
+  h1Fast: number;
+  h1Slow: number;
+  m5Fast: number;
+  m5Slow: number;
+}
+
+export interface RecomputeStatus {
+  running: true;
+  done: number;
+  total: number;
+}
+
+export interface StrategySettings extends EmaPeriods {
   pauseFrom: number;
   pauseTo: number;
   spreadRatio: number;
@@ -33,6 +49,7 @@ export interface Strategy {
   legend: string[];
   settings: StrategySettings;
   variants: Variant[];
+  recompute: RecomputeStatus | null;   // spec 097: the watchlist being recomputed
 }
 
 export interface UseStrategies {
@@ -43,6 +60,8 @@ export interface UseStrategies {
   // Resolves to the error text when the backend refuses (a name taken, a variant in use).
   deleteVariant: (strategyId: string, id: number) => Promise<string | null>;
 }
+
+const RECOMPUTE_POLL_MS = 3_000;
 
 const path = (strategyId: string): string => `/strategies/${encodeURIComponent(strategyId)}`;
 
@@ -59,14 +78,25 @@ export function useStrategies(): UseStrategies {
     return () => { stop(); ac.abort(); };
   }, [reload]);
 
+  const recomputing = strategies?.some(s => s.recompute !== null) ?? false;
+  useEffect(() => {
+    if (!recomputing) return;
+    const timer = setInterval(() => { void reload(); }, RECOMPUTE_POLL_MS);
+    return () => clearInterval(timer);
+  }, [recomputing, reload]);
+
   useWs(useCallback((message: unknown) => {
     if ((message as { type?: string }).type === 'strategies') void reload();
   }, [reload]));
 
   const saveSettings = useCallback(async (strategyId: string, settings: StrategySettings) => {
     setStrategies(prev => prev?.map(s => (s.id === strategyId ? { ...s, settings } : s)) ?? prev);
-    await apiSend(`${path(strategyId)}/settings`, 'PUT', settings);
-  }, []);
+    try {
+      await apiSend(`${path(strategyId)}/settings`, 'PUT', settings);
+    } finally {
+      await reload();
+    }
+  }, [reload]);
 
   const createVariant = useCallback(async (strategyId: string, input: VariantInput) => {
     const created = await apiSend<{ id: number }>(`${path(strategyId)}/variants`, 'POST', input);
