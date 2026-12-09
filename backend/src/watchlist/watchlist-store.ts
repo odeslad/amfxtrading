@@ -1,9 +1,10 @@
 import { db } from '../db/client';
 import { getWatchlistOfDay, type WatchlistRow } from './watchlist';
 import { backfillSignalCases } from './backfill-cases';
+import { getPeriods, periodsKey, type EmaPeriods } from './periods';
 
 // Spec 076: every closed day's signal outcomes, stored once so the stats load at once.
-// A change to the watchlist rules must empty `watchlist_days` so the fill recomputes them.
+// Spec 097: each day records the EMA periods it was computed with; new periods recompute them all.
 
 const DAY_MS = 86_400_000;
 const FILL_EVERY_MS = 5 * 60_000;
@@ -40,11 +41,12 @@ export function signalsOfRows(rows: WatchlistRow[]): StoredSignal[] {
 }
 
 export async function storeDay(day: number): Promise<number> {
-  const signals = signalsOfRows(await getWatchlistOfDay(day));
+  const periods = getPeriods();
+  const signals = signalsOfRows(await getWatchlistOfDay(day, periods));
   const date = new Date(day);
   await db.$transaction([
     db.watchlistDay.deleteMany({ where: { day: date } }),
-    db.watchlistDay.create({ data: { day: date } }),
+    db.watchlistDay.create({ data: { day: date, periods: periodsKey(periods) } }),
     db.watchlistDaySignal.createMany({ data: signals.map(s => ({ ...s, day: date })) }),
   ]);
   return signals.length;
@@ -70,7 +72,7 @@ export async function missingDays(): Promise<number[]> {
 let filling = false;
 
 export async function fillMissingDays(): Promise<void> {
-  if (filling) return;
+  if (filling || run) return;
   filling = true;
   try {
     const days = await missingDays();
@@ -85,7 +87,75 @@ export async function fillMissingDays(): Promise<void> {
   }
 }
 
+export interface RecomputeStatus {
+  running: true;
+  done: number;
+  total: number;
+}
+
+let run: RecomputeStatus | null = null;
+let runId = 0;
+const recomputeListeners: (() => void)[] = [];
+
+export const recomputeStatus = (): RecomputeStatus | null => run;
+
+export function onRecomputeChange(listener: () => void): void {
+  recomputeListeners.push(listener);
+}
+
+const announce = (): void => { for (const listener of recomputeListeners) listener(); };
+
+// Every closed day replayed with `periods`, in memory; stops early (null) once `stopped` says so.
+export async function computeAllDays(periods: EmaPeriods, stopped: () => boolean, progress: (done: number, total: number) => void): Promise<{ day: number; signals: StoredSignal[] }[] | null> {
+  const days = closedDays(await candleDaysSince(null));
+  const computed: { day: number; signals: StoredSignal[] }[] = [];
+  progress(0, days.length);
+  for (const [i, day] of days.entries()) {
+    if (stopped()) return null;
+    computed.push({ day, signals: signalsOfRows(await getWatchlistOfDay(day, periods)) });
+    progress(i + 1, days.length);
+  }
+  return computed;
+}
+
+// Spec 097: replaces every stored day at once with the current periods; a newer call wins, and a
+// failure leaves the stored days as they were.
+export async function recompute(): Promise<void> {
+  const id = ++runId;
+  const periods = getPeriods();
+  const key = periodsKey(periods);
+  const stopped = (): boolean => id !== runId;
+  run = { running: true, done: 0, total: 0 };
+  announce();
+  try {
+    const computed = await computeAllDays(periods, stopped, (done, total) => { if (!stopped()) run = { running: true, done, total }; });
+    if (!computed || stopped()) return;
+    await db.$transaction([
+      db.watchlistDaySignal.deleteMany({}),
+      db.watchlistDay.deleteMany({}),
+      db.watchlistDay.createMany({ data: computed.map(c => ({ day: new Date(c.day), periods: key })) }),
+      db.watchlistDaySignal.createMany({ data: computed.flatMap(c => c.signals.map(s => ({ ...s, day: new Date(c.day) }))) }),
+    ]);
+    console.log(`[WATCHLIST] recomputed ${computed.length} days with ${key}`);
+  } catch (err) {
+    console.error('[WATCHLIST] recompute:', err instanceof Error ? err.message : String(err));
+  } finally {
+    if (!stopped()) {
+      run = null;
+      announce();
+    }
+  }
+}
+
+// Days stored with other periods than the current ones (or before spec 096) need a recompute.
+export async function needsRecompute(): Promise<boolean> {
+  return (await db.watchlistDay.count({ where: { periods: { not: periodsKey(getPeriods()) } } })) > 0;
+}
+
 export function startWatchlistStore(): void {
-  void backfillSignalCases().then(() => fillMissingDays());
+  void needsRecompute()
+    .then(stale => (stale ? recompute() : backfillSignalCases()))
+    .then(() => fillMissingDays())
+    .catch(err => console.error('[WATCHLIST] start:', err instanceof Error ? err.message : String(err)));
   setInterval(() => void fillMissingDays(), FILL_EVERY_MS).unref();
 }

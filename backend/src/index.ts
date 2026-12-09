@@ -37,7 +37,7 @@ import { startHiddenSymbolsRollout } from './services/hidden-symbols-rollout';
 import { evaluateWatchlist, onPairSignals, startWatchlistBroadcast } from './watchlist/watchlist';
 import { evaluateEngineTicks, loadEngineEntries, onEngineSignals, syncEnginePositions } from './engine/engine';
 import { onEngineEvent, startEngineEventsPruning } from './engine/engine-events';
-import { startWatchlistStore } from './watchlist/watchlist-store';
+import { onRecomputeChange, startWatchlistStore } from './watchlist/watchlist-store';
 import { loadPeriods, periodsKey } from './watchlist/periods';
 
 type Wss = ReturnType<typeof createWss>;
@@ -155,6 +155,7 @@ async function main() {
   setMaTemplatesBroadcaster((userId) => wss.broadcastMaTemplates(userId));
   setSplitLayoutsBroadcaster((userId) => wss.broadcastSplitLayouts(userId));
   setStrategiesBroadcaster(() => wss.broadcastStrategies());
+  onRecomputeChange(() => { if (config.features.wsBroadcast) wss.broadcastStrategies(); });
   setBrokerSymbolsBroadcaster((state) => wss.broadcastBrokerSymbols(state));
   if (config.features.alerts && config.features.wsBroadcast) startWatchlistBroadcast((rows) => wss.broadcastWatchlist(rows));
   if (config.features.wsBroadcast) startWatchlistStore();

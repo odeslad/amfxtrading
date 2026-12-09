@@ -7,9 +7,10 @@ import {
 } from '../engine/engine-rules';
 import { recordEngineEvent } from '../engine/engine-events';
 import { STATS_TARGETS } from './watchlist-stats';
-import { CROSSES, STRATEGIES, strategyOf } from '../strategies/catalog';
+import { CROSSES, DAY_TRADING, STRATEGIES, strategyOf } from '../strategies/catalog';
 import { getPeriods, periodsOf, PERIOD_KEYS, samePeriods, type EmaPeriods } from '../watchlist/periods';
 import { applyPeriods } from '../watchlist/watchlist';
+import { recompute, recomputeStatus } from '../watchlist/watchlist-store';
 import type { StrategySettingsValue } from '../strategies/account-settings';
 import type { CaseTps } from '../watchlist/d1-state';
 import {
@@ -99,6 +100,7 @@ router.get('/', asyncRoute(async (_req, res) => {
   res.json(await Promise.all(STRATEGIES.map(async s => ({
     ...s,
     legend: s.legend(getPeriods()),
+    recompute: s.id === DAY_TRADING ? recomputeStatus() : null,
     settings: await getStrategySettings(s.id),
     variants: await listVariants(s.id),
   }))));
@@ -110,7 +112,10 @@ router.put('/:id/settings', asyncRoute(async (req, res) => {
   const settings = { ...before, ...parseStrategySettings(req.body) };
   checkPeriods(settings);
   await saveStrategySettings(id, settings);
-  if (!samePeriods(periodsOf(before), periodsOf(settings))) applyPeriods(periodsOf(settings));
+  if (!samePeriods(periodsOf(before), periodsOf(settings))) {
+    applyPeriods(periodsOf(settings));
+    void recompute();
+  }
   void recordEngineEvent({ action: 'settings', detail: `${strategyOf(id)!.name}: settings changed` });
   notify();
   res.json(settings);
