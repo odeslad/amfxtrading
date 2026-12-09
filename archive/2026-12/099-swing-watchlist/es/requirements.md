@@ -1,7 +1,7 @@
 # 099 — Estrategia Swing y su watchlist
 
-> Estado: **borrador**
-> Épica: [strategies](../../../epics/strategies/es/concept.md), fase 3, spec candidata 4
+> Estado: **cerrada**
+> Épica: [strategies](../../../../epics/strategies/es/concept.md), fase 3, spec candidata 4
 
 ## Contexto
 El desk tiene una estrategia, day trading (specs 092–098). La épica añade una segunda, Swing, en D1 y H1. Sus reglas:

@@ -1,7 +1,7 @@
 # 099 — Swing strategy and its watchlist
 
-> Status: **draft**
-> Epic: [strategies](../../../epics/strategies/concept.md), phase 3, candidate spec 4
+> Status: **closed**
+> Epic: [strategies](../../../../epics/strategies/concept.md), phase 3, candidate spec 4
 
 ## Context
 The desk has one strategy, day trading (specs 092–098). The epic adds a second one, Swing, on D1 and H1. Its rules:
