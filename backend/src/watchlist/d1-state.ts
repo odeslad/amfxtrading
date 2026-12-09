@@ -1,13 +1,9 @@
 import { calculateEma, type Candle } from '../indicators/ema';
 import type { Direction } from './watchlist-rules';
+import { DEFAULT_PERIODS, type EmaPeriods } from './periods';
 
 // Spec 095: the daily trend of a pair on a day, read from its last closed D1 candle, and a
 // signal's case against it, which picks one of the strategy's four TPs.
-
-export const D1_FAST = 50;
-export const D1_SLOW = 200;
-// Enough closed days for the slow EMA to settle; the calendar span adds the weekends.
-export const D1_WARMUP_DAYS = 600;
 
 export type D1State = 'strong_bull' | 'bull' | 'bear' | 'strong_bear';
 export type TpCase = 'with_strong' | 'with_normal' | 'counter_normal' | 'counter_strong';
@@ -25,11 +21,11 @@ export function stateOf(close: number, fast: number, slow: number): D1State {
 }
 
 // The state on `dayStart`: the D1 candles before it, the last one being the day just closed.
-export function d1StateOf(d1: Candle[], dayStart: number): D1State | null {
+export function d1StateOf(d1: Candle[], dayStart: number, periods: Pick<EmaPeriods, 'd1Fast' | 'd1Slow'> = DEFAULT_PERIODS): D1State | null {
   const closed = d1.filter(c => c.time.getTime() < dayStart);
-  if (closed.length < D1_SLOW) return null;
-  const fast = calculateEma(closed, D1_FAST).at(-1);
-  const slow = calculateEma(closed, D1_SLOW).at(-1);
+  if (closed.length < periods.d1Slow) return null;
+  const fast = calculateEma(closed, periods.d1Fast).at(-1);
+  const slow = calculateEma(closed, periods.d1Slow).at(-1);
   if (fast == null || slow == null) return null;
   return stateOf(closed[closed.length - 1].close, fast, slow);
 }

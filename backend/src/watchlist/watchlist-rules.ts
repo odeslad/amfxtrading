@@ -1,17 +1,13 @@
 import { calculateEma, type Candle } from '../indicators/ema';
+import { DEFAULT_PERIODS, type EmaPeriods } from './periods';
 
 // Spec 073: the watchlist rules, pure. A pair joins when an M5 candle reaches the zone
-// between the H1 EMA 24 and 48 while the M5 EMAs run against the H1 trend; every M5 cross
+// between the H1 EMAs (24 / 48 by default, spec 097) while the M5 EMAs run against the H1 trend; every M5 cross
 // in the trend's direction counts a signal, once the price has touched the zone again since
 // the previous one with M5 against (spec 096); it leaves when the H1 EMAs cross.
 
 export type Direction = 'buy' | 'sell';
 
-export const H1_FAST = 24;
-export const H1_SLOW = 48;
-export const M5_FAST = 12;
-export const M5_SLOW = 24;
-export const WARMUP_CANDLES = 300;
 export const VALLEY_REACH = 2;
 // The target R the screen can pick (spec 074); each signal records when its MFE first reached each.
 export const TARGET_RS = [1, 1.5, 2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -154,11 +150,11 @@ export function signalR(direction: Direction, levels: SignalLevels, price: numbe
 
 // Replays the day M5 candle by M5 candle. Candles are closed and ascending, with enough
 // earlier ones for the EMAs; times are candle open times on one clock (dayStart included).
-export function replayDay(m5: Candle[], h1: Candle[], dayStart: number, dayEnd = Infinity): DayReplay {
-  const m5Fast = calculateEma(m5, M5_FAST);
-  const m5Slow = calculateEma(m5, M5_SLOW);
-  const h1Fast = calculateEma(h1, H1_FAST);
-  const h1Slow = calculateEma(h1, H1_SLOW);
+export function replayDay(m5: Candle[], h1: Candle[], dayStart: number, dayEnd = Infinity, periods: EmaPeriods = DEFAULT_PERIODS): DayReplay {
+  const m5Fast = calculateEma(m5, periods.m5Fast);
+  const m5Slow = calculateEma(m5, periods.m5Slow);
+  const h1Fast = calculateEma(h1, periods.h1Fast);
+  const h1Slow = calculateEma(h1, periods.h1Slow);
 
   let entry: WatchEntry | null = null;
   let h = -1;

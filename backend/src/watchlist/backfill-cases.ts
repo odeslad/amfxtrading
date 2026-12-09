@@ -1,7 +1,8 @@
 import { db } from '../db/client';
 import { calculateEma, type Candle } from '../indicators/ema';
-import { H1_FAST, H1_SLOW, WARMUP_CANDLES, trendOf, type Direction } from './watchlist-rules';
-import { d1StateOf, D1_WARMUP_DAYS, type D1State } from './d1-state';
+import { trendOf, type Direction } from './watchlist-rules';
+import { d1StateOf, type D1State } from './d1-state';
+import { getPeriods, warmupCandles, warmupDays } from './periods';
 
 // Spec 095: the days stored before the D1 state existed get each signal's direction and its
 // pair's D1 state, once. A signal always goes with the H1 trend of its cross, so the trend of
@@ -36,19 +37,20 @@ async function candles(broker: string, symbol: string, timeframe: string, from: 
 async function backfillPair(broker: string, symbol: string, signals: PendingSignal[]): Promise<number> {
   const first = Math.min(...signals.map(s => s.day.getTime()));
   const last = Math.max(...signals.map(s => s.day.getTime())) + DAY_MS;
+  const periods = getPeriods();
   const [h1, d1] = await Promise.all([
-    candles(broker, symbol, 'H1', first - WARMUP_CANDLES * H1_MS, last),
-    candles(broker, symbol, 'D1', first - D1_WARMUP_DAYS * DAY_MS, last),
+    candles(broker, symbol, 'H1', first - warmupCandles(periods) * H1_MS, last),
+    candles(broker, symbol, 'D1', first - warmupDays(periods) * DAY_MS, last),
   ]);
-  const fast = calculateEma(h1, H1_FAST);
-  const slow = calculateEma(h1, H1_SLOW);
+  const fast = calculateEma(h1, periods.h1Fast);
+  const slow = calculateEma(h1, periods.h1Slow);
   const states = new Map<number, D1State | null>();
   let filled = 0;
   for (const s of signals) {
     const direction = directionAt(h1, fast, slow, s.crossAt.getTime());
     if (!direction) continue;
     const day = s.day.getTime();
-    if (!states.has(day)) states.set(day, d1StateOf(d1, day));
+    if (!states.has(day)) states.set(day, d1StateOf(d1, day, periods));
     await db.watchlistDaySignal.update({ where: { id: s.id }, data: { direction, d1State: states.get(day) } });
     filled++;
   }

@@ -1,21 +1,23 @@
-// Spec 092: the strategy types, in code. A strategy is a market reading: its moving
-// averages, entry and stop are fixed here and shown as its legend.
+import type { EmaPeriods } from '../watchlist/periods';
+
+// Spec 092: the strategy types, in code. A strategy is a market reading: its rules are fixed
+// here and shown as its legend, with the EMA periods in use (spec 097).
 
 export const DAY_TRADING = 'day-trading';
 
 export interface StrategyType {
   id: string;
   name: string;
-  legend: string[];
+  legend: (periods: EmaPeriods) => string[];
 }
 
 export const STRATEGIES: StrategyType[] = [
   {
     id: DAY_TRADING,
     name: 'Day trading',
-    legend: [
-      'Trend and zone: H1 EMA 24 / 48',
-      'Signal: M5 EMA 12 / 24 cross with the trend, after the price touches the zone again',
+    legend: p => [
+      `Trend and zone: H1 EMA ${p.h1Fast} / ${p.h1Slow}`,
+      `Signal: M5 EMA ${p.m5Fast} / ${p.m5Slow} cross with the trend, after the price touches the zone with M5 against`,
       'Stop: the signal\'s stop (1R)',
       'Day end: 23:00 Madrid',
     ],

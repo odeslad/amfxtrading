@@ -8,6 +8,7 @@ import {
 import { recordEngineEvent } from '../engine/engine-events';
 import { STATS_TARGETS } from './watchlist-stats';
 import { CROSSES, STRATEGIES, strategyOf } from '../strategies/catalog';
+import { getPeriods } from '../watchlist/periods';
 import type { StrategySettingsValue } from '../strategies/account-settings';
 import type { CaseTps } from '../watchlist/d1-state';
 import {
@@ -76,6 +77,7 @@ const variantParam = (raw: unknown): number => {
 router.get('/', asyncRoute(async (_req, res) => {
   res.json(await Promise.all(STRATEGIES.map(async s => ({
     ...s,
+    legend: s.legend(getPeriods()),
     settings: await getStrategySettings(s.id),
     variants: await listVariants(s.id),
   }))));

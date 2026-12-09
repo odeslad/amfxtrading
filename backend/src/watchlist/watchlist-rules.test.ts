@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { Candle } from '../indicators/ema';
 import { advanceSignal, reachedTargets, trackAdverse, isAgainst, liveEma, replayDay, rMultiple, signalR, signalStop, touchesZone, trendOf } from './watchlist-rules';
+import { DEFAULT_PERIODS } from './periods';
 
 const M5_MS = 300_000;
 const H1_MS = 3_600_000;
@@ -73,6 +74,16 @@ describe('replayDay', () => {
     const warm = m5Series(DAY - 300 * M5_MS, repeat(1.2, 300));
     const day = m5Series(DAY, [...repeat(zoneTop - 0.001, 30), ...repeat(1.2, 30), ...repeat(zoneTop + 0.004, 29), zoneTop - 0.001, ...repeat(1.2, 30)]);
     expect(replayDay([...warm, ...day], h1Up, DAY).entry?.signals).toBe(2);
+  });
+
+  it('replays with the EMA periods it is given (spec 097)', () => {
+    const warm = m5Series(DAY - 300 * M5_MS, repeat(1.2, 300));
+    const day = m5Series(DAY, [...repeat(zoneTop - 0.001, 30), ...repeat(1.2, 30)]);
+    const byDefault = replayDay([...warm, ...day], h1Up, DAY);
+    expect(replayDay([...warm, ...day], h1Up, DAY, Infinity, DEFAULT_PERIODS)).toEqual(byDefault);
+    const other = replayDay([...warm, ...day], h1Up, DAY, Infinity, { ...DEFAULT_PERIODS, m5Fast: 5, m5Slow: 50, h1Fast: 10, h1Slow: 20 });
+    expect(other.emas!.m5Slow).not.toBeCloseTo(byDefault.emas!.m5Slow, 4);
+    expect(other.emas!.h1Fast).not.toBeCloseTo(byDefault.emas!.h1Fast, 4);
   });
 
   it('keeps the pair when the price falls past the EMA 48', () => {
