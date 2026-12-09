@@ -21,3 +21,8 @@ export const crossedFrom = (crossAt: string, hour: number): boolean =>
   Date.parse(crossAt) % DAY_MS >= ((hour - DAY_START_HOUR + 24) % 24) * HOUR_MS;
 
 export const hourLabel = (hour: number): string => `${String(hour).padStart(2, '0')}:00`;
+
+// Spec 098: the side the row's earlier signals went when the H1 trend turned during the day.
+export function turnedFrom(row: { direction: 'buy' | 'sell'; daySignals: { direction: 'buy' | 'sell' }[] }): 'buy' | 'sell' | null {
+  return row.daySignals.some(s => s.direction !== row.direction) ? (row.direction === 'buy' ? 'sell' : 'buy') : null;
+}

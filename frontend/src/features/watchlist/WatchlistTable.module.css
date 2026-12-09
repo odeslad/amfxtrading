@@ -207,3 +207,12 @@
   border-color: var(--red);
   color: #fff;
 }
+
+.turnMark {
+  margin-left: 6px;
+  color: var(--gold);
+  font-size: var(--text-lg);
+  line-height: 1;
+  vertical-align: middle;
+  cursor: default;
+}

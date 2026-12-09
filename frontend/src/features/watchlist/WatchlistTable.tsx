@@ -5,7 +5,7 @@ import { IconBulletList } from '../../shared/ui/icons';
 import { useLocalStorage } from '../../lib/useLocalStorage';
 import type { WatchlistRow } from './useWatchlist';
 import type { EmaPeriods } from '../../lib/useStrategies';
-import { optionalPips, pips, riskText, rowKey, rText } from './watchlistFormat';
+import { optionalPips, pips, riskText, rowKey, rText, turnedFrom } from './watchlistFormat';
 import styles from './WatchlistTable.module.css';
 
 interface WatchlistTableProps {
@@ -111,7 +111,7 @@ function byColumn(sort: TableSort): (a: WatchlistRow, b: WatchlistRow) => number
 const columnsOf = (detail: DetailProps, p: EmaPeriods): TableColumn<WatchlistRow>[] => [
   { key: 'broker', sortable: true, label: 'Broker', render: row => <span className={styles.muted}>{row.broker.toUpperCase()}</span> },
   { key: 'symbol', sortable: true, label: 'Pair', mono: true, render: row => <span className={styles.pairCell}><DetailButton row={row} {...detail} /><Link className={styles.pair} to={chartLink(row)}>{row.symbol}</Link><ActiveMark row={row} /></span> },
-  { key: 'side', sortable: true, label: 'Side', mono: true, render: row => <span className={sideClass(row)}>{row.direction.toUpperCase()}</span> },
+  { key: 'side', sortable: true, label: 'Side', mono: true, render: row => <span><span className={sideClass(row)}>{row.direction.toUpperCase()}</span><TurnMark row={row} /></span> },
   { key: 'd1', sortable: true, label: 'D1', render: row => <D1Badge row={row} /> },
   { key: 'h1Fast', sortable: true, label: `H1 EMA ${p.h1Fast}`, align: 'right', mono: true, render: row => pips(row.h1FastPips) },
   { key: 'h1Slow', sortable: true, label: `H1 EMA ${p.h1Slow}`, align: 'right', mono: true, render: row => pips(row.h1SlowPips) },
@@ -126,6 +126,13 @@ const columnsOf = (detail: DetailProps, p: EmaPeriods): TableColumn<WatchlistRow
   { key: 'dayR', sortable: true, label: 'Day R', align: 'right', mono: true, render: row => <RValue r={row.dayR} /> },
 ];
 
+function TurnMark({ row }: { row: WatchlistRow }) {
+  const from = turnedFrom(row);
+  if (!from) return null;
+  const text = `H1 trend turned today: earlier signals were ${from.toUpperCase()}`;
+  return <span className={styles.turnMark} role="img" aria-label={text} title={text}>↻</span>;
+}
+
 function ActiveMark({ row }: { row: WatchlistRow }) {
   if (!row.active) return null;
   const buy = row.direction === 'buy';
@@ -137,7 +144,7 @@ function WatchCard({ row, periods: p, ...detail }: DetailProps & { row: Watchlis
     <div className={`${styles.cardWrap} ${row.active ? styles.cardActive : ''}`}>
       <Link className={styles.card} to={chartLink(row)}>
       <div className={styles.cardTop}>
-        <span className={styles.cardPair}>{row.symbol} <span className={sideClass(row)}>{row.direction.toUpperCase()}</span> <ActiveMark row={row} /></span>
+        <span className={styles.cardPair}>{row.symbol} <span className={sideClass(row)}>{row.direction.toUpperCase()}</span><TurnMark row={row} /> <ActiveMark row={row} /></span>
         <M5Badge row={row} />
       </div>
       <div className={styles.cardMeta}>{row.broker.toUpperCase()} · <D1Badge row={row} /> · <span className={signalsClass(row.signals)}>{row.signals}</span> {row.signals === 1 ? 'signal' : 'signals'}</div>
