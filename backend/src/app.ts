@@ -26,6 +26,7 @@ import splitLayoutsRouter from './routes/split-layouts';
 import strategiesRouter from './routes/strategies';
 import notebookRouter from './routes/notebook';
 import watchlistRouter from './routes/watchlist';
+import swingRouter from './routes/swing';
 import engineRouter from './routes/engine';
 import { requireAuth } from './middleware/requireAuth';
 import { errorHandler } from './middleware/errors';
@@ -79,6 +80,7 @@ app.use('/split-layouts', requireAuth, splitLayoutsRouter);
 app.use('/strategies', requireAuth, strategiesRouter);
 app.use('/notebook', requireAuth, notebookRouter);
 app.use('/watchlist', requireAuth, watchlistRouter);
+app.use('/swing', requireAuth, swingRouter);
 app.use('/engine', requireAuth, engineRouter);
 
 app.use(errorHandler);
