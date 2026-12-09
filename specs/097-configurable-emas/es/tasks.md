@@ -2,7 +2,7 @@
 
 Cada tarea es un commit convencional. El proyecto debe compilar tras cada tarea. Tareas de capas distintas nunca comparten commit. Orden de despliegue: backend (con db) y después frontend.
 
-- [ ] 1. [db] Añadir los seis periodos de EMA a `strategy_settings` y `periods` a `watchlist_days` (días existentes `pre-096`) · **Verificar:** `prisma generate` + build + migración aplicada en una copia local, `prisma migrate diff` vacío tras el despliegue · **Est:** 0,5 SP
+- [x] 1. [db] Añadir los seis periodos de EMA a `strategy_settings` y `periods` a `watchlist_days` (días existentes `pre-096`) · **Verificar:** `prisma generate` + build + migración aplicada en una copia local, `prisma migrate diff` vacío tras el despliegue · **Est:** 0,5 SP
 - [ ] 2. [backend] Store de periodos y reglas puras que reciben los periodos (replay, estado D1, pasos en vivo, backfill), calentamiento según el periodo lento, leyenda con los periodos · **Verificar:** vitest (mismos resultados con los periodos por defecto; otro par de H1/M5/D1 los cambia) + build · **Est:** 3 SP
 - [ ] 3. [backend] Los ajustes aceptan y validan los seis periodos; un cambio actualiza el store y reconstruye los pares en vivo · **Verificar:** vitest (ruta: 400 con rápida ≥ lenta y fuera de 2–500; mezcla) + build · **Est:** 1,5 SP
 - [ ] 4. [backend] Recálculo: todos los días en memoria, una transacción que sustituye, cancelación ante un cambio más nuevo, reanudación al arrancar si la clave no coincide, estado en `GET /strategies` · **Verificar:** vitest (un fallo no escribe nada; la clave distinta lo lanza) + build + ejecución local contra la BD de producción por el túnel con flags apagados (anotando el tiempo) · **Est:** 3 SP

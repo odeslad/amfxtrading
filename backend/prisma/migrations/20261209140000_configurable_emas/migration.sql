@@ -1,0 +1,10 @@
+-- Spec 097: configurable EMA periods; stored watchlist days record the periods they used.
+ALTER TABLE "strategy_settings"
+  ADD COLUMN "d1Fast" INTEGER NOT NULL DEFAULT 50,
+  ADD COLUMN "d1Slow" INTEGER NOT NULL DEFAULT 200,
+  ADD COLUMN "h1Fast" INTEGER NOT NULL DEFAULT 24,
+  ADD COLUMN "h1Slow" INTEGER NOT NULL DEFAULT 48,
+  ADD COLUMN "m5Fast" INTEGER NOT NULL DEFAULT 12,
+  ADD COLUMN "m5Slow" INTEGER NOT NULL DEFAULT 24;
+
+ALTER TABLE "watchlist_days" ADD COLUMN "periods" TEXT NOT NULL DEFAULT 'pre-096';

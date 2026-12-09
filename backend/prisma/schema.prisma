@@ -67,21 +67,22 @@ model SplitLayout {
 model WatchlistDay {
   day      DateTime             @id
   storedAt DateTime             @default(now())
+  periods  String               @default("pre-096") // spec 097: the EMA periods it was computed with
   signals  WatchlistDaySignal[]
 
   @@map("watchlist_days")
 }
 
 model WatchlistDaySignal {
-  id       Int          @id @default(autoincrement())
-  day      DateTime
-  watchDay WatchlistDay @relation(fields: [day], references: [day], onDelete: Cascade)
-  broker   String
-  symbol   String
-  crossAt  DateTime
-  r        Float
-  mfeR     Float?
-  riskPips Float
+  id        Int          @id @default(autoincrement())
+  day       DateTime
+  watchDay  WatchlistDay @relation(fields: [day], references: [day], onDelete: Cascade)
+  broker    String
+  symbol    String
+  crossAt   DateTime
+  r         Float
+  mfeR      Float?
+  riskPips  Float
   direction String? // spec 095: "buy" | "sell"
   d1State   String? // spec 095: "strong_bull" | "bull" | "bear" | "strong_bear"; null = unknown
 
@@ -131,22 +132,22 @@ model ServerSample {
 }
 
 model Trade {
-  ticket     Int      @id
-  broker     String
-  symbol     String
-  type       Int
-  lots       Float
-  openPrice  Float
-  closePrice Float
-  sl         Float
-  tp         Float
-  profit     Float
-  swap       Float
-  commission Float
-  magic      Int
-  comment    String
-  openTime   DateTime
-  closeTime  DateTime
+  ticket        Int                 @id
+  broker        String
+  symbol        String
+  type          Int
+  lots          Float
+  openPrice     Float
+  closePrice    Float
+  sl            Float
+  tp            Float
+  profit        Float
+  swap          Float
+  commission    Float
+  magic         Int
+  comment       String
+  openTime      DateTime
+  closeTime     DateTime
   notebookLinks NotebookNoteTrade[]
 
   @@index([broker, symbol])
@@ -167,33 +168,33 @@ model MirrorPreset {
 }
 
 model SettingsDisplay {
-  id             Int      @id @default(autoincrement())
-  key            String   @unique @default("global")
-  pnlMode        String   @default("net")
-  trendlineColor String   @default("#8c8c8c")
-  trendlineStyle String   @default("dashed")
-  trendlineWidth Int      @default(1)
-  rectLabels     Boolean  @default(true)
-  showSpread     Boolean  @default(false)
-  setupLevels    String[] @default(["ECC", "EMA", "EVL", "MHL"])
-  fibLevels      Float[]  @default([0, 23.6, 38.2, 50, 61.8, 78.6, 100])
+  id                   Int      @id @default(autoincrement())
+  key                  String   @unique @default("global")
+  pnlMode              String   @default("net")
+  trendlineColor       String   @default("#8c8c8c")
+  trendlineStyle       String   @default("dashed")
+  trendlineWidth       Int      @default(1)
+  rectLabels           Boolean  @default(true)
+  showSpread           Boolean  @default(false)
+  setupLevels          String[] @default(["ECC", "EMA", "EVL", "MHL"])
+  fibLevels            Float[]  @default([0, 23.6, 38.2, 50, 61.8, 78.6, 100])
   // EMA cross trades overlay (spec 039)
-  emaTradesFast      Int   @default(24)
-  emaTradesSlow      Int   @default(48)
-  emaTradesFastType  String @default("ema")
-  emaTradesSlowType  String @default("ema")
-  emaTradesEntryPips Float @default(5)
-  emaTradesCandles   Int   @default(24)
-  emaTradesCount     Int   @default(3)
-  emaTradesTpRatio   Float @default(2)
-  emaTradesLabels    String[] @default(["price", "r", "pips"])
+  emaTradesFast        Int      @default(24)
+  emaTradesSlow        Int      @default(48)
+  emaTradesFastType    String   @default("ema")
+  emaTradesSlowType    String   @default("ema")
+  emaTradesEntryPips   Float    @default(5)
+  emaTradesCandles     Int      @default(24)
+  emaTradesCount       Int      @default(3)
+  emaTradesTpRatio     Float    @default(2)
+  emaTradesLabels      String[] @default(["price", "r", "pips"])
   // Spec 054: { lotsMode, size, slPips, tpMode, tp, mirrorPresetId }; null = not configured
-  quickOrders    Json?
-  hiddenBrokers  String[] @default([])
+  quickOrders          Json?
+  hiddenBrokers        String[] @default([])
   // Spec 069: keys of the Journal › Accounts columns turned off
   hiddenAccountColumns String[] @default([])
-  hiddenSymbols  Json     @default("{}")
-  updatedAt      DateTime @updatedAt
+  hiddenSymbols        Json     @default("{}")
+  updatedAt            DateTime @updatedAt
 
   @@map("settings_display")
 }
@@ -228,20 +229,20 @@ model EntryGroupMember {
 }
 
 model PositionColor {
-  id      Int    @id @default(autoincrement())
-  broker  String
-  ticket  Int
-  color   String
+  id     Int    @id @default(autoincrement())
+  broker String
+  ticket Int
+  color  String
 
   @@unique([broker, ticket])
   @@map("position_colors")
 }
 
 model User {
-  id                Int               @id @default(autoincrement())
-  email             String            @unique
+  id                Int                @id @default(autoincrement())
+  email             String             @unique
   passwordHash      String
-  createdAt         DateTime          @default(now())
+  createdAt         DateTime           @default(now())
   maTemplates       MaTemplate[]
   drawings          Drawing[]
   alerts            PriceAlert[]
@@ -261,7 +262,7 @@ model PriceAlert {
   broker      String
   symbol      String
   price       Float
-  direction   String    // "above" | "below"
+  direction   String // "above" | "below"
   note        String?
   enabled     Boolean   @default(true)
   triggeredAt DateTime?
@@ -285,7 +286,7 @@ model EmaCrossAlert {
   emaSlow       Int
   fastType      String    @default("ema") // ema | sma (spec 053)
   slowType      String    @default("ema")
-  direction     String    // "buy" | "sell" | "both"
+  direction     String // "buy" | "sell" | "both"
   thresholdPips Float
   note          String?
   enabled       Boolean   @default(true)
@@ -320,16 +321,16 @@ model EmaNotification {
   userId        Int
   user          User                   @relation(fields: [userId], references: [id])
   broker        String
-  symbols       String[]               // empty = every symbol of the broker
-  timeframe     String                 // M5 | M15 | H1 | H4 | D1
+  symbols       String[] // empty = every symbol of the broker
+  timeframe     String // M5 | M15 | H1 | H4 | D1
   emaFast       Int
   emaSlow       Int
   fastType      String                 @default("ema") // ema | sma (spec 053)
   slowType      String                 @default("ema")
-  event         String                 // cross | approach | both
+  event         String // cross | approach | both
   thresholdPips Float                  @default(2)
-  direction     String                 // buy | sell | both
-  repeatMinutes Int?                   // null = once per event
+  direction     String // buy | sell | both
+  repeatMinutes Int? // null = once per event
   endsAt        DateTime?
   enabled       Boolean                @default(true)
   note          String?
@@ -346,8 +347,8 @@ model EmaNotificationEvent {
   notificationId Int
   notification   EmaNotification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
   symbol         String
-  kind           String          // cross | approach
-  direction      String          // buy | sell
+  kind           String // cross | approach
+  direction      String // buy | sell
   candleTime     DateTime
   firedAt        DateTime        @default(now())
 
@@ -392,12 +393,12 @@ model Balance {
 
 // Spec 068: equity of each account at the start of its trading day (23:00 Europe/Madrid).
 model AccountDayStart {
-  id      Int      @id @default(autoincrement())
-  broker  String
+  id         Int      @id @default(autoincrement())
+  broker     String
   // Madrid calendar day the trading day ends on.
-  day     DateTime @db.Date
-  equity  Float
-  takenAt DateTime
+  day        DateTime @db.Date
+  equity     Float
+  takenAt    DateTime
   // Sum of the recent balance operations when the equity was taken.
   operations Float
 
@@ -439,15 +440,15 @@ model BookTrade {
   ticket       Int        @unique
   schemeId     Int
   scheme       BookScheme @relation(fields: [schemeId], references: [id], onDelete: Cascade)
-  slot         String     // "T1" | "T2" | "T3" | "RE"
-  direction    String     // "buy" | "sell"
+  slot         String // "T1" | "T2" | "T3" | "RE"
+  direction    String // "buy" | "sell"
   lots         Float
   entry        Float
   sl           Float
   openTime     DateTime
-  closeTime    DateTime?  // null while the operation is open
+  closeTime    DateTime? // null while the operation is open
   closePrice   Float?
-  profit       Float?     // computed; null while open
+  profit       Float? // computed; null while open
   r            Float?
   balanceAfter Float?
   note         String?
@@ -511,30 +512,37 @@ model EngineSettings {
 
 // Spec 082 + 092: each account's execution settings and the variant it trades; without a row (or variant) it is off.
 model EngineAccountSettings {
-  broker       String   @id
-  on           Boolean  @default(false)
-  spreadSaving Boolean  @default(true)
-  riskPct      Float    @default(0.5)
+  broker       String           @id
+  on           Boolean          @default(false)
+  spreadSaving Boolean          @default(true)
+  riskPct      Float            @default(0.5)
   variantId    Int? // spec 092: the strategy variant this account trades
   variant      StrategyVariant? @relation(fields: [variantId], references: [id], onDelete: Restrict)
-  updatedAt    DateTime @default(now()) @updatedAt
+  updatedAt    DateTime         @default(now()) @updatedAt
 
   @@map("engine_account_settings")
 }
 
 // Spec 092: settings of a strategy, shared by all its variants.
 model StrategySettings {
-  strategy     String   @id
-  pauseFrom    Int      @default(1365) // minutes of the Madrid clock
-  pauseTo      Int      @default(120)
-  spreadRatio  Float    @default(2) // 0 = Off
-  spreadWindow Int      @default(10) // minutes
+  strategy        String   @id
+  pauseFrom       Int      @default(1365) // minutes of the Madrid clock
+  pauseTo         Int      @default(120)
+  spreadRatio     Float    @default(2) // 0 = Off
+  spreadWindow    Int      @default(10) // minutes
   // spec 095: TP in R by the signal's case against the D1 trend; 0 = Off
-  tpWithStrong    Float @default(0)
-  tpWithNormal    Float @default(0)
-  tpCounterNormal Float @default(0)
-  tpCounterStrong Float @default(0)
-  updatedAt    DateTime @default(now()) @updatedAt
+  tpWithStrong    Float    @default(0)
+  tpWithNormal    Float    @default(0)
+  tpCounterNormal Float    @default(0)
+  tpCounterStrong Float    @default(0)
+  // spec 097: EMA periods of the D1 state, the H1 trend and zone, and the M5 signal
+  d1Fast          Int      @default(50)
+  d1Slow          Int      @default(200)
+  h1Fast          Int      @default(24)
+  h1Slow          Int      @default(48)
+  m5Fast          Int      @default(12)
+  m5Slow          Int      @default(24)
+  updatedAt       DateTime @default(now()) @updatedAt
 
   @@map("strategy_settings")
 }
