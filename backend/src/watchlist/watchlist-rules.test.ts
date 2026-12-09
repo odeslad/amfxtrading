@@ -61,6 +61,20 @@ describe('replayDay', () => {
     expect(replayDay([...warm, ...day], h1Up, DAY).entry?.signals).toBe(1);
   });
 
+  it('does not re-arm on a touch while M5 runs with the trend (spec 096)', () => {
+    const warm = m5Series(DAY - 300 * M5_MS, repeat(1.2, 300));
+    const spike = [bar(DAY + 90 * M5_MS, zoneTop - 0.001, 1.2, 1.2)];
+    const later = m5Series(DAY + 91 * M5_MS, [...repeat(zoneTop + 0.004, 30), ...repeat(1.2, 30)]);
+    const candles = [...warm, ...m5Series(DAY, [...repeat(zoneTop - 0.001, 30), ...repeat(1.2, 60)]), ...spike, ...later];
+    expect(replayDay(candles, h1Up, DAY).entry?.signals).toBe(1);
+  });
+
+  it('re-arms on a touch while M5 runs against the trend', () => {
+    const warm = m5Series(DAY - 300 * M5_MS, repeat(1.2, 300));
+    const day = m5Series(DAY, [...repeat(zoneTop - 0.001, 30), ...repeat(1.2, 30), ...repeat(zoneTop + 0.004, 29), zoneTop - 0.001, ...repeat(1.2, 30)]);
+    expect(replayDay([...warm, ...day], h1Up, DAY).entry?.signals).toBe(2);
+  });
+
   it('keeps the pair when the price falls past the EMA 48', () => {
     const warm = m5Series(DAY - 300 * M5_MS, repeat(1.2, 300));
     const day = m5Series(DAY, [...repeat(zoneTop - 0.001, 3), ...repeat(1.0, 40)]);

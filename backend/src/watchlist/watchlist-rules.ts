@@ -3,7 +3,7 @@ import { calculateEma, type Candle } from '../indicators/ema';
 // Spec 073: the watchlist rules, pure. A pair joins when an M5 candle reaches the zone
 // between the H1 EMA 24 and 48 while the M5 EMAs run against the H1 trend; every M5 cross
 // in the trend's direction counts a signal, once the price has touched the zone again since
-// the previous one; it leaves when the H1 EMAs cross.
+// the previous one with M5 against (spec 096); it leaves when the H1 EMAs cross.
 
 export type Direction = 'buy' | 'sell';
 
@@ -82,7 +82,7 @@ interface M5Pair { fPrev: number; sPrev: number; fNow: number; sNow: number }
 
 function stepEntry(entry: WatchEntry | null, trend: Direction | null, touched: boolean, against: typeof isAgainst, m5: M5Pair, time: Date): WatchEntry | null {
   let next: WatchEntry | null = entry && entry.direction === trend ? entry : null;
-  if (next && touched) next = { ...next, armed: true };
+  if (next && touched && against(next.direction, m5.fNow, m5.sNow)) next = { ...next, armed: true };
   if (!next && trend && touched && against(trend, m5.fPrev, m5.sPrev)) next = { direction: trend, signals: 0, enteredAt: time, armed: true, lastSignal: null };
   if (next && next.armed && against(next.direction, m5.fPrev, m5.sPrev) && !against(next.direction, m5.fNow, m5.sNow) && m5.fNow !== m5.sNow) {
     next = { ...next, signals: next.signals + 1, armed: false };
