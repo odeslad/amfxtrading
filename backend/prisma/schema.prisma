@@ -597,3 +597,26 @@ model EngineEvent {
   @@index([broker, at(sort: Desc)])
   @@map("engine_events")
 }
+
+// Spec 099: the swing backtest, one row per trade (open while exitAt is null), rebuilt per pair.
+model SwingTrade {
+  id         Int       @id @default(autoincrement())
+  broker     String
+  symbol     String
+  direction  String // "buy" | "sell"
+  d1Case     String // "strong" | "normal"
+  entryAt    DateTime
+  entryPrice Float
+  stop       Float
+  tp         Float // R; 0 = Off
+  exitAt     DateTime?
+  exitPrice  Float?
+  exitReason String? // "stop" | "tp" | "ema"
+  r          Float?
+  mfeR       Float
+  periods    String // the settings key it was computed with
+
+  @@index([broker, symbol])
+  @@index([exitAt])
+  @@map("swing_trades")
+}
