@@ -14,7 +14,7 @@ export const M5_SLOW = 24;
 export const WARMUP_CANDLES = 300;
 export const VALLEY_REACH = 2;
 // The target R the screen can pick (spec 074); each signal records when its MFE first reached each.
-export const TARGET_RS = [1, 1.5, 2, 3, 4, 5];
+export const TARGET_RS = [1, 1.5, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 const H1_MS = 3_600_000;
 

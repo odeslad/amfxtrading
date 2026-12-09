@@ -5,7 +5,7 @@ import { BadRequest } from '../middleware/errors';
 
 const DAY_MS = 86_400_000;
 const MAX_RANGE_DAYS = 366;
-export const STATS_TARGETS = [0, 1, 1.5, 2, 3, 4, 5];
+export const STATS_TARGETS = [0, 1, 1.5, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 export interface StatsQuery {
   from: number;
