@@ -1,7 +1,7 @@
 # 095 — Estado D1 y un TP por caso
 
-> Estado: **borrador**
-> Épica: [Estrategias](../../../epics/strategies/es/concept.md), fase 2, specs candidatas 1 + 3 (el TP se aplica en el navegador, así que backend y panel salen juntos; las EMA configurables y el recálculo son la spec 096)
+> Estado: **cerrada**
+> Épica: [Estrategias](../../../../epics/strategies/es/concept.md), fase 2, specs candidatas 1 + 3 (el TP se aplica en el navegador, así que backend y panel salen juntos; las EMA configurables y el recálculo son la spec 096)
 
 ## Contexto
 Hoy cada señal de Day trading se cierra en el Target de la variante (o por su stop, la siguiente señal o las 22:45 si está en Off). El usuario quiere que el TP sea de la estrategia y dependa de la tendencia diaria: una señal a favor o en contra de la tendencia D1, en tendencia normal o fuerte, lleva uno de cuatro TP. La variante se queda solo con nombre, franja de trabajo (From) y pares. Los ajustes de la estrategia tienen su propio panel, aparte de las variantes.

@@ -1,7 +1,7 @@
 # 095 — D1 state and a TP per case
 
-> Status: **draft**
-> Epic: [Strategies](../../../epics/strategies/concept.md), phase 2, candidate specs 1 + 3 (the TP is applied in the browser, so the backend and the panel ship together; configurable EMAs and the recompute are spec 096)
+> Status: **closed**
+> Epic: [Strategies](../../../../epics/strategies/concept.md), phase 2, candidate specs 1 + 3 (the TP is applied in the browser, so the backend and the panel ship together; configurable EMAs and the recompute are spec 096)
 
 ## Context
 Today every Day trading signal closes at the variant's Target (or by its stop, the next signal or 22:45 when Off). The user wants the TP to belong to the strategy and to depend on the daily trend: a signal with the D1 trend or against it, in a normal or a strong trend, takes one of four TPs. The variant keeps only its name, working hours (From) and pairs. The strategy's settings get their own panel, apart from the variants.
