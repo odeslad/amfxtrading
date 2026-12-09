@@ -12,7 +12,8 @@ vi.mock('../db/client', () => ({
 }));
 vi.mock('../config', () => ({ config: { brokers: [] } }));
 
-import { parseStrategySettings, parseVariant } from './strategies';
+import { checkPeriods, parseStrategySettings, parseVariant } from './strategies';
+import { DEFAULT_PERIODS } from '../watchlist/periods';
 import { parseAccountExecution } from './engine';
 import { deleteVariant } from '../strategies/store';
 import { BadRequest } from '../middleware/errors';
@@ -45,6 +46,22 @@ describe('parseStrategySettings (spec 092)', () => {
     const base = { pauseFrom: 1365, pauseTo: 60, spreadRatio: 2, spreadWindow: 10 };
     expect(parseStrategySettings({ ...base, tpWithStrong: 3, tpCounterStrong: 0 })).toEqual({ ...base, tpWithStrong: 3, tpCounterStrong: 0 });
     expect(() => parseStrategySettings({ ...base, tpWithNormal: 2.5 })).toThrow(BadRequest);
+  });
+});
+
+describe('EMA periods in the settings (spec 097)', () => {
+  const base = { pauseFrom: 1365, pauseTo: 60, spreadRatio: 2, spreadWindow: 10 };
+
+  it('reads the periods when sent, each an integer 2–500', () => {
+    expect(parseStrategySettings({ ...base, h1Fast: 20, m5Slow: 30 })).toEqual({ ...base, h1Fast: 20, m5Slow: 30 });
+    expect(parseStrategySettings(base)).toEqual(base);
+    for (const bad of [1, 501, 12.5, '24']) expect(() => parseStrategySettings({ ...base, h1Fast: bad })).toThrow(BadRequest);
+  });
+
+  it('needs each fast EMA below its slow one', () => {
+    expect(() => checkPeriods(DEFAULT_PERIODS)).not.toThrow();
+    expect(() => checkPeriods({ ...DEFAULT_PERIODS, m5Fast: 30 })).toThrow('M5: the fast EMA must be below the slow one');
+    expect(() => checkPeriods({ ...DEFAULT_PERIODS, d1Fast: 200 })).toThrow('D1');
   });
 });
 

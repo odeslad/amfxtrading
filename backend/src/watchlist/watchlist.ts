@@ -7,7 +7,7 @@ import {
   type ClosedEmas, type DayReplay, type Direction, type SignalLevels, type SignalRecord, type WatchEntry,
 } from './watchlist-rules';
 import { d1StateOf, type D1State } from './d1-state';
-import { DEFAULT_PERIODS, getPeriods, warmupCandles, warmupDays, type EmaPeriods } from './periods';
+import { DEFAULT_PERIODS, getPeriods, setPeriods, warmupCandles, warmupDays, type EmaPeriods } from './periods';
 
 // Spec 073: the day's watchlist. Every pair is rebuilt from its stored candles when first
 // seen and after each M5 close; ticks between closes only add a pair at once and move the
@@ -177,6 +177,18 @@ function onTick(broker: string, tick: TickData): void {
     scheduleRebuild(key, REBUILD_DELAY_MS);
   }
   liveEntry(state, new Date());
+}
+
+// Spec 097: new EMA periods drop every pair's state and rebuild it at once.
+export function applyPeriods(periods: EmaPeriods): void {
+  setPeriods(periods);
+  for (const [key, state] of pairs) {
+    state.entry = null;
+    state.emas = null;
+    state.daySignals = [];
+    state.replayedUntil = 0;
+    scheduleRebuild(key, 0);
+  }
 }
 
 export function evaluateWatchlist(broker: string, batch: TickBatch): void {

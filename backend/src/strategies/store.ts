@@ -5,6 +5,7 @@ import {
   type AccountSettingsValue, type ExecutionSettings, type StrategySettingsValue,
 } from './account-settings';
 import { DAY_TRADING } from './catalog';
+import { periodsOf } from '../watchlist/periods';
 
 // Spec 092: strategy settings, variants and the engine accounts that point to them.
 
@@ -14,6 +15,7 @@ export async function getStrategySettings(strategy: string): Promise<StrategySet
   return {
     pauseFrom: row.pauseFrom, pauseTo: row.pauseTo, spreadRatio: row.spreadRatio, spreadWindow: row.spreadWindow,
     tpWithStrong: row.tpWithStrong, tpWithNormal: row.tpWithNormal, tpCounterNormal: row.tpCounterNormal, tpCounterStrong: row.tpCounterStrong,
+    ...periodsOf(row),
   };
 }
 

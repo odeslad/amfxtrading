@@ -8,7 +8,8 @@ import {
 import { recordEngineEvent } from '../engine/engine-events';
 import { STATS_TARGETS } from './watchlist-stats';
 import { CROSSES, STRATEGIES, strategyOf } from '../strategies/catalog';
-import { getPeriods } from '../watchlist/periods';
+import { getPeriods, periodsOf, PERIOD_KEYS, samePeriods, type EmaPeriods } from '../watchlist/periods';
+import { applyPeriods } from '../watchlist/watchlist';
 import type { StrategySettingsValue } from '../strategies/account-settings';
 import type { CaseTps } from '../watchlist/d1-state';
 import {
@@ -32,20 +33,40 @@ const optionOf = (body: Record<string, unknown>, key: string, options: number[])
   return value;
 };
 
+const MIN_PERIOD = 2;
+const MAX_PERIOD = 500;
+
+const periodOf = (value: unknown, key: string): number => {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < MIN_PERIOD || value > MAX_PERIOD) {
+    throw new BadRequest(`${key} must be an integer ${MIN_PERIOD}–${MAX_PERIOD}`);
+  }
+  return value;
+};
+
 const TP_KEYS = ['tpWithStrong', 'tpWithNormal', 'tpCounterNormal', 'tpCounterStrong'] as const;
 
 // The TPs (spec 095) are optional: a page from before them keeps saving pause and spread.
-export function parseStrategySettings(raw: unknown): Omit<StrategySettingsValue, keyof CaseTps> & Partial<CaseTps> {
+export function parseStrategySettings(raw: unknown): Omit<StrategySettingsValue, keyof CaseTps | keyof EmaPeriods> & Partial<CaseTps> & Partial<EmaPeriods> {
   const body = bodyRecord(raw);
   const tps: Partial<CaseTps> = {};
   for (const key of TP_KEYS) if (body[key] !== undefined) tps[key] = optionOf(body, key, STATS_TARGETS);
+  const periods: Partial<EmaPeriods> = {};
+  for (const key of PERIOD_KEYS) if (body[key] !== undefined) periods[key] = periodOf(body[key], key);
   return {
     pauseFrom: optionOf(body, 'pauseFrom', PAUSE_FROM_OPTIONS),
     pauseTo: optionOf(body, 'pauseTo', PAUSE_TO_OPTIONS),
     spreadRatio: optionOf(body, 'spreadRatio', SPREAD_RATIO_OPTIONS),
     spreadWindow: optionOf(body, 'spreadWindow', SPREAD_WINDOW_OPTIONS),
     ...tps,
+    ...periods,
   };
+}
+
+// Spec 097: each EMA pair needs its fast period below its slow one.
+export function checkPeriods(p: EmaPeriods): void {
+  for (const [tf, fast, slow] of [['D1', p.d1Fast, p.d1Slow], ['H1', p.h1Fast, p.h1Slow], ['M5', p.m5Fast, p.m5Slow]] as const) {
+    if (fast >= slow) throw new BadRequest(`${tf}: the fast EMA must be below the slow one`);
+  }
 }
 
 export function parseVariant(raw: unknown): VariantInput {
@@ -85,8 +106,11 @@ router.get('/', asyncRoute(async (_req, res) => {
 
 router.put('/:id/settings', asyncRoute(async (req, res) => {
   const id = strategyParam(req.params.id);
-  const settings = { ...(await getStrategySettings(id)), ...parseStrategySettings(req.body) };
+  const before = await getStrategySettings(id);
+  const settings = { ...before, ...parseStrategySettings(req.body) };
+  checkPeriods(settings);
   await saveStrategySettings(id, settings);
+  if (!samePeriods(periodsOf(before), periodsOf(settings))) applyPeriods(periodsOf(settings));
   void recordEngineEvent({ action: 'settings', detail: `${strategyOf(id)!.name}: settings changed` });
   notify();
   res.json(settings);
