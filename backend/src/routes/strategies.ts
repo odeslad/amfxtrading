@@ -7,7 +7,7 @@ import {
 } from '../engine/engine-rules';
 import { recordEngineEvent } from '../engine/engine-events';
 import { STATS_TARGETS } from './watchlist-stats';
-import { CROSSES, DAY_TRADING, STRATEGIES, strategyOf } from '../strategies/catalog';
+import { CROSSES, DAY_TRADING, STRATEGIES, strategyOf, SWING } from '../strategies/catalog';
 import { getPeriods, periodsOf, PERIOD_KEYS, samePeriods, type EmaPeriods } from '../watchlist/periods';
 import { applyPeriods } from '../watchlist/watchlist';
 import { recompute, recomputeStatus } from '../watchlist/watchlist-store';
@@ -97,7 +97,7 @@ const variantParam = (raw: unknown): number => {
 };
 
 router.get('/', asyncRoute(async (_req, res) => {
-  res.json(await Promise.all(STRATEGIES.map(async s => ({
+  res.json(await Promise.all(STRATEGIES.filter(s => s.listed).map(async s => ({
     ...s,
     legend: s.legend(getPeriods()),
     recompute: s.id === DAY_TRADING ? recomputeStatus() : null,
@@ -106,16 +106,30 @@ router.get('/', asyncRoute(async (_req, res) => {
   }))));
 }));
 
+let onSwingChange: () => void = () => {};
+export const setSwingRecompute = (fn: () => void): void => { onSwingChange = fn; };
+
+const SWING_REPLAY_KEYS = ['d1Fast', 'd1Slow', 'h1Fast', 'h1Slow', 'tpWithStrong', 'tpWithNormal'] as const;
+
+// Spec 099: what a settings change sets off, by strategy; a swing change never touches the watchlist.
+export function afterSettingsChange(id: string, before: StrategySettingsValue, after: StrategySettingsValue): void {
+  if (id === SWING) {
+    if (SWING_REPLAY_KEYS.some(key => before[key] !== after[key])) onSwingChange();
+    return;
+  }
+  if (!samePeriods(periodsOf(before), periodsOf(after))) {
+    applyPeriods(periodsOf(after));
+    void recompute();
+  }
+}
+
 router.put('/:id/settings', asyncRoute(async (req, res) => {
   const id = strategyParam(req.params.id);
   const before = await getStrategySettings(id);
   const settings = { ...before, ...parseStrategySettings(req.body) };
   checkPeriods(settings);
   await saveStrategySettings(id, settings);
-  if (!samePeriods(periodsOf(before), periodsOf(settings))) {
-    applyPeriods(periodsOf(settings));
-    void recompute();
-  }
+  afterSettingsChange(id, before, settings);
   void recordEngineEvent({ action: 'settings', detail: `${strategyOf(id)!.name}: settings changed` });
   notify();
   res.json(settings);

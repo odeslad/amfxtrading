@@ -4,10 +4,20 @@ import {
   composeAccountSettings, pairsOf, STRATEGY_DEFAULTS,
   type AccountSettingsValue, type ExecutionSettings, type StrategySettingsValue,
 } from './account-settings';
-import { DAY_TRADING } from './catalog';
+import { CROSSES, DAY_TRADING, SWING } from './catalog';
 import { periodsOf } from '../watchlist/periods';
 
 // Spec 092: strategy settings, variants and the engine accounts that point to them.
+
+export const SWING_DEFAULTS: StrategySettingsValue = { ...STRATEGY_DEFAULTS, h1Fast: 20, h1Slow: 50 };
+
+// Spec 099: the swing settings row and a default variant with every cross, when missing.
+export async function ensureSwing(): Promise<void> {
+  await db.strategySettings.upsert({ where: { strategy: SWING }, create: { strategy: SWING, ...SWING_DEFAULTS }, update: {} });
+  if ((await db.strategyVariant.count({ where: { strategy: SWING } })) === 0) {
+    await db.strategyVariant.create({ data: { strategy: SWING, name: 'Default', fromHour: 0, pairs: CROSSES } });
+  }
+}
 
 export async function getStrategySettings(strategy: string): Promise<StrategySettingsValue> {
   const row = await db.strategySettings.findUnique({ where: { strategy } });

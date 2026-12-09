@@ -4,11 +4,13 @@ import type { EmaPeriods } from '../watchlist/periods';
 // here and shown as its legend, with the EMA periods in use (spec 097).
 
 export const DAY_TRADING = 'day-trading';
+export const SWING = 'swing';
 
 export interface StrategyType {
   id: string;
   name: string;
   legend: (periods: EmaPeriods) => string[];
+  listed: boolean;   // unlisted types stay out of GET /strategies until their page exists
 }
 
 export const STRATEGIES: StrategyType[] = [
@@ -21,6 +23,18 @@ export const STRATEGIES: StrategyType[] = [
       'Stop: the signal\'s stop (1R)',
       'Day end: 23:00 Madrid',
     ],
+    listed: true,
+  },
+  {
+    id: SWING,
+    name: 'Swing',
+    legend: p => [
+      `Trend: D1 EMA ${p.d1Fast} / ${p.d1Slow}, buys when bullish and sells when bearish`,
+      `Signal: H1 EMA ${p.h1Fast} / ${p.h1Slow} cross at the candle close`,
+      'Stop: the signal\'s stop on H1 (1R)',
+      `Exit: the TP, or an H1 close beyond EMA ${p.h1Slow} after two higher daily lows`,
+    ],
+    listed: false,
   },
 ];
 

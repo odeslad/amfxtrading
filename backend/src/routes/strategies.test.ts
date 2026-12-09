@@ -11,11 +11,16 @@ vi.mock('../db/client', () => ({
   },
 }));
 vi.mock('../config', () => ({ config: { brokers: [] } }));
+const watchlist = vi.hoisted(() => ({ applyPeriods: vi.fn(), recompute: vi.fn(async () => {}) }));
+vi.mock('../watchlist/watchlist', () => ({ applyPeriods: watchlist.applyPeriods }));
+vi.mock('../watchlist/watchlist-store', () => ({ recompute: watchlist.recompute, recomputeStatus: () => null }));
 
-import { checkPeriods, parseStrategySettings, parseVariant } from './strategies';
+import { afterSettingsChange, checkPeriods, parseStrategySettings, parseVariant, setSwingRecompute } from './strategies';
 import { DEFAULT_PERIODS } from '../watchlist/periods';
 import { parseAccountExecution } from './engine';
-import { deleteVariant } from '../strategies/store';
+import { deleteVariant, SWING_DEFAULTS } from '../strategies/store';
+import { STRATEGY_DEFAULTS } from '../strategies/account-settings';
+import { strategyOf } from '../strategies/catalog';
 import { BadRequest } from '../middleware/errors';
 
 const variant = (over: Record<string, unknown> = {}) => ({ name: ' Main ', fromHour: 9, target: 1.5, pairs: ['EURUSD', 'AUDCAD'], ...over });
@@ -81,5 +86,37 @@ describe('deleteVariant (spec 092)', () => {
     expect(await deleteVariant('day-trading', 9)).toBe('missing');
     found.variant = { id: 3, accounts: [] };
     expect(await deleteVariant('day-trading', 3)).toBe('ok');
+  });
+});
+
+describe('afterSettingsChange (spec 099)', () => {
+  const swingRecompute = vi.fn();
+  setSwingRecompute(swingRecompute);
+
+  it('never touches the day trading watchlist on a swing change', () => {
+    afterSettingsChange('swing', SWING_DEFAULTS, { ...SWING_DEFAULTS, h1Fast: 10, tpWithStrong: 3 });
+    expect(watchlist.applyPeriods).not.toHaveBeenCalled();
+    expect(watchlist.recompute).not.toHaveBeenCalled();
+    expect(swingRecompute).toHaveBeenCalledTimes(1);
+  });
+
+  it('replays swing only when its EMAs or TPs change', () => {
+    swingRecompute.mockClear();
+    afterSettingsChange('swing', SWING_DEFAULTS, { ...SWING_DEFAULTS, spreadRatio: SWING_DEFAULTS.spreadRatio + 1 });
+    expect(swingRecompute).not.toHaveBeenCalled();
+  });
+
+  it('rebuilds the day trading watchlist on its own period change', () => {
+    afterSettingsChange('day-trading', STRATEGY_DEFAULTS, { ...STRATEGY_DEFAULTS, h1Fast: 20 });
+    expect(watchlist.applyPeriods).toHaveBeenCalledWith(expect.objectContaining({ h1Fast: 20 }));
+    expect(watchlist.recompute).toHaveBeenCalledTimes(1);
+    expect(swingRecompute).not.toHaveBeenCalled();
+  });
+});
+
+describe('the swing catalog entry (spec 099)', () => {
+  it('is unlisted, with H1 20/50 defaults and the TPs off', () => {
+    expect(strategyOf('swing')?.listed).toBe(false);
+    expect(SWING_DEFAULTS).toMatchObject({ h1Fast: 20, h1Slow: 50, d1Fast: 50, d1Slow: 200, tpWithStrong: 0, tpWithNormal: 0 });
   });
 });

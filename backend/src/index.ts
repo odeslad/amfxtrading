@@ -39,6 +39,7 @@ import { evaluateEngineTicks, loadEngineEntries, onEngineSignals, syncEnginePosi
 import { onEngineEvent, startEngineEventsPruning } from './engine/engine-events';
 import { onRecomputeChange, startWatchlistStore } from './watchlist/watchlist-store';
 import { loadPeriods, periodsKey } from './watchlist/periods';
+import { ensureSwing } from './strategies/store';
 
 type Wss = ReturnType<typeof createWss>;
 
@@ -139,6 +140,7 @@ async function main() {
   await refreshAlerts();
   await refreshEmaAlerts();
   console.log(`[WATCHLIST] EMA periods ${periodsKey(await loadPeriods())}`);
+  await ensureSwing();
   await refreshEmaNotifications();
   startEmaNotificationRefresh();
   console.log('[ALERT] Armed alerts loaded');
