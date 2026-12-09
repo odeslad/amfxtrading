@@ -10,7 +10,6 @@ export interface AccountSettings {
   broker: string;
   on: boolean;
   fromHour: number;
-  target: number;
   spreadSaving: boolean;
   riskPct: number;
   pauseFrom: number;

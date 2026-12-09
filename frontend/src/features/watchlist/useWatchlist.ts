@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { D1State } from '../strategies/tpCase';
 import { apiFetch } from '../../lib/api';
 import { subscribe, subscribeResync } from '../../lib/ws';
 
@@ -20,8 +21,9 @@ export interface WatchlistRow {
   mfeR: number | null;
   mfePips: number | null;
   dayR: number | null;
-  daySignals: { crossAt: string; r: number; mfeR: number | null; riskPips: number }[];
+  daySignals: { direction: WatchDirection; crossAt: string; r: number; mfeR: number | null; riskPips: number }[];
   active: boolean;
+  d1State: D1State | null;   // spec 095: the pair's daily trend that day
 }
 
 interface WatchlistMessage {

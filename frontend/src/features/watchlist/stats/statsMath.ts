@@ -1,7 +1,8 @@
 import { crossedFrom, withTarget } from '../watchlistFormat';
 import { inPause } from '../../strategies/strategyRules';
+import { signalTp, type CaseTps, type D1State, type Side } from '../../strategies/tpCase';
 
-// Spec 076: the Day R of stored days under a From hour and a Target, the same rules as the list;
+// Spec 076: the Day R of stored days under a From hour and the TP of each signal's case (095), the same rules as the list;
 // spec 093 adds the strategy's pause, skipped as the engine does.
 
 export interface StatsSignal {
@@ -12,6 +13,8 @@ export interface StatsSignal {
   r: number;
   mfeR: number | null;
   riskPips: number;
+  direction?: Side | null;
+  d1State?: D1State | null;
 }
 
 export interface StatsData {
@@ -21,7 +24,7 @@ export interface StatsData {
 
 export interface StatsFilter {
   fromHour: number;
-  target: number;
+  tps: CaseTps;
   pause?: { from: number; to: number };
 }
 
@@ -47,10 +50,10 @@ export interface StatsSummary {
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
-function counted(signals: StatsSignal[], { fromHour, target, pause }: StatsFilter): { signal: StatsSignal; r: number }[] {
+function counted(signals: StatsSignal[], { fromHour, tps, pause }: StatsFilter): { signal: StatsSignal; r: number }[] {
   return signals
     .filter(signal => crossedFrom(signal.crossAt, fromHour) && !(pause && inPause(signal.crossAt, pause.from, pause.to)))
-    .map(signal => ({ signal, r: withTarget(signal.r, signal.mfeR, target) ?? 0 }));
+    .map(signal => ({ signal, r: withTarget(signal.r, signal.mfeR, signalTp(tps, signal.direction ?? null, signal.d1State ?? null)) ?? 0 }));
 }
 
 // Every stored day, 0R when nothing passed the filters; a day not stored has no entry.

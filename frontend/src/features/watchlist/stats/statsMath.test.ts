@@ -14,7 +14,8 @@ const data: StatsData = {
     signal('2026-12-03', 'USDCAD', '2026-12-03T02:00:00Z', -1, 0.2),
   ],
 };
-const ALL = { fromHour: 23, target: 0 };
+const OFF = { tpWithStrong: 0, tpWithNormal: 0, tpCounterNormal: 0, tpCounterStrong: 0 };
+const ALL = { fromHour: 23, tps: OFF };
 
 describe('dayTotals', () => {
   it('adds the signals of each stored day, 0R for a day without any', () => {
@@ -26,11 +27,14 @@ describe('dayTotals', () => {
   });
 
   it('keeps only the signals from the From hour', () => {
-    expect(dayTotals(data, { fromHour: 9, target: 0 })[0]).toEqual({ day: '2026-12-01', r: 2.3 });
+    expect(dayTotals(data, { fromHour: 9, tps: OFF })[0]).toEqual({ day: '2026-12-01', r: 2.3 });
   });
 
-  it('closes a signal at the target when its MFE reached it', () => {
-    expect(dayTotals(data, { fromHour: 23, target: 2 })[0]).toEqual({ day: '2026-12-01', r: 3 });
+  it('closes a signal at the TP of its case when its MFE reached it (spec 095)', () => {
+    expect(dayTotals(data, { fromHour: 23, tps: { ...OFF, tpWithNormal: 2 } })[0]).toEqual({ day: '2026-12-01', r: 3 });
+    const strong = { ...data, signals: data.signals.map(s => ({ ...s, direction: 'buy' as const, d1State: 'strong_bull' as const })) };
+    expect(dayTotals(strong, { fromHour: 23, tps: { ...OFF, tpWithStrong: 2 } })[0]).toEqual({ day: '2026-12-01', r: 3 });
+    expect(dayTotals(strong, { fromHour: 23, tps: { ...OFF, tpWithNormal: 2 } })[0]).toEqual({ day: '2026-12-01', r: 1.3 });
   });
 
   it('skips the signals inside the strategy pause (spec 093)', () => {

@@ -6,6 +6,7 @@ import { useStrategies } from '../../lib/useStrategies';
 import { isBrokerVisible, useVisibility } from '../../lib/visibility';
 import { StrategyBar } from '../strategies/StrategyBar';
 import { VariantsPanel } from '../strategies/VariantsPanel';
+import { StrategySettingsPanel } from '../strategies/StrategySettingsPanel';
 import { useDeskVariant } from '../strategies/useDeskVariant';
 import { useEngineSettings } from './useEngineSettings';
 import { EngineAccountsTable } from './EngineAccountsTable';
@@ -22,6 +23,7 @@ export function EngineSettings() {
   const strategy = strategies.find(s => s.id === strategyId) ?? strategies[0];
   const [deskVariant, chooseVariant] = useDeskVariant(strategy);
   const [variantsOpen, setVariantsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [params, setParams] = useSearchParams();
   const visibility = useVisibility();
 
@@ -42,9 +44,10 @@ export function EngineSettings() {
 
   return (
     <div className={styles.page}>
-      <StrategyBar strategies={strategies} strategy={strategy} onStrategy={setStrategyId}>
+      <StrategyBar strategies={strategies} strategy={strategy} onStrategy={setStrategyId} onSettings={() => setSettingsOpen(true)}>
         <IconButton icon={<IconEdit />} label="Edit variants" onClick={() => setVariantsOpen(true)} />
       </StrategyBar>
+      <StrategySettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} strategy={strategy} api={strategiesApi} />
       <VariantsPanel
         open={variantsOpen}
         onClose={() => setVariantsOpen(false)}

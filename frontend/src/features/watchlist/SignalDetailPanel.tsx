@@ -7,14 +7,14 @@ import { brokerToday, madridTime, useSignalDetail, type DetailQuery, type Signal
 import { RValue } from './WatchlistTable';
 import { crossedFrom, optionalPips, riskText, withTarget } from './watchlistFormat';
 import { inPause } from '../strategies/strategyRules';
+import { signalTp } from '../strategies/tpCase';
 import type { StrategySettings } from '../../lib/useStrategies';
 import styles from './SignalDetailPanel.module.css';
 
 interface SignalDetailPanelProps {
   query: DetailQuery;
-  target: number;
   fromHour: number;
-  pause: StrategySettings;
+  settings: StrategySettings;
   onChange: (next: DetailQuery) => void;
   onClose: () => void;
 }
@@ -37,7 +37,7 @@ function SideText({ side }: { side: Side }) {
   return <span className={side === 'buy' ? styles.buy : styles.sell}>{side.toUpperCase()}</span>;
 }
 
-// The result with the target R chosen above the list: reached, it closes the trade there.
+// The result with the TP of the signal's case (spec 095): reached, it closes the trade there.
 function targetResult(signal: SignalDetail, target: number): Pick<SignalDetail, 'r' | 'resultPips'> {
   const r = withTarget(signal.r, signal.mfeR, target);
   if (r === signal.r) return { r: signal.r, resultPips: signal.resultPips };
@@ -110,7 +110,7 @@ function Empty({ title, text }: { title: string; text: string }) {
 }
 
 // Spec 074: every signal of one pair on one day, under the watchlist.
-export function SignalDetailPanel({ query, target, fromHour, pause, onChange, onClose }: SignalDetailPanelProps) {
+export function SignalDetailPanel({ query, fromHour, settings, onChange, onClose }: SignalDetailPanelProps) {
   const { detail, loading, error } = useSignalDetail(query);
   const visibility = useVisibility();
   const compact = useMediaQuery('(max-width: 768px)');
@@ -123,14 +123,18 @@ export function SignalDetailPanel({ query, target, fromHour, pause, onChange, on
   const brokers = Object.keys(visibility.activeSymbols).filter(b => isBrokerVisible(visibility, b)).sort((a, b) => a.localeCompare(b));
   const isToday = query.day === brokerToday();
   const list = detail?.signals ?? [];
-  const signals: NumberedSignal[] = list.map((s, i) => ({
+  const d1State = detail?.d1State ?? null;
+  const signals: NumberedSignal[] = list.map((s, i) => {
+    const target = signalTp(settings, s.direction, d1State);
+    return {
     ...s,
     ...targetResult(s, target),
     index: i + 1,
     nextAt: s.stoppedAt ? null : list[i + 1]?.crossAt ?? null,
     dayClosed: !isToday,
     targetAt: s.targetsAt.find(t => t.r === target)?.at ?? null,
-  })).filter(s => crossedFrom(s.crossAt, fromHour) && !inPause(s.crossAt, pause.pauseFrom, pause.pauseTo));
+    };
+  }).filter(s => crossedFrom(s.crossAt, fromHour) && !inPause(s.crossAt, settings.pauseFrom, settings.pauseTo));
 
   const changeBroker = (broker: string) => {
     const pairs = sortedPairs(visibility, broker);

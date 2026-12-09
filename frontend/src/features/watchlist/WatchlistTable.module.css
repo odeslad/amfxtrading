@@ -176,3 +176,34 @@
   right: 12px;
   bottom: 12px;
 }
+
+.d1 {
+  padding: 2px 6px;
+  border: 1px solid;
+  border-radius: 2px;
+  font: var(--text-2xs) var(--font-mono);
+  letter-spacing: var(--tracking-normal);
+  white-space: nowrap;
+}
+
+.d1StrongBull {
+  background: var(--green);
+  border-color: var(--green);
+  color: #000;
+}
+
+.d1Bull {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.d1Bear {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.d1StrongBear {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}

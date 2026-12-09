@@ -17,20 +17,20 @@ describe('engineFigures', () => {
   };
 
   it('adds the engine R per day, counting days without trades', () => {
-    const f = engineFigures(data, new Map([['demo', 2]]));
+    const f = engineFigures(data, { tpWithStrong: 0, tpWithNormal: 2, tpCounterNormal: 0, tpCounterStrong: 0 });
     expect(f.days).toEqual([{ day: '2026-12-07', r: 0.7 }, { day: '2026-12-08', r: 0.5 }, { day: '2026-12-09', r: 0 }]);
     expect(f.engine).toMatchObject({ total: 1.2, trades: 3, winRate: 67, avgPerTrade: 0.4, positive: 2, negative: 0 });
   });
 
   it('applies each account Target to the list R', () => {
-    const f = engineFigures(data, new Map([['demo', 2]]));
+    const f = engineFigures(data, { tpWithStrong: 0, tpWithNormal: 2, tpCounterNormal: 0, tpCounterStrong: 0 });
     expect(f.listDays.get('2026-12-07')).toBe(1);
     expect(f.listDays.get('2026-12-08')).toBe(0.6);
     expect(f.list.total).toBe(1.6);
   });
 
   it('sums money per account and R per pair', () => {
-    const f = engineFigures(data, new Map());
+    const f = engineFigures(data, { tpWithStrong: 0, tpWithNormal: 0, tpCounterNormal: 0, tpCounterStrong: 0 });
     expect(f.money).toEqual([{ broker: 'demo', money: 35 }, { broker: 'ftmo', money: 20 }]);
     expect(f.pairs[0]).toEqual({ broker: 'demo', symbol: 'EURUSD', r: 1.8 });
   });

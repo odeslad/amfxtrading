@@ -11,13 +11,16 @@ export interface StrategySettings {
   pauseTo: number;
   spreadRatio: number;
   spreadWindow: number;
+  tpWithStrong: number;
+  tpWithNormal: number;
+  tpCounterNormal: number;
+  tpCounterStrong: number;
 }
 
 export interface Variant {
   id: number;
   name: string;
   fromHour: number;
-  target: number;
   pairs: string[];
   accounts: string[];
 }

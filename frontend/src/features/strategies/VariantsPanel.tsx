@@ -1,11 +1,8 @@
 import { useState } from 'react';
 import { Button, Hint, PairPicker, Row, Section, Select, SidePanel, TextInput } from '../../shared/ui';
 import { errorMessage } from '../../lib/api';
-import type { Strategy, StrategySettings, UseStrategies, Variant, VariantInput } from '../../lib/useStrategies';
-import { FROM_HOURS, hourLabel, TARGETS } from '../watchlist/watchlistFormat';
-import {
-  PAUSE_FROM_OPTIONS, PAUSE_TO_OPTIONS, SPREAD_RATIO_OPTIONS, SPREAD_WINDOW_OPTIONS, clockLabel, ratioLabel, targetLabel,
-} from '../engine/engineOptions';
+import type { Strategy, UseStrategies, Variant, VariantInput } from '../../lib/useStrategies';
+import { FROM_HOURS, hourLabel } from '../watchlist/watchlistFormat';
 import { variantText } from './strategyRules';
 import { CROSSES } from './crosses';
 import styles from './VariantsPanel.module.css';
@@ -19,9 +16,9 @@ interface VariantsPanelProps {
   api: UseStrategies;
 }
 
-const inputOf = (v: Variant): VariantInput => ({ name: v.name, fromHour: v.fromHour, target: v.target, pairs: v.pairs });
+const inputOf = (v: Variant): VariantInput => ({ name: v.name, fromHour: v.fromHour, pairs: v.pairs });
 
-// Spec 093: edits the strategy's variants and settings; every change is saved at once.
+// Spec 093 + 095: edits the strategy's variants (name, From, pairs); every change is saved at once.
 export function VariantsPanel({ open, onClose, strategy, variantId, onVariant, api }: VariantsPanelProps) {
   const [error, setError] = useState<string | null>(null);
   const variant = strategy.variants.find(v => v.id === variantId) ?? strategy.variants[0];
@@ -31,7 +28,6 @@ export function VariantsPanel({ open, onClose, strategy, variantId, onVariant, a
     work.catch((err: unknown) => setError(errorMessage(err, 'Could not save')));
   };
   const change = (patch: Partial<VariantInput>) => run(api.updateVariant(strategy.id, variant.id, { ...inputOf(variant), ...patch }));
-  const changeSettings = (patch: Partial<StrategySettings>) => run(api.saveSettings(strategy.id, { ...strategy.settings, ...patch }));
 
   const handleNew = () => run(api.createVariant(strategy.id, { ...inputOf(variant), name: `${variant.name} copy` }).then(onVariant));
   const handleDelete = () => {
@@ -67,11 +63,6 @@ export function VariantsPanel({ open, onClose, strategy, variantId, onVariant, a
               {FROM_HOURS.map(hour => <option key={hour} value={hour}>{hourLabel(hour)}</option>)}
             </Select>
           </Row>
-          <Row label="Target" hint="Off: exit by stop, next signal or 22:45" htmlFor="variant-target">
-            <Select id="variant-target" size="sm" value={variant.target} onChange={e => change({ target: Number(e.target.value) })}>
-              {TARGETS.map(target => <option key={target} value={target}>{targetLabel(target)}</option>)}
-            </Select>
-          </Row>
           <Row label="Traded by">
             <span className={styles.accounts}>{variant.accounts.length ? variant.accounts.join(', ') : 'No account'}</span>
           </Row>
@@ -87,30 +78,6 @@ export function VariantsPanel({ open, onClose, strategy, variantId, onVariant, a
             <Button variant="danger" size="sm" onClick={handleDelete} disabled={strategy.variants.length < 2}>Delete</Button>
           </div>
           {error && <Hint tone="error">{error}</Hint>}
-        </Section>
-
-        <Section title="Strategy settings" accent="neutral">
-          <Row label="Pause from" htmlFor="strategy-pause-from">
-            <Select id="strategy-pause-from" size="sm" value={strategy.settings.pauseFrom} onChange={e => changeSettings({ pauseFrom: Number(e.target.value) })}>
-              {PAUSE_FROM_OPTIONS.map(m => <option key={m} value={m}>{clockLabel(m)}</option>)}
-            </Select>
-          </Row>
-          <Row label="Pause to" htmlFor="strategy-pause-to">
-            <Select id="strategy-pause-to" size="sm" value={strategy.settings.pauseTo} onChange={e => changeSettings({ pauseTo: Number(e.target.value) })}>
-              {PAUSE_TO_OPTIONS.map(m => <option key={m} value={m}>{clockLabel(m)}</option>)}
-            </Select>
-          </Row>
-          <Row label="Spread filter" htmlFor="strategy-spread">
-            <Select id="strategy-spread" size="sm" value={strategy.settings.spreadRatio} onChange={e => changeSettings({ spreadRatio: Number(e.target.value) })}>
-              {SPREAD_RATIO_OPTIONS.map(r => <option key={r} value={r}>{ratioLabel(r)}</option>)}
-            </Select>
-          </Row>
-          <Row label="Spread window" htmlFor="strategy-window">
-            <Select id="strategy-window" size="sm" value={strategy.settings.spreadWindow} onChange={e => changeSettings({ spreadWindow: Number(e.target.value) })}>
-              {SPREAD_WINDOW_OPTIONS.map(w => <option key={w} value={w}>{w} min</option>)}
-            </Select>
-          </Row>
-          <Hint>The spread filter only applies to the engine; the watchlist has no spread history.</Hint>
         </Section>
       </div>
     </SidePanel>

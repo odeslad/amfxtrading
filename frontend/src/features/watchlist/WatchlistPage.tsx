@@ -7,6 +7,7 @@ import { useLocalStorage } from '../../lib/useLocalStorage';
 import { useWatchlist } from './useWatchlist';
 import { WatchlistTable } from './WatchlistTable';
 import { crossedFrom, DAY_START_HOUR, hourLabel, rowKey, withTarget } from './watchlistFormat';
+import { anyTp, signalTp } from '../strategies/tpCase';
 import type { WatchlistRow } from './useWatchlist';
 import { inVariant } from '../strategies/crosses';
 import { useStrategies, type Strategy, type Variant } from '../../lib/useStrategies';
@@ -15,6 +16,7 @@ import { useDeskVariant } from '../strategies/useDeskVariant';
 import { StrategyBar } from '../strategies/StrategyBar';
 import { VariantPicker } from '../strategies/VariantPicker';
 import { VariantsPanel } from '../strategies/VariantsPanel';
+import { StrategySettingsPanel } from '../strategies/StrategySettingsPanel';
 import { SignalDetailPanel } from './SignalDetailPanel';
 import { brokerToday, type DetailQuery } from './useSignalDetail';
 import { WatchlistStats } from './stats/WatchlistStats';
@@ -30,14 +32,15 @@ const TABS: TabItem<WatchlistTab>[] = [
 const ALL_BROKERS = '';
 
 // The row counting only the signals the variant trades (from its hour, outside the strategy's pause),
-// each closed at the target if it reached it.
+// each closed at the TP of its case against the pair's D1 trend if it reached it (spec 095).
 function rowFrom(row: WatchlistRow, strategy: Strategy, variant: Variant): WatchlistRow {
-  const { fromHour: hour, target } = variant;
-  const { pauseFrom, pauseTo } = strategy.settings;
+  const { fromHour: hour } = variant;
+  const { settings } = strategy;
+  const { pauseFrom, pauseTo } = settings;
   if (row.daySignals.length === 0) return row;
   const kept = row.daySignals.filter(s => crossedFrom(s.crossAt, hour) && !inPause(s.crossAt, pauseFrom, pauseTo));
-  if (kept.length === row.daySignals.length && target === 0) return row;
-  const dayR = kept.length === 0 ? null : Math.round(kept.reduce((sum, s) => sum + (withTarget(s.r, s.mfeR, target) ?? 0), 0) * 100) / 100;
+  if (kept.length === row.daySignals.length && !anyTp(settings)) return row;
+  const dayR = kept.length === 0 ? null : Math.round(kept.reduce((sum, s) => sum + (withTarget(s.r, s.mfeR, signalTp(settings, s.direction, row.d1State)) ?? 0), 0) * 100) / 100;
   if (kept.length > 0) return { ...row, signals: kept.length, dayR };
   return { ...row, signals: 0, r: null, riskPips: null, resultPips: null, mfeR: null, mfePips: null, dayR: null };
 }
@@ -61,8 +64,8 @@ export function WatchlistPage() {
   const strategy = strategies.find(s => s.id === strategyId) ?? strategies[0];
   const [variant, chooseVariant] = useDeskVariant(strategy);
   const [variantsOpen, setVariantsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const fromHour = variant?.fromHour ?? DAY_START_HOUR;
-  const target = variant?.target ?? 0;
 
   const visible = rows.filter(row => isBrokerVisible(visibility, row.broker) && isSymbolVisible(visibility, row.broker, row.symbol));
   const brokers = [...new Set(visible.map(row => row.broker))].sort((a, b) => a.localeCompare(b));
@@ -105,10 +108,11 @@ export function WatchlistPage() {
     <div className={`${styles.page} ${splitView ? styles.split : ''}`}>
       <Tabs tabs={TABS} active={tab} onChange={selectTab} label="Watchlist" actions={brokerFilter || undefined} />
       {strategy && variant ? (
-        <StrategyBar strategies={strategies} strategy={strategy} onStrategy={setStrategyId}>
+        <StrategyBar strategies={strategies} strategy={strategy} onStrategy={setStrategyId} onSettings={() => setSettingsOpen(true)}>
           <VariantPicker variants={strategy.variants} value={variant.id} onChange={chooseVariant} onEdit={() => setVariantsOpen(true)} />
         </StrategyBar>
       ) : <Loading />}
+      {strategy && <StrategySettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} strategy={strategy} api={strategiesApi} />}
       {strategy && variant && (
         <VariantsPanel
           open={variantsOpen}
@@ -133,7 +137,7 @@ export function WatchlistPage() {
           </div>
           {detail && (
             <div className={splitView ? styles.detailPane : undefined}>
-              <SignalDetailPanel query={detail} target={target} fromHour={fromHour} pause={strategy.settings} onChange={setDetail} onClose={() => setDetail(null)} />
+              <SignalDetailPanel query={detail} fromHour={fromHour} settings={strategy.settings} onChange={setDetail} onClose={() => setDetail(null)} />
             </div>
           )}
         </>

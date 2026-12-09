@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { D1_LABELS, type D1State } from '../strategies/tpCase';
 import { Badge, EmptyState, IconButton, Loading, Table, type TableColumn, type TableSort } from '../../shared/ui';
 import { IconBulletList } from '../../shared/ui/icons';
 import { useLocalStorage } from '../../lib/useLocalStorage';
@@ -61,6 +62,17 @@ const byReadiness = (a: WatchlistRow, b: WatchlistRow): number =>
 
 const sideClass = (row: WatchlistRow): string => (row.direction === 'buy' ? styles.buy : styles.sell);
 
+const D1_CLASS: Record<D1State, string> = {
+  strong_bull: styles.d1StrongBull, bull: styles.d1Bull, bear: styles.d1Bear, strong_bear: styles.d1StrongBear,
+};
+const D1_ORDER: Record<D1State, number> = { strong_bull: 4, bull: 3, bear: 2, strong_bear: 1 };
+
+// Spec 095: the pair's daily trend, which picks each signal's TP with its side.
+function D1Badge({ row }: { row: WatchlistRow }) {
+  if (!row.d1State) return <span className={styles.muted}>—</span>;
+  return <span className={`${styles.d1} ${D1_CLASS[row.d1State]}`}>{D1_LABELS[row.d1State]}</span>;
+}
+
 function M5Badge({ row }: { row: WatchlistRow }) {
   return row.m5 === 'against' ? <Badge tone="gold">against</Badge> : <Badge tone="green">in favour</Badge>;
 }
@@ -70,6 +82,7 @@ const SORT_VALUE: Record<string, (row: WatchlistRow) => string | number> = {
   broker: row => row.broker,
   symbol: row => row.symbol,
   side: row => row.direction,
+  d1: row => (row.d1State ? D1_ORDER[row.d1State] : 0),
   h1Fast: row => row.h1FastPips,
   h1Slow: row => row.h1SlowPips,
   m5Gap: row => row.m5GapPips,
@@ -97,6 +110,7 @@ const columnsOf = (detail: DetailProps): TableColumn<WatchlistRow>[] => [
   { key: 'broker', sortable: true, label: 'Broker', render: row => <span className={styles.muted}>{row.broker.toUpperCase()}</span> },
   { key: 'symbol', sortable: true, label: 'Pair', mono: true, render: row => <span className={styles.pairCell}><DetailButton row={row} {...detail} /><Link className={styles.pair} to={chartLink(row)}>{row.symbol}</Link><ActiveMark row={row} /></span> },
   { key: 'side', sortable: true, label: 'Side', mono: true, render: row => <span className={sideClass(row)}>{row.direction.toUpperCase()}</span> },
+  { key: 'd1', sortable: true, label: 'D1', render: row => <D1Badge row={row} /> },
   { key: 'h1Fast', sortable: true, label: 'H1 EMA 24', align: 'right', mono: true, render: row => pips(row.h1FastPips) },
   { key: 'h1Slow', sortable: true, label: 'H1 EMA 48', align: 'right', mono: true, render: row => pips(row.h1SlowPips) },
   { key: 'm5Gap', sortable: true, label: 'M5 12 / 24', align: 'right', mono: true, render: row => <GapValue gap={row.m5GapPips} /> },
@@ -124,7 +138,7 @@ function WatchCard({ row, ...detail }: DetailProps & { row: WatchlistRow }) {
         <span className={styles.cardPair}>{row.symbol} <span className={sideClass(row)}>{row.direction.toUpperCase()}</span> <ActiveMark row={row} /></span>
         <M5Badge row={row} />
       </div>
-      <div className={styles.cardMeta}>{row.broker.toUpperCase()} · <span className={signalsClass(row.signals)}>{row.signals}</span> {row.signals === 1 ? 'signal' : 'signals'}</div>
+      <div className={styles.cardMeta}>{row.broker.toUpperCase()} · <D1Badge row={row} /> · <span className={signalsClass(row.signals)}>{row.signals}</span> {row.signals === 1 ? 'signal' : 'signals'}</div>
       <div className={styles.cardFields}>
         <div><div className={styles.fieldLabel}>H1 EMA 24</div><div className={styles.fieldValue}>{pips(row.h1FastPips)}</div></div>
         <div><div className={styles.fieldLabel}>H1 EMA 48</div><div className={styles.fieldValue}>{pips(row.h1SlowPips)}</div></div>

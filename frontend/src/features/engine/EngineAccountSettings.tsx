@@ -12,7 +12,7 @@ interface EngineAccountSettingsProps {
   onChange: (change: AccountChange) => void;
 }
 
-// Spec 082 + 093: the chosen account's own settings; From, Target and pairs come from its variant.
+// Spec 082 + 093: the chosen account's own settings; From and pairs come from its variant, the TP from its strategy.
 export function EngineAccountSettings({ account, variantId, variants, onChange }: EngineAccountSettingsProps) {
   const id = (name: string) => `engine-${account.broker}-${name}`;
   const title = (
@@ -24,7 +24,7 @@ export function EngineAccountSettings({ account, variantId, variants, onChange }
 
   return (
     <Section title={title} accent="orange" actions={<Toggle checked={account.on} onChange={on => onChange({ on })} label={`${account.broker} on/off`} />}>
-      <Row label="Variant" hint="Its From, Target and pairs; edit them with the pencil above" htmlFor={id('variant')}>
+      <Row label="Variant" hint="Its From and pairs; edit them with the pencil above" htmlFor={id('variant')}>
         <Select id={id('variant')} size="sm" value={variantId} onChange={e => onChange({ variantId: Number(e.target.value) })}>
           {variants.map(v => <option key={v.id} value={v.id}>{variantText(v)}</option>)}
         </Select>

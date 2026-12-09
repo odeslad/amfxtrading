@@ -1,5 +1,5 @@
 import type { StrategySettings, Variant } from '../../lib/useStrategies';
-import { pauseLabel, spreadLabel, targetLabel } from '../engine/engineOptions';
+import { pauseLabel, spreadLabel } from '../engine/engineOptions';
 
 // Spec 093: the engine's timing rule on the front, so the watchlist counts what the engine trades.
 
@@ -25,5 +25,5 @@ export const pauseText = (s: StrategySettings): string => pauseLabel(s.pauseFrom
 export const spreadText = (s: StrategySettings): string => spreadLabel(s.spreadRatio, s.spreadWindow);
 
 export const variantText = (v: Variant): string =>
-  `${v.name} · From ${String(v.fromHour).padStart(2, '0')} · ${targetLabel(v.target)}`;
+  `${v.name} · From ${String(v.fromHour).padStart(2, '0')}`;
 

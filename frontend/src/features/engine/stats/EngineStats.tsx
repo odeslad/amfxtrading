@@ -5,6 +5,7 @@ import { DayRChart } from '../../watchlist/stats/DayRChart';
 import { PairRChart } from '../../watchlist/stats/PairRChart';
 import { DEFAULT_RANGE_DAYS, lastDays, shortDay } from '../../watchlist/stats/statsRange';
 import { useEngineSettings } from '../useEngineSettings';
+import { useStrategies } from '../../../lib/useStrategies';
 import { engineFigures } from './engineStatsMath';
 import { EngineStatsTiles } from './EngineStatsTiles';
 import { useEngineStats } from './useEngineStats';
@@ -19,6 +20,7 @@ const VIEWS = [{ value: 'day' as const, label: 'By day' }, { value: 'pair' as co
 export function EngineStats() {
   const desktop = useMediaQuery('(min-width: 769px)');
   const { settings } = useEngineSettings();
+  const { strategies } = useStrategies();
   const [range, setRange] = useState(() => lastDays(DEFAULT_RANGE_DAYS));
   const [account, setAccount] = useState(ALL_ACCOUNTS);
   const [view, setView] = useState<StatsView>('day');
@@ -26,8 +28,8 @@ export function EngineStats() {
   const { data, loading, error } = useEngineStats(range, account);
 
   const accounts = settings?.accounts ?? [];
-  const targets = new Map(accounts.map(a => [a.broker, a.target]));
-  const figures = engineFigures(data, targets);
+  const tps = strategies?.[0]?.settings ?? { tpWithStrong: 0, tpWithNormal: 0, tpCounterNormal: 0, tpCounterStrong: 0 };
+  const figures = engineFigures(data, tps);
 
   const filters: ReactNode = (
     <div className={desktop ? styles.filters : styles.filtersStacked}>
@@ -62,7 +64,7 @@ export function EngineStats() {
         {view === 'day'
           ? <DayRChart days={figures.days} marks={figures.listDays} title="Engine R (bars) · list (tick)" />
           : <PairRChart pairs={figures.pairs} showBroker={account === ALL_ACCOUNTS && accounts.length > 1} />}
-        <Hint>R of each trade = its result over the signal risk (signal price to stop). The list uses each account's current Target, so a Target changed in the range makes the gap approximate.</Hint>
+        <Hint>R of each trade = its result over the signal risk (signal price to stop). The list uses the strategy's current TP of each signal's case, so a TP changed in the range makes the gap approximate.</Hint>
       </>
     );
   })();

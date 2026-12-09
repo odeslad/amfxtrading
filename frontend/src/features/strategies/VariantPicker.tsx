@@ -11,7 +11,7 @@ interface VariantPickerProps {
   id?: string;
 }
 
-// Spec 093: chooses a variant (name, From and Target at a glance); the pencil opens the variants panel.
+// Spec 093: chooses a variant (name and From at a glance); the pencil opens the variants panel.
 export function VariantPicker({ variants, value, onChange, onEdit, id }: VariantPickerProps) {
   return (
     <>

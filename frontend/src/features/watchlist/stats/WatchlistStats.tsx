@@ -5,7 +5,6 @@ import { isBrokerVisible, isSymbolVisible, useVisibility } from '../../../lib/vi
 import { hourLabel } from '../watchlistFormat';
 import { inVariant } from '../../strategies/crosses';
 import type { Strategy, Variant } from '../../../lib/useStrategies';
-import { targetLabel } from '../../engine/engineOptions';
 import { DayRChart } from './DayRChart';
 import { PairRChart } from './PairRChart';
 import { StatsSummary } from './StatsSummary';
@@ -39,8 +38,8 @@ export function WatchlistStats({ strategy, variant }: WatchlistStatsProps) {
   const selectedBroker = brokers.includes(broker) ? broker : ALL_BROKERS;
   const brokerSignals = selectedBroker === ALL_BROKERS ? visibleSignals : visibleSignals.filter(s => s.broker === selectedBroker);
   const signals = brokerSignals.filter(s => inVariant(variant, s.symbol));
-  const { fromHour, target } = variant;
-  const filter = { fromHour, target, pause: { from: strategy.settings.pauseFrom, to: strategy.settings.pauseTo } };
+  const { fromHour } = variant;
+  const filter = { fromHour, tps: strategy.settings, pause: { from: strategy.settings.pauseFrom, to: strategy.settings.pauseTo } };
   const days = dayTotals({ days: data.days, signals }, filter);
   const pairs = pairTotals({ days: data.days, signals }, filter);
 
@@ -64,7 +63,7 @@ export function WatchlistStats({ strategy, variant }: WatchlistStatsProps) {
     </div>
   );
 
-  const caption = `${shortDay(range.from)} – ${shortDay(range.to)} · ${selectedBroker ? selectedBroker.toUpperCase() : 'All'} · ${hourLabel(fromHour)} · ${targetLabel(target)}`;
+  const caption = `${shortDay(range.from)} – ${shortDay(range.to)} · ${selectedBroker ? selectedBroker.toUpperCase() : 'All'} · ${hourLabel(fromHour)}`;
 
   const body = (() => {
     if (range.from > range.to) return <Hint tone="error">From day must not be after To day.</Hint>;

@@ -1,4 +1,5 @@
 import { withTarget } from '../../watchlist/watchlistFormat';
+import { signalTp, type CaseTps, type D1State, type Side } from '../../strategies/tpCase';
 import { summaryOf, type DayTotal, type PairTotal, type StatsSummary } from '../../watchlist/stats/statsMath';
 
 // Spec 083: the engine's figures from its closed trades, and the list's for the same signals.
@@ -13,6 +14,7 @@ export interface EngineStatsTrade {
   r: number;
   money: number;
   listR: number | null;
+  listD1State?: D1State | null;
   listMfeR: number | null;
 }
 
@@ -40,9 +42,9 @@ type PickR = (trade: EngineStatsTrade) => number;
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
-// The list's R for the trade's signal with the account's Target; 0 when the list has no such signal.
-export const listROf = (targets: Map<string, number>): PickR => trade =>
-  withTarget(trade.listR, trade.listMfeR, targets.get(trade.broker) ?? 0) ?? 0;
+// The list's R for the trade's signal with the TP of its case (spec 095); 0 when the list has no such signal.
+export const listROf = (tps: CaseTps): PickR => trade =>
+  withTarget(trade.listR, trade.listMfeR, signalTp(tps, trade.direction as Side, trade.listD1State ?? null)) ?? 0;
 
 function dayTotals(days: string[], trades: EngineStatsTrade[], pick: PickR): DayTotal[] {
   const sums = new Map<string, number>(days.map(day => [day, 0]));
@@ -76,9 +78,9 @@ function moneyByBroker(trades: EngineStatsTrade[]): { broker: string; money: num
   return [...sums.entries()].map(([broker, money]) => ({ broker, money: round2(money) })).sort((a, b) => a.broker.localeCompare(b.broker));
 }
 
-export function engineFigures(data: EngineStatsData, targets: Map<string, number>): EngineFigures {
+export function engineFigures(data: EngineStatsData, tps: CaseTps): EngineFigures {
   const engineR: PickR = trade => trade.r;
-  const listR = listROf(targets);
+  const listR = listROf(tps);
   const days = dayTotals(data.days, data.trades, engineR);
   const listDayTotals = dayTotals(data.days, data.trades, listR);
   return {

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { D1State } from '../strategies/tpCase';
 import { apiFetch, errorMessage } from '../../lib/api';
 import { subscribe, subscribeResync } from '../../lib/ws';
 import type { WatchDirection } from './useWatchlist';
@@ -24,6 +25,7 @@ export interface SignalDetail {
 
 export interface SignalDetailResult {
   hasData: boolean;
+  d1State: D1State | null;
   joined: { at: string; direction: WatchDirection } | null;
   signals: SignalDetail[];
 }
