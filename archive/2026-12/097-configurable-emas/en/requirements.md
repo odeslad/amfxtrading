@@ -1,7 +1,7 @@
 # 097 — Configurable EMAs and watchlist recompute
 
-> Status: **draft**
-> Epic: [strategies](../../../epics/strategies/concept.md), candidate specs 2 and 3 (EMAs part)
+> Status: **closed**
+> Epic: [strategies](../../../../epics/strategies/concept.md), candidate specs 2 and 3 (EMAs part)
 
 ## Context
 The day trading strategy reads three EMA pairs fixed in code: D1 50/200 (D1 state, spec 095), H1 24/48 (trend and zone) and M5 12/24 (signal). The epic decided that they are strategy settings, and that a settings change recomputes the watchlist as a backtest, so its Stats show the strategy with the values in use. Since spec 096 the stored days also mix two touch rules; a recompute aligns them.
