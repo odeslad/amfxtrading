@@ -32,7 +32,7 @@ export async function getStats({ from, to, broker }: StatsQuery) {
     db.watchlistDay.findMany({ where: { day: range }, select: { day: true }, orderBy: { day: 'asc' } }),
     db.watchlistDaySignal.findMany({
       where: { day: range, ...(broker ? { broker } : {}) },
-      select: { day: true, broker: true, symbol: true, crossAt: true, r: true, mfeR: true, riskPips: true },
+      select: { day: true, broker: true, symbol: true, crossAt: true, r: true, mfeR: true, riskPips: true, direction: true, d1State: true },
       orderBy: [{ day: 'asc' }, { crossAt: 'asc' }],
     }),
   ]);

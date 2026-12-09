@@ -56,7 +56,7 @@ const signal = (minutes: number, over: Partial<SignalRecord> = {}): SignalRecord
 
 const heard = (signals: SignalRecord[], symbol = 'EURUSD', broker = 'demo') => {
   const last = signals[signals.length - 1];
-  return onEngineSignals({ broker, symbol, dayStart: DAY, m5Time: last.crossAt.getTime() + M5, signals });
+  return onEngineSignals({ broker, symbol, dayStart: DAY, m5Time: last.crossAt.getTime() + M5, signals, d1State: null });
 };
 
 const tick = (over: Partial<TickData>): TickData => ({ symbol: 'EURUSD', bid: 1.1, ask: 1.1002, d1_time: DAY, m5_time: DAY, ...over } as TickData);
@@ -99,7 +99,7 @@ describe('engine', () => {
     await heard([signal(120)]);
     mocks.settings.on = true;
     const old = signal(180);
-    await onEngineSignals({ broker: 'demo', symbol: 'EURUSD', dayStart: DAY, m5Time: old.crossAt.getTime() + 4 * M5, signals: [old] });
+    await onEngineSignals({ broker: 'demo', symbol: 'EURUSD', dayStart: DAY, m5Time: old.crossAt.getTime() + 4 * M5, signals: [old], d1State: null });
     expect(mocks.sendCommand).not.toHaveBeenCalled();
   });
 

@@ -7,6 +7,7 @@ import {
   isAgainst, liveEma, replayDay, advanceSignal, rMultiple, signalR, touchesZone, trendOf,
   type ClosedEmas, type DayReplay, type Direction, type SignalLevels, type SignalRecord, type WatchEntry,
 } from './watchlist-rules';
+import { d1StateOf, D1_WARMUP_DAYS, type D1State } from './d1-state';
 
 // Spec 073: the day's watchlist. Every pair is rebuilt from its stored candles when first
 // seen and after each M5 close; ticks between closes only add a pair at once and move the
@@ -30,6 +31,7 @@ interface PairState {
   emas: ClosedEmas | null;
   replayedUntil: number;
   daySignals: SignalRecord[];
+  d1State: D1State | null;   // spec 095: the pair's daily trend on this day
 }
 
 export interface WatchlistRow {
@@ -50,9 +52,11 @@ export interface WatchlistRow {
   dayR: number | null;       // every signal of the day added up, the last one at the current price
   daySignals: SignalOutcome[];   // what makes up dayR, for a target R chosen on screen
   active: boolean;   // the last signal crossed on the M5 candle that just closed (spec 075)
+  d1State: D1State | null;   // spec 095: picks each signal's TP with its direction
 }
 
 export interface SignalOutcome {
+  direction: Direction;
   crossAt: string;
   r: number;
   mfeR: number | null;
@@ -75,11 +79,15 @@ async function loadCandles(broker: string, symbol: string, timeframe: string, fr
   });
 }
 
+const loadD1 = (broker: string, symbol: string, dayStart: number): Promise<Candle[]> =>
+  loadCandles(broker, symbol, 'D1', dayStart - D1_WARMUP_DAYS * DAY_MS, dayStart);
+
 async function rebuild(state: PairState): Promise<void> {
   const { broker, symbol, dayStart } = state;
-  const [m5, h1] = await Promise.all([
+  const [m5, h1, d1] = await Promise.all([
     loadCandles(broker, symbol, 'M5', dayStart - WARMUP_CANDLES * M5_MS),
     loadCandles(broker, symbol, 'H1', dayStart - WARMUP_CANDLES * H1_MS),
+    loadD1(broker, symbol, dayStart),
   ]);
   if (state.dayStart !== dayStart) return;
   const replay = replayDay(m5, h1, dayStart);
@@ -90,7 +98,8 @@ async function rebuild(state: PairState): Promise<void> {
   state.emas = replay.emas;
   state.daySignals = replay.signals;
   state.replayedUntil = lastClose;
-  for (const listener of signalListeners) listener({ broker, symbol, dayStart, m5Time: state.m5Time, signals: replay.signals });
+  state.d1State = d1StateOf(d1, dayStart);
+  for (const listener of signalListeners) listener({ broker, symbol, dayStart, m5Time: state.m5Time, signals: replay.signals, d1State: state.d1State });
 }
 
 // Spec 077: the engine hears each pair's signals after every rebuild.
@@ -100,6 +109,7 @@ export interface PairSignals {
   dayStart: number;
   m5Time: number;
   signals: SignalRecord[];
+  d1State: D1State | null;
 }
 
 const signalListeners: ((pair: PairSignals) => void)[] = [];
@@ -146,7 +156,7 @@ function onTick(broker: string, tick: TickData): void {
   const key = keyOf(broker, tick.symbol);
   let state = pairs.get(key);
   if (!state || state.dayStart !== tick.d1_time) {
-    state = { broker, symbol: tick.symbol, dayStart: tick.d1_time, m5Time: tick.m5_time, bid: tick.bid, entry: null, emas: null, replayedUntil: 0, daySignals: [] };
+    state = { broker, symbol: tick.symbol, dayStart: tick.d1_time, m5Time: tick.m5_time, bid: tick.bid, entry: null, emas: null, replayedUntil: 0, daySignals: [], d1State: null };
     pairs.set(key, state);
     scheduleRebuild(key, 0);
     return;
@@ -193,6 +203,7 @@ export function outcomesOf(signals: SignalRecord[], live: SignalLevels | null, b
     const levels = !next && live && live.price === s.price ? live : recorded;
     const mfe = rMultiple(s.direction, levels, levels.best);
     return {
+      direction: s.direction,
       crossAt: s.crossAt.toISOString(),
       riskPips: round1(Math.abs(s.price - s.stop) / pip),
       r: round2(signalR(s.direction, levels, next ? next.price : bid, false) ?? 0),
@@ -207,6 +218,7 @@ export function dayROf(signals: SignalRecord[], live: SignalLevels | null, bid: 
 }
 
 type RowSource = Pick<PairState, 'symbol' | 'broker' | 'bid' | 'entry' | 'emas'> & {
+  d1State?: D1State | null;
   daySignals?: SignalRecord[];
   m5Time?: number;    // open time of the M5 candle forming now; none on a past day
   closed?: boolean;   // a past day: the EMAs are the day's last closed values, no live step
@@ -239,6 +251,7 @@ export function rowOf(state: RowSource): WatchlistRow | null {
     dayR: dayROf(state.daySignals ?? [], entry.lastSignal, bid),
     daySignals: outcomesOf(state.daySignals ?? [], entry.lastSignal, bid, pip),
     active: !state.closed && isActive(state.daySignals ?? [], state.m5Time),
+    d1State: state.d1State ?? null,
   };
 }
 
@@ -265,13 +278,14 @@ export async function getWatchlistOfDay(day: number): Promise<WatchlistRow[]> {
   const worker = async (): Promise<void> => {
     while (next < found.length) {
       const { broker, symbol } = found[next++];
-      const [m5, h1] = await Promise.all([
+      const [m5, h1, d1] = await Promise.all([
         loadCandles(broker, symbol, 'M5', day - WARMUP_CANDLES * M5_MS, dayEnd),
         loadCandles(broker, symbol, 'H1', day - WARMUP_CANDLES * H1_MS, dayEnd),
+        loadD1(broker, symbol, day),
       ]);
       const replay = replayDay(m5, h1, day, dayEnd);
       if (replay.lastClose === null) continue;
-      const row = rowOf({ broker, symbol, bid: replay.lastClose, entry: replay.entry, emas: replay.emas, daySignals: replay.signals, closed: true });
+      const row = rowOf({ broker, symbol, bid: replay.lastClose, entry: replay.entry, emas: replay.emas, daySignals: replay.signals, closed: true, d1State: d1StateOf(d1, day) });
       if (row) rows.push(row);
     }
   };
@@ -321,6 +335,7 @@ export interface SignalDetail {
 
 export interface SignalDetailResult {
   hasData: boolean;
+  d1State: D1State | null;
   joined: { at: string; direction: Direction } | null;
   signals: SignalDetail[];
 }
@@ -333,7 +348,7 @@ function maeOf(s: SignalRecord, levels: SignalLevels, riskPips: number): Pick<Si
 }
 
 // A signal's result: the price when the next signal replaced it, otherwise the current one.
-export function detailOf(replay: Pick<DayReplay, 'signals' | 'joined' | 'emas'>, symbol: string, price: number | null, hasData: boolean): SignalDetailResult {
+export function detailOf(replay: Pick<DayReplay, 'signals' | 'joined' | 'emas'>, symbol: string, price: number | null, hasData: boolean, d1State: D1State | null = null): SignalDetailResult {
   const pip = getPipSize(symbol);
   const signals = replay.signals.map((s, i): SignalDetail => {
     const next = replay.signals[i + 1];
@@ -364,6 +379,7 @@ export function detailOf(replay: Pick<DayReplay, 'signals' | 'joined' | 'emas'>,
   });
   return {
     hasData,
+    d1State,
     joined: replay.joined ? { at: replay.joined.at.toISOString(), direction: replay.joined.direction } : null,
     signals,
   };
@@ -372,12 +388,13 @@ export function detailOf(replay: Pick<DayReplay, 'signals' | 'joined' | 'emas'>,
 // `day` is the broker's date (its midnight is 23:00 Madrid), on the candles' clock.
 export async function getSignalDetail(broker: string, symbol: string, day: number): Promise<SignalDetailResult> {
   const dayEnd = day + DAY_MS;
-  const [m5, h1] = await Promise.all([
+  const [m5, h1, d1] = await Promise.all([
     loadCandles(broker, symbol, 'M5', day - WARMUP_CANDLES * M5_MS, dayEnd),
     loadCandles(broker, symbol, 'H1', day - WARMUP_CANDLES * H1_MS, dayEnd),
+    loadD1(broker, symbol, day),
   ]);
   const replay = replayDay(m5, h1, day, dayEnd);
   const live = pairs.get(keyOf(broker, symbol));
   const price = live && live.dayStart === day && live.bid > 0 ? live.bid : replay.lastClose;
-  return detailOf(replay, symbol, price, replay.lastClose !== null);
+  return detailOf(replay, symbol, price, replay.lastClose !== null, d1StateOf(d1, day));
 }

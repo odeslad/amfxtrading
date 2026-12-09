@@ -77,7 +77,7 @@ describe('detailOf', () => {
   });
 
   it('says there is no data and no entry for an empty day', () => {
-    expect(detailOf({ joined: null, emas: null, signals: [] }, 'AUDCAD', null, false)).toEqual({ hasData: false, joined: null, signals: [] });
+    expect(detailOf({ joined: null, emas: null, signals: [] }, 'AUDCAD', null, false)).toEqual({ hasData: false, d1State: null, joined: null, signals: [] });
   });
 });
 

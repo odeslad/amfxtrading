@@ -1,5 +1,6 @@
 import { db } from '../db/client';
 import { getWatchlistOfDay, type WatchlistRow } from './watchlist';
+import { backfillSignalCases } from './backfill-cases';
 
 // Spec 076: every closed day's signal outcomes, stored once so the stats load at once.
 // A change to the watchlist rules must empty `watchlist_days` so the fill recomputes them.
@@ -14,6 +15,8 @@ export interface StoredSignal {
   r: number;
   mfeR: number | null;
   riskPips: number;
+  direction: string;
+  d1State: string | null;
 }
 
 // A day is closed once a later day has M5 candles: its own last candle is saved by the first
@@ -31,6 +34,8 @@ export function signalsOfRows(rows: WatchlistRow[]): StoredSignal[] {
     r: s.r,
     mfeR: s.mfeR,
     riskPips: s.riskPips,
+    direction: s.direction,
+    d1State: row.d1State,
   })));
 }
 
@@ -81,6 +86,6 @@ export async function fillMissingDays(): Promise<void> {
 }
 
 export function startWatchlistStore(): void {
-  void fillMissingDays();
+  void backfillSignalCases().then(() => fillMissingDays());
   setInterval(() => void fillMissingDays(), FILL_EVERY_MS).unref();
 }
