@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { Button, Hint, PairPicker, Row, Section, Select, SidePanel, TextInput } from '../../shared/ui';
 import { errorMessage } from '../../lib/api';
-import { isBrokerVisible, useVisibility } from '../../lib/visibility';
 import type { Strategy, StrategySettings, UseStrategies, Variant, VariantInput } from '../../lib/useStrategies';
 import { FROM_HOURS, hourLabel, TARGETS } from '../watchlist/watchlistFormat';
 import {
   PAUSE_FROM_OPTIONS, PAUSE_TO_OPTIONS, SPREAD_RATIO_OPTIONS, SPREAD_WINDOW_OPTIONS, clockLabel, ratioLabel, targetLabel,
 } from '../engine/engineOptions';
 import { variantText } from './strategyRules';
+import { CROSSES } from './crosses';
 import styles from './VariantsPanel.module.css';
 
 interface VariantsPanelProps {
@@ -19,14 +19,12 @@ interface VariantsPanelProps {
   api: UseStrategies;
 }
 
-const inputOf = (v: Variant): VariantInput => ({ name: v.name, fromHour: v.fromHour, target: v.target, pairsOff: v.pairsOff });
+const inputOf = (v: Variant): VariantInput => ({ name: v.name, fromHour: v.fromHour, target: v.target, pairs: v.pairs });
 
 // Spec 093: edits the strategy's variants and settings; every change is saved at once.
 export function VariantsPanel({ open, onClose, strategy, variantId, onVariant, api }: VariantsPanelProps) {
-  const visibility = useVisibility();
   const [error, setError] = useState<string | null>(null);
   const variant = strategy.variants.find(v => v.id === variantId) ?? strategy.variants[0];
-  const brokers = Object.keys(visibility.activeSymbols).filter(b => isBrokerVisible(visibility, b)).sort();
 
   const run = (work: Promise<unknown>) => {
     setError(null);
@@ -77,17 +75,13 @@ export function VariantsPanel({ open, onClose, strategy, variantId, onVariant, a
           <Row label="Traded by">
             <span className={styles.accounts}>{variant.accounts.length ? variant.accounts.join(', ') : 'No account'}</span>
           </Row>
-          <div className={styles.pairs}>
-          {brokers.map(broker => (
-            <PairPicker
-              key={broker}
-              title={`${broker} · pairs`}
-              pairs={visibility.activeSymbols[broker] ?? []}
-              pairsOff={variant.pairsOff[broker] ?? []}
-              onChange={pairsOff => change({ pairsOff: { ...variant.pairsOff, [broker]: pairsOff } })}
-            />
-          ))}
-          </div>
+          <PairPicker
+            title="Pairs · every broker"
+            pairs={CROSSES}
+            pairsOff={CROSSES.filter(p => !variant.pairs.includes(p))}
+            onChange={off => change({ pairs: CROSSES.filter(p => !off.includes(p)) })}
+          />
+          <Hint>An account trades the chosen pairs its broker has.</Hint>
           <div className={styles.actions}>
             <Button variant="outlined" size="sm" onClick={handleNew}>New variant</Button>
             <Button variant="danger" size="sm" onClick={handleDelete} disabled={strategy.variants.length < 2}>Delete</Button>

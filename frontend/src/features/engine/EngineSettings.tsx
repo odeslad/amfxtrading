@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Hint, IconButton, Loading, Section, StatusDot, Toggle } from '../../shared/ui';
 import { IconEdit } from '../../shared/ui/icons';
 import { useStrategies } from '../../lib/useStrategies';
+import { isBrokerVisible, useVisibility } from '../../lib/visibility';
 import { StrategyBar } from '../strategies/StrategyBar';
 import { VariantsPanel } from '../strategies/VariantsPanel';
 import { useDeskVariant } from '../strategies/useDeskVariant';
@@ -22,12 +23,14 @@ export function EngineSettings() {
   const [deskVariant, chooseVariant] = useDeskVariant(strategy);
   const [variantsOpen, setVariantsOpen] = useState(false);
   const [params, setParams] = useSearchParams();
+  const visibility = useVisibility();
 
   if (!settings || !strategy || !deskVariant) return <Loading />;
 
+  const accounts = settings.accounts.filter(a => isBrokerVisible(visibility, a.broker));
   const variantOf = (broker: string) => strategy.variants.find(v => v.accounts.includes(broker));
 
-  const chosen = settings.accounts.find(a => a.broker === params.get('account')) ?? settings.accounts[0] ?? null;
+  const chosen = accounts.find(a => a.broker === params.get('account')) ?? accounts[0] ?? null;
   const choose = (broker: string) => setParams({ account: broker }, { replace: true });
 
   const header = (
@@ -54,7 +57,7 @@ export function EngineSettings() {
       <div className={styles.accounts}>
         <div className={styles.list}>
           <Section title="Accounts" description="Pick an account to change its settings" flush>
-            <EngineAccountsTable accounts={settings.accounts} chosen={chosen?.broker ?? null} variantOf={variantOf} onChoose={choose} />
+            <EngineAccountsTable accounts={accounts} chosen={chosen?.broker ?? null} variantOf={variantOf} onChoose={choose} />
           </Section>
         </div>
         {chosen && (

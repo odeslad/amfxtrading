@@ -11,12 +11,8 @@
 
 .actions {
   display: flex;
+  margin-top: 16px;
   justify-content: space-between;
   gap: 8px;
 }
 
-.pairs {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}

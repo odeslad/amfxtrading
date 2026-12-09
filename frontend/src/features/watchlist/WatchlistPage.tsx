@@ -8,7 +8,7 @@ import { useWatchlist } from './useWatchlist';
 import { WatchlistTable } from './WatchlistTable';
 import { crossedFrom, DAY_START_HOUR, hourLabel, rowKey, withTarget } from './watchlistFormat';
 import type { WatchlistRow } from './useWatchlist';
-import { isPairOff } from './pairsFilter';
+import { inVariant } from '../strategies/crosses';
 import { useStrategies, type Strategy, type Variant } from '../../lib/useStrategies';
 import { inPause } from '../strategies/strategyRules';
 import { useDeskVariant } from '../strategies/useDeskVariant';
@@ -68,7 +68,7 @@ export function WatchlistPage() {
   const brokers = [...new Set(visible.map(row => row.broker))].sort((a, b) => a.localeCompare(b));
   const selected = brokers.includes(broker) ? broker : ALL_BROKERS;
   const filtered = selected === ALL_BROKERS ? visible : visible.filter(row => row.broker === selected);
-  const shown = strategy && variant ? filtered.filter(row => !isPairOff(variant.pairsOff, row)).map(row => rowFrom(row, strategy, variant)) : [];
+  const shown = strategy && variant ? filtered.filter(row => inVariant(variant, row.symbol)).map(row => rowFrom(row, strategy, variant)) : [];
   const pausedCount = strategy ? filtered.reduce((n, row) => n + row.daySignals.filter(s => inPause(s.crossAt, strategy.settings.pauseFrom, strategy.settings.pauseTo)).length, 0) : 0;
   const totalR = Math.round(shown.reduce((sum, row) => sum + (row.dayR ?? 0), 0) * 100) / 100;
 

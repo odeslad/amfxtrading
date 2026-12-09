@@ -3,7 +3,7 @@ import { EmptyState, Hint, IsoDateInput, Loading, Segmented, Select, SidePanel }
 import { useMediaQuery } from '../../../lib/useMediaQuery';
 import { isBrokerVisible, isSymbolVisible, useVisibility } from '../../../lib/visibility';
 import { hourLabel } from '../watchlistFormat';
-import { isPairOff } from '../pairsFilter';
+import { inVariant } from '../../strategies/crosses';
 import type { Strategy, Variant } from '../../../lib/useStrategies';
 import { targetLabel } from '../../engine/engineOptions';
 import { DayRChart } from './DayRChart';
@@ -38,7 +38,7 @@ export function WatchlistStats({ strategy, variant }: WatchlistStatsProps) {
   const brokers = [...new Set(visibleSignals.map(s => s.broker))].sort((a, b) => a.localeCompare(b));
   const selectedBroker = brokers.includes(broker) ? broker : ALL_BROKERS;
   const brokerSignals = selectedBroker === ALL_BROKERS ? visibleSignals : visibleSignals.filter(s => s.broker === selectedBroker);
-  const signals = brokerSignals.filter(s => !isPairOff(variant.pairsOff, s));
+  const signals = brokerSignals.filter(s => inVariant(variant, s.symbol));
   const { fromHour, target } = variant;
   const filter = { fromHour, target, pause: { from: strategy.settings.pauseFrom, to: strategy.settings.pauseTo } };
   const days = dayTotals({ days: data.days, signals }, filter);

@@ -1,7 +1,8 @@
-import { LinkButton, StatusDot, Table, type TableColumn, pairsOnCount } from '../../shared/ui';
+import { LinkButton, StatusDot, Table, type TableColumn } from '../../shared/ui';
 import { useVisibility } from '../../lib/visibility';
 import type { Variant } from '../../lib/useStrategies';
 import { variantText } from '../strategies/strategyRules';
+import { inVariant } from '../strategies/crosses';
 import type { AccountSettings } from './useEngineSettings';
 import styles from './EngineSettings.module.css';
 
@@ -28,7 +29,8 @@ export function EngineAccountsTable({ accounts, chosen, variantOf, onChoose }: E
   const visibility = useVisibility();
   const pairsText = (a: AccountSettings): string => {
     const pairs = visibility.activeSymbols[a.broker] ?? [];
-    return `${pairsOnCount(pairs, a.pairsOff)} / ${pairs.length}`;
+    const variant = variantOf(a.broker);
+    return `${variant ? pairs.filter(p => inVariant(variant, p)).length : 0} / ${pairs.length}`;
   };
   const columns: TableColumn<AccountSettings>[] = [
     { key: 'broker', label: 'Account', mono: true, render: a => <LinkButton onClick={() => onChoose(a.broker)} aria-pressed={a.broker === chosen}>{a.broker.toUpperCase()}</LinkButton> },

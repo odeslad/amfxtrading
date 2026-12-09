@@ -18,7 +18,7 @@ export interface Variant {
   name: string;
   fromHour: number;
   target: number;
-  pairsOff: Record<string, string[]>;
+  pairs: string[];
   accounts: string[];
 }
 
