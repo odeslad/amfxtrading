@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   sendCommand: vi.fn(),
   master: { on: true },
-  settings: { on: true, brokers: ['demo'], fromHour: 23, target: 0, spreadSaving: true, riskPct: 0.5, pauseFrom: 1365, pauseTo: 120, spreadRatio: 2, spreadWindow: 10, pairs: ['EURUSD', 'GBPUSD'] },
+  settings: { on: true, brokers: ['demo'], fromHour: 23, tpWithStrong: 0, tpWithNormal: 0, tpCounterNormal: 0, tpCounterStrong: 0, spreadSaving: true, riskPct: 0.5, pauseFrom: 1365, pauseTo: 120, spreadRatio: 2, spreadWindow: 10, pairs: ['EURUSD', 'GBPUSD'] },
   rows: [] as { id: number; state: string; reason?: string; ticket?: number | null }[],
   bid: 1.1000,
   ask: 1.1002,
@@ -43,6 +43,7 @@ vi.mock('../db/client', () => ({
 
 import { evaluateEngineTicks, loadEngineEntries, onEngineSignals, isEngineManaged, resetEngineForTests, syncEnginePositions } from './engine';
 import type { SignalRecord } from '../watchlist/watchlist-rules';
+import type { D1State } from '../watchlist/d1-state';
 import type { TickData } from '../bridge/pipe-reader';
 
 const DAY = Date.UTC(2026, 11, 7);
@@ -54,9 +55,9 @@ const signal = (minutes: number, over: Partial<SignalRecord> = {}): SignalRecord
   return { direction: 'buy', crossAt: at, price: 1.1000, stop: 1.0990, stoppedAt: null, best: 1.1, bestAt: at, targetsAt: [], worst: 1.1, worstAt: at, mae: 1.1, maeAt: at, ...over };
 };
 
-const heard = (signals: SignalRecord[], symbol = 'EURUSD', broker = 'demo') => {
+const heard = (signals: SignalRecord[], symbol = 'EURUSD', broker = 'demo', d1State: D1State | null = null) => {
   const last = signals[signals.length - 1];
-  return onEngineSignals({ broker, symbol, dayStart: DAY, m5Time: last.crossAt.getTime() + M5, signals, d1State: null });
+  return onEngineSignals({ broker, symbol, dayStart: DAY, m5Time: last.crossAt.getTime() + M5, signals, d1State });
 };
 
 const tick = (over: Partial<TickData>): TickData => ({ symbol: 'EURUSD', bid: 1.1, ask: 1.1002, d1_time: DAY, m5_time: DAY, ...over } as TickData);
@@ -72,7 +73,7 @@ beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   mocks.rows.length = 0;
   mocks.master.on = true;
-  Object.assign(mocks.settings, { on: true, brokers: ['demo'], fromHour: 23, target: 0, spreadSaving: true, riskPct: 0.5, pauseFrom: 1365, pauseTo: 120, spreadRatio: 2, spreadWindow: 10, pairs: ['EURUSD', 'GBPUSD'] });
+  Object.assign(mocks.settings, { on: true, brokers: ['demo'], fromHour: 23, tpWithStrong: 0, tpWithNormal: 0, tpCounterNormal: 0, tpCounterStrong: 0, spreadSaving: true, riskPct: 0.5, pauseFrom: 1365, pauseTo: 120, spreadRatio: 2, spreadWindow: 10, pairs: ['EURUSD', 'GBPUSD'] });
   mocks.bid = 1.1000;
   mocks.ask = 1.1002;
   mocks.sendCommand.mockResolvedValue(ok(100));
@@ -113,10 +114,19 @@ describe('engine', () => {
   });
 
   it('AC 5: the take profit T risks away', async () => {
-    mocks.settings.target = 2;
+    mocks.settings.tpWithNormal = 2;
     mocks.ask = 1.0999;
     await heard([signal(60)]);
     expect(sent(0).tp).toBeCloseTo(1.1020);
+  });
+
+  it("spec 095: the TP of the signal's case against the D1 trend", async () => {
+    Object.assign(mocks.settings, { tpWithStrong: 3, tpWithNormal: 2, tpCounterNormal: 1, tpCounterStrong: 0 });
+    mocks.ask = 1.0999;
+    await heard([signal(60)], 'EURUSD', 'demo', 'strong_bull');
+    expect(sent(0).tp).toBeCloseTo(1.1030);
+    await heard([signal(60)], 'GBPUSD', 'demo', 'bear');
+    expect(sent(1).tp).toBeCloseTo(1.1010);
   });
 
   it('AC 3, 6: the next signal cancels the limit and opens the new one', async () => {

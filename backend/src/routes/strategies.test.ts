@@ -21,14 +21,13 @@ const variant = (over: Record<string, unknown> = {}) => ({ name: ' Main ', fromH
 
 describe('parseVariant (spec 092)', () => {
   it('reads a valid variant, trimming its name', () => {
-    expect(parseVariant(variant())).toEqual({ name: 'Main', fromHour: 9, target: 1.5, pairs: ['AUDCAD', 'EURUSD'] });
+    expect(parseVariant(variant())).toEqual({ name: 'Main', fromHour: 9, pairs: ['AUDCAD', 'EURUSD'] });
   });
 
   it('rejects a bad name, hour, target or pairs', () => {
     expect(() => parseVariant(variant({ name: '  ' }))).toThrow(BadRequest);
     expect(() => parseVariant(variant({ name: 'x'.repeat(41) }))).toThrow(BadRequest);
     expect(() => parseVariant(variant({ fromHour: 24 }))).toThrow(BadRequest);
-    expect(() => parseVariant(variant({ target: 2.5 }))).toThrow(BadRequest);
     expect(() => parseVariant(variant({ pairs: [] }))).toThrow(BadRequest);
     expect(() => parseVariant(variant({ pairs: { demo: ['AUDCAD'] } }))).toThrow(BadRequest);
     expect(() => parseVariant(variant({ pairs: ['XAUUSD'] }))).toThrow(BadRequest);
@@ -40,6 +39,12 @@ describe('parseStrategySettings (spec 092)', () => {
   it('accepts the option values and rejects others', () => {
     expect(parseStrategySettings({ pauseFrom: 1365, pauseTo: 60, spreadRatio: 2, spreadWindow: 10 })).toEqual({ pauseFrom: 1365, pauseTo: 60, spreadRatio: 2, spreadWindow: 10 });
     expect(() => parseStrategySettings({ pauseFrom: 1, pauseTo: 60, spreadRatio: 2, spreadWindow: 10 })).toThrow(BadRequest);
+  });
+
+  it('reads the four TPs when sent (spec 095), and rejects a value off the options', () => {
+    const base = { pauseFrom: 1365, pauseTo: 60, spreadRatio: 2, spreadWindow: 10 };
+    expect(parseStrategySettings({ ...base, tpWithStrong: 3, tpCounterStrong: 0 })).toEqual({ ...base, tpWithStrong: 3, tpCounterStrong: 0 });
+    expect(() => parseStrategySettings({ ...base, tpWithNormal: 2.5 })).toThrow(BadRequest);
   });
 });
 

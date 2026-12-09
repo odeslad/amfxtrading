@@ -31,6 +31,8 @@ export interface ListSignalRow {
   crossAt: Date;
   r: number;
   mfeR: number | null;
+  direction: string | null;
+  d1State: string | null;
 }
 
 export interface EngineStatsTrade {
@@ -44,6 +46,7 @@ export interface EngineStatsTrade {
   money: number;
   listR: number | null;
   listMfeR: number | null;
+  listD1State: string | null;   // spec 095: with the direction, picks the TP the list applies
 }
 
 const isoDay = (time: number): string => new Date(time - (time % DAY_MS)).toISOString().slice(0, 10);
@@ -64,7 +67,7 @@ export function engineStatsTrades(entries: EngineEntryRow[], trades: ClosedTrade
     rows.push({
       day: isoDay(entry.crossAt.getTime()), broker: entry.broker, symbol: entry.symbol, direction: entry.direction,
       crossAt: entry.crossAt.toISOString(), ticket: entry.ticket, r: round2(move / risk),
-      money: round2(trade.profit + trade.swap + trade.commission), listR: list?.r ?? null, listMfeR: list?.mfeR ?? null,
+      money: round2(trade.profit + trade.swap + trade.commission), listR: list?.r ?? null, listMfeR: list?.mfeR ?? null, listD1State: list?.d1State ?? null,
     });
   }
   return rows.sort((a, b) => a.crossAt.localeCompare(b.crossAt));
@@ -85,7 +88,7 @@ export async function getEngineStats({ from, to, broker }: StatsQuery) {
     }),
     db.watchlistDaySignal.findMany({
       where: { crossAt: { in: entries.map(e => e.crossAt) }, ...(broker ? { broker } : {}) },
-      select: { broker: true, symbol: true, crossAt: true, r: true, mfeR: true },
+      select: { broker: true, symbol: true, crossAt: true, r: true, mfeR: true, direction: true, d1State: true },
     }),
   ]);
   return { days: days.map(d => d.day.toISOString().slice(0, 10)), trades: engineStatsTrades(entries, trades, signals) };

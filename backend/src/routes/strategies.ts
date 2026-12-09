@@ -9,6 +9,7 @@ import { recordEngineEvent } from '../engine/engine-events';
 import { STATS_TARGETS } from './watchlist-stats';
 import { CROSSES, STRATEGIES, strategyOf } from '../strategies/catalog';
 import type { StrategySettingsValue } from '../strategies/account-settings';
+import type { CaseTps } from '../watchlist/d1-state';
 import {
   createVariant, deleteVariant, getStrategySettings, listVariants, saveStrategySettings, updateVariant,
   type VariantInput,
@@ -30,13 +31,19 @@ const optionOf = (body: Record<string, unknown>, key: string, options: number[])
   return value;
 };
 
-export function parseStrategySettings(raw: unknown): StrategySettingsValue {
+const TP_KEYS = ['tpWithStrong', 'tpWithNormal', 'tpCounterNormal', 'tpCounterStrong'] as const;
+
+// The TPs (spec 095) are optional: a page from before them keeps saving pause and spread.
+export function parseStrategySettings(raw: unknown): Omit<StrategySettingsValue, keyof CaseTps> & Partial<CaseTps> {
   const body = bodyRecord(raw);
+  const tps: Partial<CaseTps> = {};
+  for (const key of TP_KEYS) if (body[key] !== undefined) tps[key] = optionOf(body, key, STATS_TARGETS);
   return {
     pauseFrom: optionOf(body, 'pauseFrom', PAUSE_FROM_OPTIONS),
     pauseTo: optionOf(body, 'pauseTo', PAUSE_TO_OPTIONS),
     spreadRatio: optionOf(body, 'spreadRatio', SPREAD_RATIO_OPTIONS),
     spreadWindow: optionOf(body, 'spreadWindow', SPREAD_WINDOW_OPTIONS),
+    ...tps,
   };
 }
 
@@ -44,17 +51,14 @@ export function parseVariant(raw: unknown): VariantInput {
   const body = bodyRecord(raw);
   const name = nonEmptyString(body.name, 'name').trim();
   if (name === '' || name.length > MAX_NAME) throw new BadRequest(`name must be 1–${MAX_NAME} characters`);
-  const { fromHour, target, pairs } = body;
+  const { fromHour, pairs } = body;
   if (typeof fromHour !== 'number' || !Number.isInteger(fromHour) || fromHour < 0 || fromHour > 23) {
     throw new BadRequest('fromHour must be an integer 0–23');
-  }
-  if (typeof target !== 'number' || !STATS_TARGETS.includes(target)) {
-    throw new BadRequest(`target must be one of ${STATS_TARGETS.join(', ')}`);
   }
   if (!Array.isArray(pairs) || pairs.length === 0 || pairs.some(p => typeof p !== 'string' || !CROSSES.includes(p)) || new Set(pairs).size !== pairs.length) {
     throw new BadRequest('pairs must hold at least one of the crosses, each once');
   }
-  return { name, fromHour, target, pairs: [...pairs as string[]].sort() };
+  return { name, fromHour, pairs: [...pairs as string[]].sort() };
 }
 
 const strategyParam = (raw: unknown): string => {
@@ -79,9 +83,9 @@ router.get('/', asyncRoute(async (_req, res) => {
 
 router.put('/:id/settings', asyncRoute(async (req, res) => {
   const id = strategyParam(req.params.id);
-  const settings = parseStrategySettings(req.body);
+  const settings = { ...(await getStrategySettings(id)), ...parseStrategySettings(req.body) };
   await saveStrategySettings(id, settings);
-  void recordEngineEvent({ action: 'settings', detail: `${strategyOf(id)!.name}: pause and spread filter changed` });
+  void recordEngineEvent({ action: 'settings', detail: `${strategyOf(id)!.name}: settings changed` });
   notify();
   res.json(settings);
 }));

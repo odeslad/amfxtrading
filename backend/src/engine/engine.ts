@@ -11,6 +11,7 @@ import { recordEngineEvent, type EngineAction } from './engine-events';
 import type { AccountSettingsValue } from '../strategies/account-settings';
 import { getAccountSettings } from '../strategies/store';
 import { crossOf } from '../strategies/catalog';
+import { caseOf, tpOf, type D1State, type TpCase } from '../watchlist/d1-state';
 import type { Direction, SignalRecord } from '../watchlist/watchlist-rules';
 import type { PairSignals } from '../watchlist/watchlist';
 import {
@@ -145,7 +146,9 @@ async function endEntry(entry: LiveEntry, reason: string): Promise<void> {
 
 const isFresh = (signal: SignalRecord, m5Time: number): boolean => signal.crossAt.getTime() >= m5Time - FRESH_MS;
 
-async function openEntry(broker: string, symbol: string, signal: SignalRecord, settings: AccountSettingsValue): Promise<void> {
+// Spec 095: the TP of the signal's case against its pair's D1 trend.
+async function openEntry(broker: string, symbol: string, signal: SignalRecord, settings: AccountSettingsValue, d1State: D1State | null): Promise<void> {
+  const tpCase: TpCase = caseOf(signal.direction, d1State);
   const crossAt = signal.crossAt.getTime();
   const ref: EventRef = { broker, symbol, crossAt, direction: signal.direction };
   const bridge = bridgeOf(broker);
@@ -167,13 +170,13 @@ async function openEntry(broker: string, symbol: string, signal: SignalRecord, s
 
   const order = entryOrder(signal.direction, signal.price, bid, ask, settings.spreadSaving);
   const sl = roundTo(signal.stop, symbol);
-  const target = targetPrice(signal.direction, signal.price, signal.stop, settings.target);
+  const target = targetPrice(signal.direction, signal.price, signal.stop, tpOf(settings, tpCase));
   const tp = target === null ? null : roundTo(target, symbol);
 
   let row: { id: number };
   try {
     row = await db.engineEntry.create({
-      data: { broker, symbol, crossAt: signal.crossAt, direction: signal.direction, price: signal.price, stop: signal.stop, kind: order.kind, state: 'pending' },
+      data: { broker, symbol, crossAt: signal.crossAt, direction: signal.direction, price: signal.price, stop: signal.stop, kind: order.kind, state: 'pending', tpCase },
     });
   } catch {
     return;   // already traded (unique broker + pair + signal)
@@ -199,14 +202,14 @@ async function openEntry(broker: string, symbol: string, signal: SignalRecord, s
   entry.ticket = outcome.result.ticket;
   entry.state = order.kind === 'market' ? 'open' : 'pending';
   await db.engineEntry.update({ where: { id: entry.id }, data: { ticket: entry.ticket, state: entry.state } });
-  const levels = `SL ${priceText(sl, symbol)}${tp === null ? '' : ` · TP ${priceText(tp, symbol)}`} · ticket ${entry.ticket}`;
+  const levels = `SL ${priceText(sl, symbol)}${tp === null ? '' : ` · TP ${priceText(tp, symbol)}`} · ${tpCase.replace('_', ', ')} · ticket ${entry.ticket}`;
   if (order.kind === 'market') record(entry, 'open', `${sideText(signal.direction)} ${sized.lots} lots at market · ${levels}`);
   else record(entry, 'place', `${sideText(signal.direction)} limit ${sized.lots} lots at ${priceText(order.price, symbol)} · ${levels}`);
   if (entry.superseded) await endEntry(entry, 'next signal');
 }
 
 // After each watchlist rebuild: a new last signal of the pair ends its entry and opens the next.
-export async function onEngineSignals({ broker, symbol, m5Time, signals }: PairSignals): Promise<void> {
+export async function onEngineSignals({ broker, symbol, m5Time, signals, d1State }: PairSignals): Promise<void> {
   const signal = signals[signals.length - 1];
   if (!signal || !isFresh(signal, m5Time)) return;
   const crossAt = signal.crossAt.getTime();
@@ -224,7 +227,7 @@ export async function onEngineSignals({ broker, symbol, m5Time, signals }: PairS
     return;
   }
   if (signal.stoppedAt) { record({ broker, symbol, crossAt, direction: signal.direction }, 'skip', 'Already stopped'); return; }
-  await openEntry(broker, symbol, signal, settings);
+  await openEntry(broker, symbol, signal, settings, d1State);
 }
 
 // Ticks: a pending limit whose stop is touched is cancelled; the day change ends everything.

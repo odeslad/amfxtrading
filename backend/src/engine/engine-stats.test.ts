@@ -24,8 +24,8 @@ describe('engineStatsTrades', () => {
   });
 
   it('joins the list result of the same signal', () => {
-    const [row] = engineStatsTrades([entry()], [trade()], [{ broker: 'demo', symbol: 'EURUSD', crossAt: new Date(at), r: 2.4, mfeR: 3 }]);
-    expect(row).toMatchObject({ listR: 2.4, listMfeR: 3 });
+    const [row] = engineStatsTrades([entry()], [trade()], [{ broker: 'demo', symbol: 'EURUSD', crossAt: new Date(at), r: 2.4, mfeR: 3, direction: 'buy', d1State: 'bull' }]);
+    expect(row).toMatchObject({ listR: 2.4, listMfeR: 3, listD1State: 'bull' });
   });
 
   it('leaves out entries without a closed trade, of another broker, or with no risk', () => {

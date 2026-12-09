@@ -11,7 +11,10 @@ import { DAY_TRADING } from './catalog';
 export async function getStrategySettings(strategy: string): Promise<StrategySettingsValue> {
   const row = await db.strategySettings.findUnique({ where: { strategy } });
   if (!row) return STRATEGY_DEFAULTS;
-  return { pauseFrom: row.pauseFrom, pauseTo: row.pauseTo, spreadRatio: row.spreadRatio, spreadWindow: row.spreadWindow };
+  return {
+    pauseFrom: row.pauseFrom, pauseTo: row.pauseTo, spreadRatio: row.spreadRatio, spreadWindow: row.spreadWindow,
+    tpWithStrong: row.tpWithStrong, tpWithNormal: row.tpWithNormal, tpCounterNormal: row.tpCounterNormal, tpCounterStrong: row.tpCounterStrong,
+  };
 }
 
 export async function getAccountsSettings(brokers: string[]): Promise<Map<string, AccountSettingsValue>> {
@@ -34,7 +37,6 @@ export interface VariantRow {
   id: number;
   name: string;
   fromHour: number;
-  target: number;
   pairs: string[];
   accounts: string[];
 }
@@ -42,7 +44,6 @@ export interface VariantRow {
 export interface VariantInput {
   name: string;
   fromHour: number;
-  target: number;
   pairs: string[];
 }
 
@@ -53,7 +54,7 @@ export async function listVariants(strategy: string): Promise<VariantRow[]> {
     orderBy: { name: 'asc' },
   });
   return rows.map(r => ({
-    id: r.id, name: r.name, fromHour: r.fromHour, target: r.target,
+    id: r.id, name: r.name, fromHour: r.fromHour,
     pairs: pairsOf(r.pairs),
     accounts: r.accounts.map(a => a.broker).sort((a, b) => a.localeCompare(b)),
   }));
