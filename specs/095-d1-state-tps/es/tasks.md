@@ -2,7 +2,7 @@
 
 Cada tarea es un commit convencional. El proyecto debe compilar tras cada tarea. Tareas de capas distintas nunca comparten commit. Orden de despliegue: db + backend (tareas 1–4, un push) → frontend.
 
-- [ ] 1. [db] Añadir los cuatro TP a `strategy_settings`, `direction` y `d1State` a `watchlist_day_signals`, `tpCase` a `engine_entries` (solo añade; el `target` de la variante se queda de momento) · **Verificar:** `prisma generate` + build del backend + migración ensayada en producción dentro de `BEGIN … ROLLBACK` · **Est:** 0,5 SP
+- [x] 1. [db] Añadir los cuatro TP a `strategy_settings`, `direction` y `d1State` a `watchlist_day_signals`, `tpCase` a `engine_entries` (solo añade; el `target` de la variante se queda de momento) · **Verificar:** `prisma generate` + build del backend + migración ensayada en producción dentro de `BEGIN … ROLLBACK` · **Est:** 0,5 SP
 - [ ] 2. [backend] `d1-state.ts` (`d1StateOf`, `caseOf`, `tpOf`); la reproducción del día marca el estado D1 de cada señal; filas, detalle de señales, días guardados y Stats llevan `direction` / `d1State`; relleno único de los días guardados · **Verificar:** lint + typecheck + test (los cuatro estados, desconocido con pocas velas, los cuatro casos, sentido del relleno según la tendencia H1) · **Est:** 2,5 SP
 - [ ] 3. [backend] Ajustes de la estrategia con los cuatro TP; el engine pone el TP del caso de la señal y lo registra; el cuerpo de la variante ignora `target`; Engine Stats devuelve `direction` / `d1State` de la señal de cada operación · **Verificar:** lint + typecheck + test (TP del engine por caso, lectura de ajustes) · **Est:** 1,5 SP
 - [ ] 4. [db] Borrar `strategy_variants.target` · **Verificar:** `prisma generate` + build del backend · **Est:** 0,25 SP

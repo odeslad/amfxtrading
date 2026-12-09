@@ -82,6 +82,8 @@ model WatchlistDaySignal {
   r        Float
   mfeR     Float?
   riskPips Float
+  direction String? // spec 095: "buy" | "sell"
+  d1State   String? // spec 095: "strong_bull" | "bull" | "bear" | "strong_bear"; null = unknown
 
   @@index([day, broker])
   @@map("watchlist_day_signals")
@@ -527,6 +529,11 @@ model StrategySettings {
   pauseTo      Int      @default(120)
   spreadRatio  Float    @default(2) // 0 = Off
   spreadWindow Int      @default(10) // minutes
+  // spec 095: TP in R by the signal's case against the D1 trend; 0 = Off
+  tpWithStrong    Float @default(0)
+  tpWithNormal    Float @default(0)
+  tpCounterNormal Float @default(0)
+  tpCounterStrong Float @default(0)
   updatedAt    DateTime @default(now()) @updatedAt
 
   @@map("strategy_settings")
@@ -559,6 +566,7 @@ model EngineEntry {
   kind      String // "market" | "limit"
   state     String // "pending" | "open" | "done"
   reason    String?
+  tpCase    String? // spec 095: the signal's case that set its TP
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
 
