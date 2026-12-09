@@ -1,7 +1,7 @@
 # 093 — Desk por estrategia (frontend)
 
-> Estado: **borrador**
-> Épica: [Estrategias](../../../epics/strategies/es/concept.md), specs candidatas 2 + 3 (unidas: la watchlist ya filtra en el navegador, así que no queda trabajo de backend)
+> Estado: **cerrada**
+> Épica: [Estrategias](../../../../epics/strategies/es/concept.md), specs candidatas 2 + 3 (unidas: la watchlist ya filtra en el navegador, así que no queda trabajo de backend)
 
 ## Contexto
 La spec 092 guardó en el servidor las estrategias, sus ajustes y variantes, y pasó el engine a ellas. Las pantallas siguen con la forma antigua: la watchlist guarda From, Target y pares en el dispositivo, y Engine › Settings edita todo por cuenta. Idea guía: **la watchlist es el backtest del engine**: las dos leen la misma variante y los mismos ajustes de estrategia.

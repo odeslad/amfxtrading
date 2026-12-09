@@ -1,7 +1,7 @@
 # 094 — Una lista de pares por variante
 
-> Estado: **borrador**
-> Sigue a: [092 · estrategias y variantes](../../../archive/2026-12/092-strategies-variants/es/requirements.md), [093 · estrategias en Desk](../../093-desk-strategies/es/requirements.md)
+> Estado: **cerrada**
+> Sigue a: [092 · estrategias y variantes](../../092-strategies-variants/es/requirements.md), [093 · estrategias en Desk](../../093-desk-strategies/es/requirements.md)
 
 ## Contexto
 

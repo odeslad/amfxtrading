@@ -1,7 +1,7 @@
 # 094 — One pair list per variant
 
-> Status: **draft**
-> Follows: [092 · strategies & variants](../../../archive/2026-12/092-strategies-variants/en/requirements.md), [093 · desk strategies](../../093-desk-strategies/en/requirements.md)
+> Status: **closed**
+> Follows: [092 · strategies & variants](../../092-strategies-variants/en/requirements.md), [093 · desk strategies](../../093-desk-strategies/en/requirements.md)
 
 ## Context
 

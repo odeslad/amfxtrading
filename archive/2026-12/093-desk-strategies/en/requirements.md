@@ -1,7 +1,7 @@
 # 093 — Desk by strategy (frontend)
 
-> Status: **draft**
-> Epic: [Strategies](../../../epics/strategies/concept.md), candidate specs 2 + 3 (merged: the watchlist already filters in the browser, so no backend work is left)
+> Status: **closed**
+> Epic: [Strategies](../../../../epics/strategies/concept.md), candidate specs 2 + 3 (merged: the watchlist already filters in the browser, so no backend work is left)
 
 ## Context
 Spec 092 stored strategies, their settings and variants on the server and moved the engine onto them. The screens still use the old shape: the watchlist keeps From, Target and pairs on the device, and Engine › Settings edits everything per account. Guiding idea: **the watchlist is the backtest of the engine** — both read the same variant and strategy settings.
