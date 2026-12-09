@@ -1,6 +1,6 @@
 # 096 — Un toque de zona solo cuenta con M5 en contra
 
-> Estado: **borrador**
+> Estado: **cerrada**
 
 ## Contexto
 Hoy la watchlist (spec 073) arma un par para su siguiente señal cuando cualquier vela M5 toca la zona entre las EMA 24 y 48 de H1. También cuenta un toque con las EMAs de M5 ya a favor de la tendencia. Ese toque suele ser del movimiento anterior, y arma una señal horas después. El 09-12-2026 un pico de 70 pips en NZDCAD a las 02:00 tocó la zona con las EMAs de M5 a favor. Armó una compra a las 05:30 que acabó en stop. La entrada en la watchlist ya exige M5 en contra; el rearme tras una señal, no. El motor opera las mismas señales.

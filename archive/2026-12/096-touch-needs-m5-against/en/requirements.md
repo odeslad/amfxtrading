@@ -1,6 +1,6 @@
 # 096 — A zone touch counts only with M5 against
 
-> Status: **draft**
+> Status: **closed**
 
 ## Context
 Today the watchlist (spec 073) arms a pair for its next signal when any M5 candle touches the zone between the H1 EMA 24 and 48. A touch while the M5 EMAs already run in the trend's direction also counts. That touch often belongs to the previous move, and it arms a signal hours later. On 2026-12-09 a 70-pip NZDCAD spike at 02:00 touched the zone with the M5 EMAs in favour. It armed a buy at 05:30 that was stopped out. Joining the watchlist already needs the M5 EMAs against; re-arming after a signal does not. The engine trades the same signals.
