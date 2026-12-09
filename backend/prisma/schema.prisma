@@ -532,14 +532,13 @@ model StrategySettings {
   @@map("strategy_settings")
 }
 
-// Spec 092: a named selection of a strategy: pairs off per broker, From and Target.
+// Spec 092 + 094: a named selection of a strategy: its pairs, From and Target.
 model StrategyVariant {
   id        Int                     @id @default(autoincrement())
   strategy  String
   name      String
   fromHour  Int                     @default(23)
   target    Float                   @default(0) // 0 = Off
-  pairsOff  Json                    @default("{}") // { broker: [pairs] }; read until spec 094 drops it
   pairs     Json                    @default("[]") // spec 094: the crosses this variant trades
   updatedAt DateTime                @default(now()) @updatedAt
   accounts  EngineAccountSettings[]
