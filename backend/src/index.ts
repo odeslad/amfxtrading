@@ -30,7 +30,9 @@ import { startServerMonitor } from './services/server-monitor';
 import { prepareNotebookDir } from './services/notebook-files';
 import { setMaTemplatesBroadcaster } from './routes/ma-templates';
 import { setSplitLayoutsBroadcaster } from './routes/split-layouts';
-import { setStrategiesBroadcaster } from './routes/strategies';
+import { setStrategiesBroadcaster, setSwingRecompute } from './routes/strategies';
+import { evaluateSwing } from './swing/swing';
+import { recomputeSwing, startSwingStore } from './swing/swing-store';
 import { setBrokerSymbolsBroadcaster, setSymbolsTurnedOnHandler } from './routes/broker-symbols';
 import { setCandleSyncBroadcaster, syncNewSymbols } from './routes/candle-sync';
 import { startHiddenSymbolsRollout } from './services/hidden-symbols-rollout';
@@ -76,6 +78,7 @@ function startBroker(brokerName: string, bridgePath: string, wss: Wss) {
       evaluateEmaAlerts(brokerName, batch);
       evaluateEmaNotifications(brokerName, batch);
       evaluateWatchlist(brokerName, batch);
+      if (features.wsBroadcast) evaluateSwing(brokerName, batch);
       if (features.pipe) evaluateEngineTicks(brokerName, batch);
     }
   });
@@ -161,6 +164,10 @@ async function main() {
   setBrokerSymbolsBroadcaster((state) => wss.broadcastBrokerSymbols(state));
   if (config.features.alerts && config.features.wsBroadcast) startWatchlistBroadcast((rows) => wss.broadcastWatchlist(rows));
   if (config.features.wsBroadcast) startWatchlistStore();
+  if (config.features.wsBroadcast) {
+    setSwingRecompute(() => void recomputeSwing());
+    startSwingStore();
+  }
   // Spec 077: the engine trades only where the list and the pipe run (never on a local backend).
   if (config.features.alerts && config.features.pipe) startEngine();
   onEngineEvent(event => { if (config.features.wsBroadcast) wss.broadcastEngineEvent(event); });
