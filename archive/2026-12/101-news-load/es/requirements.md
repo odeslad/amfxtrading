@@ -1,6 +1,6 @@
 # 101 — Medir el bloqueo con noticias
 
-> Estado: **borrador**
+> Estado: **cerrada**
 
 ## Contexto
 Con noticias de impacto (2026-12-09 20:00 y 2026-12-10 14:30, hora de Madrid), la app se congela mientras MT4 sigue funcionando: las cuentas se ponen en gris, los gráficos pierden el precio y la página deja de responder.

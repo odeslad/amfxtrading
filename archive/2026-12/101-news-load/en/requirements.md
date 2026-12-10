@@ -1,6 +1,6 @@
 # 101 — Measure the news freeze
 
-> Status: **draft**
+> Status: **closed**
 
 ## Context
 During high-impact news (2026-12-09 20:00 and 2026-12-10 14:30 Madrid), the app freezes while MT4 keeps working: the accounts turn grey, the charts lose their price and the page stops responding.
