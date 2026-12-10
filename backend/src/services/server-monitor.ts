@@ -1,7 +1,9 @@
 import os from 'os';
 import path from 'path';
 import { execFile } from 'child_process';
+import { monitorEventLoopDelay } from 'perf_hooks';
 import { db } from '../db/client';
+import { takeMinute, type PipeMinute } from './load-meter';
 
 // Spec 051: the backend runs on the server it reports on. CPU and memory come from Node
 // every 15 s; the Windows-only figures from scripts/server-probe.ps1 every minute (events
@@ -109,13 +111,65 @@ export const runProbeScript = (brokersFile: string): ProbeRunner => (events) =>
     });
   });
 
+// Spec 101: the backend's own share of the minute — CPU as % of one core, event loop
+// delay — plus the pipe and WebSocket counts of the load meter.
+export interface LoadReading {
+  backendCpu: number;
+  loopMeanMs: number;
+  loopMaxMs: number;
+  wsSkipped: number;
+  wsCut: number;
+  pipes: PipeMinute[];
+}
+
+const LOOP_RESOLUTION_MS = 20;
+const NS_PER_MS = 1e6;
+const round1 = (value: number): number => Math.round(value * 10) / 10;
+
+export function readBackendLoad(): (now: Date) => LoadReading {
+  const loop = monitorEventLoopDelay({ resolution: LOOP_RESOLUTION_MS });
+  loop.enable();
+  let prevCpu = process.cpuUsage();
+  let prevAt = process.hrtime.bigint();
+  return (now) => {
+    const cpu = process.cpuUsage(prevCpu);
+    const at = process.hrtime.bigint();
+    const elapsedUs = Number(at - prevAt) / 1000;
+    prevCpu = process.cpuUsage();
+    prevAt = at;
+    const reading = {
+      backendCpu: elapsedUs > 0 ? round1(((cpu.user + cpu.system) / elapsedUs) * 100) : 0,
+      loopMeanMs: Number.isNaN(loop.mean) ? 0 : round1(loop.mean / NS_PER_MS),
+      loopMaxMs: round1(loop.max / NS_PER_MS),
+      ...takeMinute(now.getTime()),
+    };
+    loop.reset();
+    return reading;
+  };
+}
+
 export interface MonitorDeps {
   runProbe: ProbeRunner;
   readCpus: () => os.CpuInfo[];
   memory: () => { total: number; free: number };
   now: () => Date;
-  save: (row: { time: Date; cpu: number; memUsedMb: number; memTotalMb: number; pageFileMb: number | null; terminals: number | null }) => Promise<unknown>;
+  readLoad: (now: Date) => LoadReading;
+  save: (row: SampleRow, pipes: PipeMinute[]) => Promise<unknown>;
   prune: (before: Date) => Promise<unknown>;
+}
+
+export interface SampleRow {
+  time: Date;
+  cpu: number;
+  memUsedMb: number;
+  memTotalMb: number;
+  pageFileMb: number | null;
+  terminals: number | null;
+  backendCpu: number;
+  loopMeanMs: number;
+  loopMaxMs: number;
+  wsSkipped: number;
+  wsCut: number;
 }
 
 const defaultDeps = (brokersFile: string): MonitorDeps => ({
@@ -123,8 +177,15 @@ const defaultDeps = (brokersFile: string): MonitorDeps => ({
   readCpus: () => os.cpus(),
   memory: () => ({ total: os.totalmem(), free: os.freemem() }),
   now: () => new Date(),
-  save: (row) => db.serverSample.create({ data: row }),
-  prune: (before) => db.serverSample.deleteMany({ where: { time: { lt: before } } }),
+  readLoad: readBackendLoad(),
+  save: (row, pipes) => db.$transaction([
+    db.serverSample.create({ data: row }),
+    db.pipeSample.createMany({ data: pipes.map((p) => ({ time: row.time, ...p })) }),
+  ]),
+  prune: (before) => db.$transaction([
+    db.serverSample.deleteMany({ where: { time: { lt: before } } }),
+    db.pipeSample.deleteMany({ where: { time: { lt: before } } }),
+  ]),
 });
 
 const MB = 1024 * 1024;
@@ -180,15 +241,18 @@ export class ServerMonitor {
     this.minuteCpu = [];
     if (cpu === null) return;
     const probe = this.state.probe;
+    const time = this.deps.now();
+    const { pipes, ...load } = this.deps.readLoad(time);
     try {
       await this.deps.save({
-        time: this.deps.now(),
+        time,
         cpu,
         memUsedMb: this.state.memUsedMb,
         memTotalMb: this.state.memTotalMb,
         pageFileMb: probe?.pageFileMb ?? null,
         terminals: probe ? probe.terminals.filter((t) => t.running).length : null,
-      });
+        ...load,
+      }, pipes);
     } catch (err) {
       console.error('[MONITOR] sample not saved:', err instanceof Error ? err.message : err);
     }

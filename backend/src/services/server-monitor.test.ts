@@ -3,7 +3,7 @@ import type os from 'os';
 
 vi.mock('../db/client', () => ({ db: {} }));
 
-import { ServerMonitor, cpuPercent, cpuTimes, average, parseProbe, KEEP_MS, type MonitorDeps } from './server-monitor';
+import { ServerMonitor, cpuPercent, cpuTimes, average, parseProbe, KEEP_MS, readBackendLoad, type MonitorDeps } from './server-monitor';
 
 const NOW = new Date(Date.UTC(2026, 10, 19, 12, 0, 0));
 const GB = 1024 ** 3;
@@ -66,6 +66,19 @@ describe('parseProbe', () => {
   });
 });
 
+const LOAD = { backendCpu: 12.5, loopMeanMs: 21.3, loopMaxMs: 340.1, wsSkipped: 4, wsCut: 0 };
+const PIPES = [{ broker: 'demo', ticks: 600, positions: 60, account: 60, maxGapS: 0.4 }];
+
+describe('readBackendLoad', () => {
+  it('reads the backend CPU, the loop delay and the minute of the load meter', () => {
+    const read = readBackendLoad();
+    const reading = read(NOW);
+    expect(reading.backendCpu).toBeGreaterThanOrEqual(0);
+    expect(reading.loopMaxMs).toBeGreaterThanOrEqual(0);
+    expect(reading).toMatchObject({ wsSkipped: 0, wsCut: 0, pipes: [] });
+  });
+});
+
 describe('ServerMonitor', () => {
   let cpus: os.CpuInfo[];
   let deps: MonitorDeps;
@@ -78,6 +91,7 @@ describe('ServerMonitor', () => {
       readCpus: () => cpus,
       memory: () => ({ total: 16 * GB, free: 12 * GB }),
       now: () => NOW,
+      readLoad: () => ({ ...LOAD, pipes: PIPES }),
       save: vi.fn().mockResolvedValue(undefined),
       prune: vi.fn().mockResolvedValue(undefined),
     };
@@ -97,9 +111,9 @@ describe('ServerMonitor', () => {
     cpus = [cpu(280, 20), cpu(220, 80)]; m.sampleFast();   // 25 % (+90/+10, +60/+40)
     cpus = [cpu(300, 100), cpu(240, 160)]; m.sampleFast(); // 80 %
     await m.saveMinute();
-    expect(deps.save).toHaveBeenCalledWith({ time: NOW, cpu: 43.3, memUsedMb: 4096, memTotalMb: 16384, pageFileMb: 900, terminals: 1 });
+    expect(deps.save).toHaveBeenCalledWith({ time: NOW, cpu: 43.3, memUsedMb: 4096, memTotalMb: 16384, pageFileMb: 900, terminals: 1, ...LOAD }, PIPES);
     await m.saveMinute();
-    expect(deps.save).toHaveBeenLastCalledWith(expect.objectContaining({ cpu: 80 }));
+    expect(deps.save).toHaveBeenLastCalledWith(expect.objectContaining({ cpu: 80 }), PIPES);
   });
 
   it('writes no row before the first CPU reading, and nulls before the first probe', async () => {
@@ -108,7 +122,7 @@ describe('ServerMonitor', () => {
     expect(deps.save).not.toHaveBeenCalled();
     cpus = [cpu(190, 10), cpu(160, 40)]; m.sampleFast();
     await m.saveMinute();
-    expect(deps.save).toHaveBeenCalledWith(expect.objectContaining({ pageFileMb: null, terminals: null }));
+    expect(deps.save).toHaveBeenCalledWith(expect.objectContaining({ pageFileMb: null, terminals: null }), PIPES);
   });
 
   it('keeps the previous probe when one fails or prints something else', async () => {
