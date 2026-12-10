@@ -127,8 +127,26 @@ model ServerSample {
   memTotalMb Int
   pageFileMb Int?
   terminals  Int?     @db.SmallInt
+  backendCpu Float?   @db.Real // spec 101: % of one core
+  loopMeanMs Float?   @db.Real
+  loopMaxMs  Float?   @db.Real
+  wsSkipped  Int?
+  wsCut      Int?     @db.SmallInt
 
   @@map("server_samples")
+}
+
+// Spec 101: each broker's pipe messages per minute and its longest silence.
+model PipeSample {
+  time      DateTime
+  broker    String
+  ticks     Int
+  positions Int
+  account   Int
+  maxGapS   Float    @db.Real
+
+  @@id([time, broker])
+  @@map("pipe_samples")
 }
 
 model Trade {
