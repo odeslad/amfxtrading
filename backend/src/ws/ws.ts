@@ -5,14 +5,16 @@ import jwt from 'jsonwebtoken';
 import { config } from '../config';
 import { getBid, getAsk } from '../store/ticks';
 import type { PnlValues } from '../store/day-pnl';
-import { isAllowedOrigin, tokenFromCookie, sendDecision, parseSubscription, tickKey, HEARTBEAT_MS, SUBSCRIBE_MAX_PAYLOAD } from './policy';
+import { isAllowedOrigin, tokenFromCookie, sendDecision, parseSubscription, tickKey, shouldLogSkip, HEARTBEAT_MS, SUBSCRIBE_MAX_PAYLOAD } from './policy';
 import { isEngineManaged } from '../engine/engine';
+import { noteWsDrop } from '../services/load-meter';
 
 interface Client extends WebSocket {
   userId: number;
   isAlive: boolean;
   // broker|symbol pairs this client wants ticks for (spec 041); empty until it subscribes.
   tickKeys: Set<string>;
+  lastSkipLogAt: number;   // spec 101: one skip line a minute per client
 }
 
 interface TickItem { symbol: string; [field: string]: unknown }
@@ -53,14 +55,15 @@ export function createWss(server: Server) {
     ws.userId = userId;
     ws.isAlive = true;
     ws.tickKeys = new Set();
+    ws.lastSkipLogAt = 0;
     ws.on('pong', () => { ws.isAlive = true; });
     // The only inbound message: a full replacement of the tick set; anything else is ignored.
     ws.on('message', data => {
       const keys = parseSubscription(data.toString());
       if (keys) ws.tickKeys = keys;
     });
-    console.log(`[WS] Client connected (user ${userId}, total: ${clients.size})`);
-    ws.on('close', () => console.log(`[WS] Client disconnected (total: ${clients.size})`));
+    console.log(`[WS] ${new Date().toISOString()} Client connected (user ${userId}, total: ${clients.size})`);
+    ws.on('close', () => console.log(`[WS] ${new Date().toISOString()} Client disconnected (total: ${clients.size})`));
   });
 
   // A peer that missed one whole interval is gone: terminate, a close
@@ -76,8 +79,18 @@ export function createWss(server: Server) {
   function send(ws: Client, message: string): void {
     if (ws.readyState !== WebSocket.OPEN) return;
     switch (sendDecision(ws.bufferedAmount)) {
-      case 'terminate': ws.terminate(); return;
-      case 'skip': return;
+      case 'terminate':
+        noteWsDrop('cut');
+        console.log(`[WS] ${new Date().toISOString()} user ${ws.userId} cut (buffer ${Math.round(ws.bufferedAmount / 1024)} KB)`);
+        ws.terminate();
+        return;
+      case 'skip':
+        noteWsDrop('skip');
+        if (shouldLogSkip(ws.lastSkipLogAt, Date.now())) {
+          ws.lastSkipLogAt = Date.now();
+          console.log(`[WS] ${new Date().toISOString()} user ${ws.userId} skipped (buffer ${Math.round(ws.bufferedAmount / 1024)} KB)`);
+        }
+        return;
       case 'send': ws.send(message);
     }
   }

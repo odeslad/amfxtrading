@@ -1,6 +1,7 @@
 import net from 'net';
 import { EventEmitter } from 'events';
 import { setPipeState, touchTick } from '../store/liveness';
+import { notePipe } from '../services/load-meter';
 
 export type TickBatch = TickData[];
 
@@ -90,10 +91,13 @@ export class PipeReader extends EventEmitter {
           const parsed = JSON.parse(trimmed);
           touchTick(this.brokerName);
           if (Array.isArray(parsed)) {
+            notePipe(this.brokerName, 'ticks');
             this.emit('ticks', parsed as TickBatch);
           } else if (parsed?.type === 'positions') {
+            notePipe(this.brokerName, 'positions');
             this.emit('positions', parsed.positions);
           } else if (parsed?.type === 'account') {
+            notePipe(this.brokerName, 'account');
             const { type: _, ...account } = parsed;
             this.emit('account', account);
           }

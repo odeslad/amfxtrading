@@ -97,3 +97,12 @@ describe('parseSubscription', () => {
     expect(parseSubscription(frame([null]))).toBeNull();
   });
 });
+
+describe('shouldLogSkip (spec 101)', () => {
+  it('logs a skipping client at most once a minute', async () => {
+    const { shouldLogSkip, SKIP_LOG_EVERY_MS } = await import('./policy');
+    expect(shouldLogSkip(0, 1_000_000)).toBe(true);
+    expect(shouldLogSkip(1_000_000, 1_000_000 + SKIP_LOG_EVERY_MS - 1)).toBe(false);
+    expect(shouldLogSkip(1_000_000, 1_000_000 + SKIP_LOG_EVERY_MS)).toBe(true);
+  });
+});

@@ -30,6 +30,10 @@ export function sendDecision(bufferedAmount: number): SendDecision {
   return 'send';
 }
 
+// Spec 101: a client that keeps skipping logs one line a minute, not one per message.
+export const SKIP_LOG_EVERY_MS = 60_000;
+export const shouldLogSkip = (lastLogAt: number, now: number): boolean => now - lastLogAt >= SKIP_LOG_EVERY_MS;
+
 // Tick subscription (spec 041): the client names the broker/symbol pairs it needs and
 // receives ticks of those only. The frame replaces the whole set; an empty list stops them.
 export const SUBSCRIBE_MAX_PAIRS = 16;
