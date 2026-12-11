@@ -15,7 +15,7 @@ export interface ChartMenuContext {
   quickOrders: QuickOrders | null;
   quickPresetName: string | null;
   slFromClick: boolean;        // spec 070: the clicked price is the stop loss of a market quick order
-  pinned: boolean;             // spec 090: the clicked position is pinned in the side menu
+  pinned: boolean;             // spec 090: the clicked position is pinned in the header
 }
 
 export interface ChartMenuHandlers {
@@ -43,7 +43,7 @@ function positionSection(p: Position, pinned: boolean, priceText: (v: number) =>
   ];
   if (p.sl) items.push({ key: 'remove-sl', label: 'Remove SL', hint: priceText(p.sl), onSelect: () => handlers.onModifyPosition(p.ticket, 0, p.tp) });
   if (p.tp) items.push({ key: 'remove-tp', label: 'Remove TP', hint: priceText(p.tp), onSelect: () => handlers.onModifyPosition(p.ticket, p.sl, 0) });
-  if (!pending) items.push({ key: 'pin', label: pinned ? 'Unpin' : 'Pin', hint: 'side menu', onSelect: () => handlers.onTogglePin(p.ticket) });
+  if (!pending) items.push({ key: 'pin', label: pinned ? 'Unpin' : 'Pin', hint: 'header', onSelect: () => handlers.onTogglePin(p.ticket) });
   items.push({ key: 'close', label: pending ? 'Cancel order…' : 'Close position…', tone: 'danger', onSelect: () => handlers.onClosePosition(p.ticket) });
   return { key: 'position', title: `#${p.ticket} ${side} ${p.lots} @ ${priceText(p.openPrice)}`, items };
 }

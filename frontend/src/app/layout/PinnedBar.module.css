@@ -1,0 +1,74 @@
+.root {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  margin: 0 16px;
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+}
+
+.root::-webkit-scrollbar {
+  height: 6px;
+}
+
+.root::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 3px;
+}
+
+.root::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.item {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  padding: 0 14px;
+  border-left: 1px solid var(--border);
+  text-decoration: none;
+  transition: background 0.12s ease;
+}
+
+.item:hover {
+  background: var(--tint-hover);
+}
+
+.item:focus-visible {
+  outline: 1px solid var(--orange);
+  outline-offset: -2px;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.buy {
+  color: var(--green);
+}
+
+.sell {
+  color: var(--red);
+}
+
+.broker {
+  font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-normal);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+@media (max-width: 768px) {
+  .root {
+    display: none;
+  }
+}

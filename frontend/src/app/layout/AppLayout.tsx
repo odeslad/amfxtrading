@@ -14,7 +14,7 @@ import { loadEntryGroups, setEntryGroups } from '../../lib/useEntryGroups';
 import type { EntryGroup } from '../../lib/entryGroups';
 import { loadVisibility, setBrokerSymbols, type BrokerSymbolsState } from '../../lib/visibility';
 import { useLivePositionsFeed } from '../../features/journal/useLivePositions';
-import { PinnedPositions } from './PinnedPositions';
+import { PinnedBar } from './PinnedBar';
 import styles from './AppLayout.module.css';
 
 const DESKTOP_QUERY = '(min-width: 769px)';
@@ -99,6 +99,7 @@ export function AppLayout() {
     <div className={styles.root}>
       <header className={styles.topbar}>
         <span className={styles.brand}>AMFX</span>
+        <PinnedBar />
         <div className={styles.userBar}>
           <span className={styles.email}>{user?.email}</span>
           <button className={styles.logoutBtn} onClick={logout} title="Sign out"><IconSignOut size={13} /></button>
@@ -120,7 +121,6 @@ export function AppLayout() {
               <span className={styles.navLabel}>{label}</span>
             </NavLink>
           ))}
-          <div className={styles.pinned}><PinnedPositions /></div>
         </nav>
 
         <main className={styles.main}>

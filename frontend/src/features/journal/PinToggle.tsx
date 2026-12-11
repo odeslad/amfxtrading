@@ -21,7 +21,7 @@ export function PinToggle({ broker, ticket }: PinToggleProps) {
   return (
     <IconButton
       icon={<IconPin size={13} />}
-      label={pinned ? 'Unpin from side menu' : 'Pin to side menu'}
+      label={pinned ? 'Unpin from header' : 'Pin to header'}
       variant="bare"
       tone={pinned ? 'active' : 'neutral'}
       aria-pressed={pinned}
