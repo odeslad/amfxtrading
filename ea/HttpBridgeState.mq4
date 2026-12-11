@@ -1,5 +1,5 @@
 #property copyright "HttpBridge"
-#property version   "3.18"
+#property version   "3.19"
 #property strict
 
 #import "kernel32.dll"
@@ -46,6 +46,21 @@ ulong  lastHistoryWrite    = 0;
 // ── Symbol list ──────────────────────────────────────────────────────────────
 string g_symbols[];
 int    g_symbolCount = 0;
+
+// ── Spec 104: current candle per pair × timeframe, kept by the EA between MT4 reads ──
+#define TF_COUNT           6
+#define CANDLE_READ_MS     1000
+#define SLOW_PASS_MS       300
+#define SLOW_LOG_EVERY_MS  10000
+int      g_tfPeriods[TF_COUNT] = { PERIOD_M5, PERIOD_M15, PERIOD_H1, PERIOD_H4, PERIOD_D1, PERIOD_W1 };
+string   g_tfKeys[TF_COUNT]    = { "m5", "m15", "h1", "h4", "d1", "w1" };
+datetime g_cTime[];
+double   g_cOpen[];
+double   g_cHigh[];
+double   g_cLow[];
+ulong    lastCandleRead = 0;
+ulong    lastSlowLog    = 0;
+ulong    g_worstPassMs  = 0;
 
 // ── Spec 056: live config and the broker's symbol list ────────────────────────
 #define CONFIG_CHECK_MS     5000
@@ -214,6 +229,72 @@ void ParseSymbols() {
          start = i + 1;
       }
    }
+   ResetCandles();
+}
+
+// The pair list changed: forget every candle and read them all from MT4 on the next pass.
+void ResetCandles() {
+   int size = g_symbolCount * TF_COUNT;
+   ArrayResize(g_cTime, size);
+   ArrayResize(g_cOpen, size);
+   ArrayResize(g_cHigh, size);
+   ArrayResize(g_cLow,  size);
+   if (size > 0) {
+      ArrayInitialize(g_cTime, 0);
+      ArrayInitialize(g_cOpen, 0);
+      ArrayInitialize(g_cHigh, 0);
+      ArrayInitialize(g_cLow,  0);
+   }
+   lastCandleRead = 0;
+}
+
+void ReadCandles(int symbolIndex) {
+   string sym = g_symbols[symbolIndex];
+   for (int k = 0; k < TF_COUNT; k++) {
+      int c = symbolIndex * TF_COUNT + k;
+      g_cTime[c] = iTime(sym, g_tfPeriods[k], 0);
+      g_cOpen[c] = iOpen(sym, g_tfPeriods[k], 0);
+      g_cHigh[c] = iHigh(sym, g_tfPeriods[k], 0);
+      g_cLow[c]  = iLow(sym,  g_tfPeriods[k], 0);
+   }
+}
+
+// Between MT4 reads the bid stretches the candle; once the server clock passes the candle's
+// length a new one opens at the bid, aligned on the previous one (MT4 corrects it within 1 s).
+void AdvanceCandles(int symbolIndex, double bid, datetime server) {
+   if (bid <= 0) return;
+   for (int k = 0; k < TF_COUNT; k++) {
+      int c = symbolIndex * TF_COUNT + k;
+      if (g_cTime[c] <= 0) continue;
+      int length = g_tfPeriods[k] * 60;
+      if (server >= g_cTime[c] + length) {
+         g_cTime[c] += (datetime)(((server - g_cTime[c]) / length) * length);
+         g_cOpen[c] = bid;
+         g_cHigh[c] = bid;
+         g_cLow[c]  = bid;
+         continue;
+      }
+      if (bid > g_cHigh[c]) g_cHigh[c] = bid;
+      if (bid < g_cLow[c])  g_cLow[c]  = bid;
+   }
+}
+
+void AddTimeframe(string &batch, int c, string key) {
+   StringAdd(batch, ",\"" + key + "_time\":" + IntegerToString((long)g_cTime[c] * 1000));
+   StringAdd(batch, ",\"" + key + "_open\":" + DoubleToString(g_cOpen[c], 5));
+   StringAdd(batch, ",\"" + key + "_high\":" + DoubleToString(g_cHigh[c], 5));
+   StringAdd(batch, ",\"" + key + "_low\":"  + DoubleToString(g_cLow[c], 5));
+}
+
+void NoteSlowPass(ulong startedUs) {
+   ulong passMs = (GetMicrosecondCount() - startedUs) / 1000;
+   if (passMs > SLOW_PASS_MS && passMs > g_worstPassMs) g_worstPassMs = passMs;
+   ulong now = GetTickCount();
+   if (g_worstPassMs > 0 && now - lastSlowLog >= SLOW_LOG_EVERY_MS) {
+      Print("[STATE] Slow pass ", g_worstPassMs, " ms | broker: ", g_brokerName);
+      g_worstPassMs = 0;
+      lastSlowLog = now;
+   }
 }
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -298,7 +379,7 @@ int OnInit() {
    g_event = CreateEventW(0, 1, 0, 0);
    EventSetMillisecondTimer(100);
 
-   Print("[STATE] HttpBridgeState v3.18 | broker: ", g_brokerName,
+   Print("[STATE] HttpBridgeState v3.19 | broker: ", g_brokerName,
          " | symbols: ", g_symbolsRaw,
          " | symbol count: ", g_symbolCount,
          " | state every: ", STATE_EVERY_S, "s",
@@ -332,51 +413,37 @@ void OnDeinit(const int reason) {
 // ────────────────────────────────────────────────────────────────────────────
 
 void OnTimer() {
+   ulong startedUs = GetMicrosecondCount();
    ulong now = GetTickCount();
 
    if (now - lastConfigCheck >= CONFIG_CHECK_MS) { lastConfigCheck = now; ReloadConfigIfChanged(); }
    if (now - lastAvailableCheck >= AVAILABLE_CHECK_MS) { lastAvailableCheck = now; WriteAvailableSymbols(); }
 
-   // ── Tick batch: all symbols every 100ms ──────────────────────────────────
-   int    brokerOffset = (int)(TimeCurrent() - TimeGMT());
-   string batch        = "[";
+   // ── Tick batch: all symbols every 100ms; candles read from MT4 once a second (spec 104) ──
+   bool     readCandles  = lastCandleRead == 0 || now - lastCandleRead >= CANDLE_READ_MS;
+   if (readCandles) lastCandleRead = now;
+   datetime server       = TimeCurrent();
+   int      brokerOffset = (int)(server - TimeGMT());
+   string   timeMs       = IntegerToString((long)TimeGMT() * 1000);
+   string   batch        = "[";
 
    for (int i = 0; i < g_symbolCount; i++) {
       string sym = g_symbols[i];
-      if (i > 0) batch += ",";
-      batch += "{";
-      batch += "\"symbol\":\""   + sym                                                      + "\",";
-      batch += "\"bid\":"        + DoubleToString(MarketInfo(sym, MODE_BID), 5)             + ",";
-      batch += "\"ask\":"        + DoubleToString(MarketInfo(sym, MODE_ASK), 5)             + ",";
-      batch += "\"time\":"       + IntegerToString(TimeGMT() * 1000)                       + ",";
-      batch += "\"broker_offset\":" + IntegerToString(brokerOffset)                        + ",";
-      batch += "\"m5_time\":"    + IntegerToString(iTime(sym, PERIOD_M5,  0) * 1000)       + ",";
-      batch += "\"m5_open\":"    + DoubleToString(iOpen(sym,  PERIOD_M5,  0), 5)           + ",";
-      batch += "\"m5_high\":"    + DoubleToString(iHigh(sym,  PERIOD_M5,  0), 5)           + ",";
-      batch += "\"m5_low\":"     + DoubleToString(iLow(sym,   PERIOD_M5,  0), 5)           + ",";
-      batch += "\"m15_time\":"   + IntegerToString(iTime(sym, PERIOD_M15, 0) * 1000)       + ",";
-      batch += "\"m15_open\":"   + DoubleToString(iOpen(sym,  PERIOD_M15, 0), 5)           + ",";
-      batch += "\"m15_high\":"   + DoubleToString(iHigh(sym,  PERIOD_M15, 0), 5)           + ",";
-      batch += "\"m15_low\":"    + DoubleToString(iLow(sym,   PERIOD_M15, 0), 5)           + ",";
-      batch += "\"h1_time\":"    + IntegerToString(iTime(sym, PERIOD_H1,  0) * 1000)       + ",";
-      batch += "\"h1_open\":"    + DoubleToString(iOpen(sym,  PERIOD_H1,  0), 5)           + ",";
-      batch += "\"h1_high\":"    + DoubleToString(iHigh(sym,  PERIOD_H1,  0), 5)           + ",";
-      batch += "\"h1_low\":"     + DoubleToString(iLow(sym,   PERIOD_H1,  0), 5)           + ",";
-      batch += "\"h4_time\":"    + IntegerToString(iTime(sym, PERIOD_H4,  0) * 1000)       + ",";
-      batch += "\"h4_open\":"    + DoubleToString(iOpen(sym,  PERIOD_H4,  0), 5)           + ",";
-      batch += "\"h4_high\":"    + DoubleToString(iHigh(sym,  PERIOD_H4,  0), 5)           + ",";
-      batch += "\"h4_low\":"     + DoubleToString(iLow(sym,   PERIOD_H4,  0), 5)           + ",";
-      batch += "\"d1_time\":"    + IntegerToString(iTime(sym, PERIOD_D1,  0) * 1000)       + ",";
-      batch += "\"d1_open\":"    + DoubleToString(iOpen(sym,  PERIOD_D1,  0), 5)           + ",";
-      batch += "\"d1_high\":"    + DoubleToString(iHigh(sym,  PERIOD_D1,  0), 5)           + ",";
-      batch += "\"d1_low\":"     + DoubleToString(iLow(sym,   PERIOD_D1,  0), 5)           + ",";
-      batch += "\"w1_time\":"    + IntegerToString(iTime(sym, PERIOD_W1,  0) * 1000)       + ",";
-      batch += "\"w1_open\":"    + DoubleToString(iOpen(sym,  PERIOD_W1,  0), 5)           + ",";
-      batch += "\"w1_high\":"    + DoubleToString(iHigh(sym,  PERIOD_W1,  0), 5)           + ",";
-      batch += "\"w1_low\":"     + DoubleToString(iLow(sym,   PERIOD_W1,  0), 5);
-      batch += "}";
+      double bid = MarketInfo(sym, MODE_BID);
+      double ask = MarketInfo(sym, MODE_ASK);
+      if (readCandles) ReadCandles(i);
+      else AdvanceCandles(i, bid, server);
+
+      if (i > 0) StringAdd(batch, ",");
+      StringAdd(batch, "{\"symbol\":\"" + sym + "\"");
+      StringAdd(batch, ",\"bid\":" + DoubleToString(bid, 5));
+      StringAdd(batch, ",\"ask\":" + DoubleToString(ask, 5));
+      StringAdd(batch, ",\"time\":" + timeMs);
+      StringAdd(batch, ",\"broker_offset\":" + IntegerToString(brokerOffset));
+      for (int k = 0; k < TF_COUNT; k++) AddTimeframe(batch, i * TF_COUNT + k, g_tfKeys[k]);
+      StringAdd(batch, "}");
    }
-   batch += "]\n";
+   StringAdd(batch, "]\n");
 
    PipeWrite(batch);
 
@@ -422,6 +489,8 @@ void OnTimer() {
          WriteHistoricalCandles(g_symbols[i], PERIOD_W1,  RECENT_BARS);
       }
    }
+
+   NoteSlowPass(startedUs);
 }
 
 // ────────────────────────────────────────────────────────────────────────────

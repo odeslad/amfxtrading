@@ -62,9 +62,11 @@ bridge/candles_SYM_TF.json
 4. Escribe las velas históricas iniciales: **N símbolos × 5 timeframes × hasta 5000 barras**
 
 ### 2. Cada 100ms (`OnTimer`)
-1. Construye un array JSON con la cotización completa de todos los símbolos
-2. Envía el array por pipe al backend
-3. Si han pasado `STATE_EVERY_S` segundos → actualiza posiciones, cuenta, historial y velas recientes
+1. Lee el bid y el ask de cada símbolo. La vela en curso de cada temporalidad la lleva el propio EA: la lee de MT4 una vez por segundo y, entre lecturas, estira el máximo y el mínimo con el bid y abre una vela nueva cuando la hora del servidor pasa su duración (spec 104, desde 3.19)
+2. Construye un array JSON con la cotización completa de todos los símbolos
+3. Envía el array por pipe al backend
+4. Si han pasado `STATE_EVERY_S` segundos → actualiza posiciones, cuenta, historial y velas recientes
+5. Si la vuelta ha tardado más de 300 ms, escribe `[STATE] Slow pass <ms> ms` en Expertos (como mucho una línea cada 10 s, con la peor)
 
 ### 3. Parada (`OnDeinit`)
 - Cancela el timer
@@ -137,7 +139,7 @@ Enviado cada 100ms. Array JSON con un objeto por símbolo configurado:
 | `time` | Timestamp UTC en milisegundos |
 | `broker_offset` | Diferencia en segundos entre hora del broker y UTC |
 | `{tf}_time` | Timestamp de apertura de la vela en formación (ms) |
-| `{tf}_open/high/low` | OHLC parcial de la vela viva (sin `close` — la vela no ha cerrado) |
+| `{tf}_open/high/low` | OHLC parcial de la vela viva (sin `close` — la vela no ha cerrado); leído de MT4 cada segundo y estirado con el bid entre lecturas |
 
 Los timeframes incluidos: **M5, M15, H1, H4, D1, W1** (W1 desde 3.18, spec 091).
 
