@@ -1,5 +1,5 @@
 #property copyright "HttpBridge"
-#property version   "3.19"
+#property version   "3.20"
 #property strict
 
 #import "kernel32.dll"
@@ -62,6 +62,17 @@ ulong    lastCandleRead = 0;
 ulong    lastSlowLog    = 0;
 ulong    g_worstPassMs  = 0;
 int      g_fileRound    = -1;   // next pair × timeframe candle file of the running round; -1 = idle
+
+// ── Spec 104 task 3: one log line a minute with the timer rhythm and the pipe write times ──
+#define PACE_LOG_EVERY_MS  60000
+ulong    g_paceStart    = 0;
+ulong    g_lastPassUs   = 0;
+int      g_pacePasses   = 0;
+ulong    g_paceGapMaxUs = 0;
+ulong    g_passSumUs    = 0;
+ulong    g_passMaxUs    = 0;
+ulong    g_writeMaxUs   = 0;
+int      g_writeFails   = 0;
 
 // ── Spec 056: live config and the broker's symbol list ────────────────────────
 #define CONFIG_CHECK_MS     5000
@@ -298,6 +309,31 @@ void NoteSlowPass(ulong startedUs) {
    }
 }
 
+void NotePace(ulong startedUs) {
+   ulong endUs  = GetMicrosecondCount();
+   ulong passUs = endUs - startedUs;
+   if (g_lastPassUs > 0 && startedUs - g_lastPassUs > g_paceGapMaxUs) g_paceGapMaxUs = startedUs - g_lastPassUs;
+   g_lastPassUs = startedUs;
+   g_pacePasses++;
+   g_passSumUs += passUs;
+   if (passUs > g_passMaxUs) g_passMaxUs = passUs;
+
+   ulong now = GetTickCount();
+   if (g_paceStart == 0) { g_paceStart = now; return; }
+   if (now - g_paceStart < PACE_LOG_EVERY_MS) return;
+
+   Print("[PACE] passes: ", g_pacePasses, " in ", (now - g_paceStart), " ms",
+         " | gap max: ", g_paceGapMaxUs / 1000, " ms",
+         " | pass avg: ", DoubleToString((double)g_passSumUs / g_pacePasses / 1000.0, 1), " ms",
+         " | pass max: ", g_passMaxUs / 1000, " ms",
+         " | pipe write max: ", DoubleToString(g_writeMaxUs / 1000.0, 1), " ms",
+         " | pipe fails: ", g_writeFails,
+         " | broker: ", g_brokerName);
+   g_paceStart = now;
+   g_pacePasses = 0; g_paceGapMaxUs = 0; g_passSumUs = 0; g_passMaxUs = 0;
+   g_writeMaxUs = 0; g_writeFails = 0;
+}
+
 // ────────────────────────────────────────────────────────────────────────────
 // Pipe management
 // ────────────────────────────────────────────────────────────────────────────
@@ -340,9 +376,13 @@ bool PipeWrite(string data) {
    g_ovlp[4] = g_event;
    ResetEvent(g_event);
 
+   ulong writeStartUs = GetMicrosecondCount();
    WriteFile(g_pipe, buf, ArraySize(buf), written, g_ovlp);
 
    uint result = (uint)WaitForSingleObject(g_event, PIPE_WRITE_TIMEOUT_MS);
+   ulong writeUs = GetMicrosecondCount() - writeStartUs;
+   if (writeUs > g_writeMaxUs) g_writeMaxUs = writeUs;
+   if (result != WAIT_OBJECT_0) g_writeFails++;
 
    if (result == WAIT_OBJECT_0) {
       g_timeouts = 0;
@@ -380,7 +420,7 @@ int OnInit() {
    g_event = CreateEventW(0, 1, 0, 0);
    EventSetMillisecondTimer(100);
 
-   Print("[STATE] HttpBridgeState v3.19 | broker: ", g_brokerName,
+   Print("[STATE] HttpBridgeState v3.20 | broker: ", g_brokerName,
          " | symbols: ", g_symbolsRaw,
          " | symbol count: ", g_symbolCount,
          " | state every: ", STATE_EVERY_S, "s",
@@ -485,6 +525,7 @@ void OnTimer() {
    }
 
    NoteSlowPass(startedUs);
+   NotePace(startedUs);
 }
 
 // ────────────────────────────────────────────────────────────────────────────
