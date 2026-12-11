@@ -67,6 +67,7 @@ bridge/candles_SYM_TF.json
 4. Cada `STATE_EVERY_S` segundos empieza una ronda de ficheros: `account.json` y después un fichero de velas recientes por vuelta; `history.json` cuando cambia el historial
 5. Si la vuelta ha tardado más de 300 ms, escribe `[STATE] Slow pass <ms> ms` en Expertos (como mucho una línea cada 10 s, con la peor)
 6. Una vez por minuto escribe `[PACE] passes: N in M ms | gap max | pass avg | pass max | pipe write max | pipe fails` (v3.20): cuántas veces le llamó MT4, el mayor hueco entre llamadas y lo que tardaron las vueltas y las escrituras al pipe
+7. Desde la 3.21 el ritmo lo marca el propio EA: el primer disparo del temporizador apaga el temporizador y entra en un bucle (vuelta, dormir lo que falte hasta 100 ms) hasta que MT4 lo pare (`IsStopped()`), porque MT4 se saltaba disparos durante segundos
 
 ### 3. Parada (`OnDeinit`)
 - Cancela el timer

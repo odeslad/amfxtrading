@@ -1,5 +1,5 @@
 #property copyright "HttpBridge"
-#property version   "3.20"
+#property version   "3.21"
 #property strict
 
 #import "kernel32.dll"
@@ -420,7 +420,7 @@ int OnInit() {
    g_event = CreateEventW(0, 1, 0, 0);
    EventSetMillisecondTimer(100);
 
-   Print("[STATE] HttpBridgeState v3.20 | broker: ", g_brokerName,
+   Print("[STATE] HttpBridgeState v3.21 | broker: ", g_brokerName,
          " | symbols: ", g_symbolsRaw,
          " | symbol count: ", g_symbolCount,
          " | state every: ", STATE_EVERY_S, "s",
@@ -453,11 +453,24 @@ void OnDeinit(const int reason) {
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// Timer — 100ms tick batch + periodic state
+// Pace — the first timer event starts the EA's own 100 ms loop (spec 104):
+// MT4 dropped timer events for seconds while the EA sat idle.
 // ────────────────────────────────────────────────────────────────────────────
 
+#define PASS_EVERY_MS  100
+
 void OnTimer() {
-   ulong startedUs = GetMicrosecondCount();
+   EventKillTimer();
+   while (!IsStopped()) {
+      ulong startedUs = GetMicrosecondCount();
+      RefreshRates();
+      RunPass(startedUs);
+      int restMs = PASS_EVERY_MS - (int)((GetMicrosecondCount() - startedUs) / 1000);
+      Sleep(MathMax(restMs, 1));
+   }
+}
+
+void RunPass(ulong startedUs) {
    ulong now = GetTickCount();
 
    if (now - lastConfigCheck >= CONFIG_CHECK_MS) { lastConfigCheck = now; ReloadConfigIfChanged(); }
