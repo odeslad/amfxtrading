@@ -1,6 +1,6 @@
 # 105 — Cuentas y posiciones fijadas en el header
 
-> Estado: **borrador**
+> Estado: **cerrada**
 
 ## Contexto
 La spec 090 permite fijar posiciones abiertas desde Journal › Positions; las fijadas salen al pie del sidebar de escritorio (símbolo, P&L, broker) y enlazan al gráfico. Las cuentas no se pueden fijar, y en móvil la lista de fijadas no se ve porque el sidebar lo sustituye la navegación inferior. El usuario quiere tener a la vista el profit flotante de las cuentas que elija mientras trabaja en cualquier parte de la app.

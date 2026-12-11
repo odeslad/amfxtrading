@@ -1,6 +1,6 @@
 # 105 — Pinned accounts and positions in the header
 
-> Status: **draft**
+> Status: **closed**
 
 ## Context
 Spec 090 lets the user pin open positions from Journal › Positions; the pinned ones show at the bottom of the desktop sidebar (symbol, P&L, broker) and link to the chart. Accounts cannot be pinned, and on mobile the pinned list is not visible at all because the sidebar is replaced by the bottom nav. The user wants to keep an eye on the floating profit of chosen accounts while working anywhere in the app.
