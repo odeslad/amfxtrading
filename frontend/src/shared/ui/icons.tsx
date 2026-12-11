@@ -21,6 +21,15 @@ export function IconPin({ size = 14, color = 'currentColor' }: IconProps) {
   );
 }
 
+export function IconAccount({ size = 14, color = 'currentColor' }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <rect x="2" y="4" width="12" height="9" rx="1" stroke={color} strokeWidth="1.2" />
+      <line x1="2" y1="7" x2="14" y2="7" stroke={color} strokeWidth="1.2" />
+    </svg>
+  );
+}
+
 export function IconBook({ size = 14, color = 'currentColor' }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">

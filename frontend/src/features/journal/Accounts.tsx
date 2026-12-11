@@ -7,6 +7,7 @@ import { useDisplaySettings } from '../../lib/useDisplaySettings';
 import { useLivePositions } from './useLivePositions';
 import { fmt, currencySymbol, isPending } from './utils/position';
 import { AccountCard } from './AccountCard';
+import { AccountPinToggle } from './AccountPinToggle';
 import { matchesColorFilter } from './utils/colorFilter';
 import { ColorSwatchButton } from './ColorBadge';
 import { apiSend } from '../../lib/api';
@@ -197,6 +198,7 @@ export function Accounts({ onSelectBroker, filters, onOptionsChange }: AccountsP
         <table className={styles.table}>
           <thead>
             <tr>
+              <th className={styles.pinCell} aria-label="Pin" />
               {columns.map(c => (
                 <th
                   key={c.key}
@@ -221,6 +223,7 @@ export function Accounts({ onSelectBroker, filters, onOptionsChange }: AccountsP
                 onDoubleClick={() => onSelectBroker?.(b.broker)}
                 title={onSelectBroker ? 'Double-click to see positions' : undefined}
               >
+                <td className={styles.pinCell}><AccountPinToggle broker={b.broker} /></td>
                 {columns.map(c => {
                   const [className, content] = cellOf(c.key, b);
                   return <td key={c.key} className={className}>{content}</td>;

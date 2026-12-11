@@ -58,19 +58,24 @@ export function JournalPage() {
     [storedOrderFilters],
   );
 
+  // Spec 105: a link followed while Journal is open (a pinned account in the header) also switches the tab.
+  const linkedTab: Tab | null = searchParams.get('broker') ? (searchParams.get('tab') === 'orders' ? 'orders' : 'open') : null;
+  if (linkedTab && tab !== linkedTab) setTab(linkedTab);
+
   useEffect(() => {
     const broker = searchParams.get('broker');
     const symbol = searchParams.get('symbol');
+    const toOrders = searchParams.get('tab') === 'orders';
     if (broker) {
       const seed = { broker, ...(symbol ? { symbol } : {}) };
-      if (searchParams.get('tab') === 'orders') setOrderFilters(f => ({ ...f, ...seed }));
+      if (toOrders) setOrderFilters(f => ({ ...f, ...seed }));
       else setFilters(f => ({ ...f, ...seed }));
       setSearchParams({}, { replace: true });
     } else if (searchParams.get('tab')) {
       setSearchParams({}, { replace: true });
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [searchParams]);
 
   const [openOptions, setOpenOptions] = useState<FilterOptions>(DEFAULT_OPTIONS);
   const [orderOptions, setOrderOptions] = useState<FilterOptions>(DEFAULT_OPTIONS);
