@@ -323,7 +323,7 @@ Un `PipeReader` + un `FileWatcher` **por broker**, configurados en `brokers.json
 | Archivos `bridge/config.json` · `symbols-available.json` | Pares de cada EA (spec 056): el backend reescribe `symbols` desde Settings › Visibility y los EAs (State 3.16+, Commands 2.24+) lo recargan en ~5 s; el EA de estado lista todos los símbolos del broker | `{ brokerName, symbols: "EURUSD,…" }` · `{ symbols: [...] }` |
 | Archivos `bridge/sync-command.json` · `sync-status.json` · `sync/<SYM>_<TF>.json` | Sincronización manual de velas (spec 049): backend → EA de órdenes (2.23+), progreso y velas de vuelta | `{ id, timeframes: [{ tf, target }], symbols? }` · `{ id, state, timeframe, symbol, done, total, message }` · `{ brokerOffset, candles }` |
 
-**El backend es SERVER del pipe**; el EA es CLIENT y se conecta al iniciar. Si el `listen` falla se reintenta con backoff (1 s → 30 s). `positions.json` lo escribe el EA pero nadie lo lee: las posiciones solo viven en memoria (`store/positions`) y se emiten por WS, no se persisten.
+**El backend es SERVER del pipe**; el EA es CLIENT y se conecta al iniciar. Si el `listen` falla se reintenta con backoff (1 s → 30 s). Las posiciones solo viven en memoria (`store/positions`) y se emiten por WS, no se persisten.
 
 ### Comandos
 

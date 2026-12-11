@@ -23,19 +23,18 @@ MT4 (OnTimer — cada 100ms)
       ▼
 \\.\pipe\mt4tick  ──────────────►  Backend Node.js (pipe server)
       │
-      │  cada STATE_EVERY_S segundos (defecto 60s)
-      │  escritura a archivos JSON
+      │  cada STATE_EVERY_S segundos (defecto 60s) una ronda:
+      │  account.json y luego un fichero de velas por vuelta (spec 104)
       ▼
-bridge/account.json
-bridge/positions.json              ──►  Backend Node.js (lee periódicamente)
-bridge/history.json
+bridge/account.json                ──►  Backend Node.js (lee periódicamente)
+bridge/history.json  (al arrancar y cuando cambia el historial)
 bridge/candles_SYM_TF.json
 ```
 
 ### ¿Por qué dos canales?
 
 - **Pipe** → datos que necesitan baja latencia: cotizaciones y velas en formación de todos los símbolos (cada 100ms)
-- **Archivos** → datos que no necesitan tiempo real: posiciones, cuenta, historial, velas históricas (cada 60s)
+- **Archivos** → datos que no necesitan tiempo real: cuenta, historial, velas históricas
 
 ---
 
@@ -65,7 +64,7 @@ bridge/candles_SYM_TF.json
 1. Lee el bid y el ask de cada símbolo. La vela en curso de cada temporalidad la lleva el propio EA: la lee de MT4 una vez por segundo y, entre lecturas, estira el máximo y el mínimo con el bid y abre una vela nueva cuando la hora del servidor pasa su duración (spec 104, desde 3.19)
 2. Construye un array JSON con la cotización completa de todos los símbolos
 3. Envía el array por pipe al backend
-4. Si han pasado `STATE_EVERY_S` segundos → actualiza posiciones, cuenta, historial y velas recientes
+4. Cada `STATE_EVERY_S` segundos empieza una ronda de ficheros: `account.json` y después un fichero de velas recientes por vuelta; `history.json` cuando cambia el historial
 5. Si la vuelta ha tardado más de 300 ms, escribe `[STATE] Slow pass <ms> ms` en Expertos (como mucho una línea cada 10 s, con la peor)
 
 ### 3. Parada (`OnDeinit`)
@@ -145,7 +144,9 @@ Los timeframes incluidos: **M5, M15, H1, H4, D1, W1** (W1 desde 3.18, spec 091).
 
 ---
 
-## Datos escritos en archivos (cada `STATE_EVERY_S`)
+## Datos escritos en archivos
+
+Cada `STATE_EVERY_S` empieza una ronda: `account.json` en una vuelta y después un fichero de velas por vuelta (90 ficheros con 15 pares, unos 9 s), para que ninguna vuelta se alargue (spec 104). `history.json` se escribe al arrancar y cuando cambia el número de órdenes del historial. `positions.json` ya no se escribe desde la 3.19: las posiciones solo viajan por el pipe.
 
 ### `bridge/account.json`
 ```json
@@ -162,32 +163,8 @@ Los timeframes incluidos: **M5, M15, H1, H4, D1, W1** (W1 desde 3.18, spec 091).
 }
 ```
 
-### `bridge/positions.json`
-Array de todas las posiciones abiertas:
-```json
-[
-  {
-    "ticket": 12345,
-    "symbol": "EURUSD",
-    "type": 0,
-    "lots": 0.10,
-    "openPrice": 1.08350,
-    "sl": 1.08100,
-    "tp": 1.08600,
-    "profit": 82.00,
-    "swap": -0.50,
-    "commission": -3.50,
-    "magic": 42,
-    "comment": "HttpBridge",
-    "openTime": "2024.06.17 09:30"
-  }
-]
-```
-
-`type`: 0 = BUY, 1 = SELL, 2-5 = órdenes pendientes.
-
 ### `bridge/history.json`
-Últimas `HISTORY_MAX` operaciones cerradas (50 por defecto; `0` = sin límite). Con `HISTORY_FULL_ON_START = true` (por defecto) la **primera** escritura tras arrancar el EA exporta todo el historial visible en la pestaña *Account History* del terminal, para que el backend cargue el histórico completo; poner esa pestaña en *All History* antes de arrancar. Mismo formato que `positions.json` más `closePrice` y `closeTime`.
+Últimas `HISTORY_MAX` operaciones cerradas (50 por defecto; `0` = sin límite). Con `HISTORY_FULL_ON_START = true` (por defecto) la **primera** escritura tras arrancar el EA exporta todo el historial visible en la pestaña *Account History* del terminal, para que el backend cargue el histórico completo; poner esa pestaña en *All History* antes de arrancar. Mismo formato que las posiciones del pipe más `closePrice` y `closeTime`.
 
 Además de BUY (0) y SELL (1) se incluyen las **operaciones de balance** de MT4: `type` 6 (balance: depósitos, retiradas, ajustes) y 7 (crédito). En ellas `symbol` va vacío, `lots` y precios a `0`, `profit` lleva el importe con signo y `comment` la etiqueta del broker (p. ej. `Deposit`). El backend las guarda en `balance_operations`, no en `trades`.
 

@@ -61,6 +61,7 @@ double   g_cLow[];
 ulong    lastCandleRead = 0;
 ulong    lastSlowLog    = 0;
 ulong    g_worstPassMs  = 0;
+int      g_fileRound    = -1;   // next pair × timeframe candle file of the running round; -1 = idle
 
 // ── Spec 056: live config and the broker's symbol list ────────────────────────
 #define CONFIG_CHECK_MS     5000
@@ -396,6 +397,9 @@ int OnInit() {
       WriteHistoricalCandles(g_symbols[i], PERIOD_W1,  999999);
    }
 
+   // Spec 104: history.json is written here and then only when the account history changes.
+   WriteHistory();
+   WriteAccount();
    lastStateSend = (ulong)GetTickCount();
    Print("[STATE] Init complete | ready to stream ticks");
    return INIT_SUCCEEDED;
@@ -466,28 +470,18 @@ void OnTimer() {
       WriteHistory();
    }
 
-   // ── State update: positions, account, history, candles every STATE_EVERY_S ──
-   if (now - lastStateSend >= (ulong)(STATE_EVERY_S * 1000)) {
+   // ── Spec 104: every STATE_EVERY_S a round writes account.json, then one candle file per pass ──
+   if (g_fileRound >= 0) {
+      WriteNextCandleFile();
+   } else if (now - lastStateSend >= (ulong)(STATE_EVERY_S * 1000)) {
       lastStateSend = now;
-
-      int posCount = OrdersTotal();
-      WritePositions(posCount);
       WriteAccount();
-
+      int posCount = OrdersTotal();
       if (posCount != g_lastPositionCount) {
          Print("[STATE] Positions changed | open: ", posCount, " | broker: ", g_brokerName);
          g_lastPositionCount = posCount;
       }
-
-      WriteHistory();
-      for (int i = 0; i < g_symbolCount; i++) {
-         WriteHistoricalCandles(g_symbols[i], PERIOD_M5,  RECENT_BARS);
-         WriteHistoricalCandles(g_symbols[i], PERIOD_M15, RECENT_BARS);
-         WriteHistoricalCandles(g_symbols[i], PERIOD_H1,  RECENT_BARS);
-         WriteHistoricalCandles(g_symbols[i], PERIOD_H4,  RECENT_BARS);
-         WriteHistoricalCandles(g_symbols[i], PERIOD_D1,  RECENT_BARS);
-         WriteHistoricalCandles(g_symbols[i], PERIOD_W1,  RECENT_BARS);
-      }
+      g_fileRound = 0;
    }
 
    NoteSlowPass(startedUs);
@@ -496,6 +490,14 @@ void OnTimer() {
 // ────────────────────────────────────────────────────────────────────────────
 // State writers
 // ────────────────────────────────────────────────────────────────────────────
+
+// One pair × timeframe file per call; the round ends after the last one.
+void WriteNextCandleFile() {
+   if (g_fileRound >= g_symbolCount * TF_COUNT) { g_fileRound = -1; return; }
+   WriteHistoricalCandles(g_symbols[g_fileRound / TF_COUNT], g_tfPeriods[g_fileRound % TF_COUNT], RECENT_BARS);
+   g_fileRound++;
+   if (g_fileRound >= g_symbolCount * TF_COUNT) g_fileRound = -1;
+}
 
 string BuildAccountJson() {
    string j = "";
@@ -513,10 +515,6 @@ string BuildAccountJson() {
 
 void WriteAccount() {
    WriteFile("account.json", "{" + BuildAccountJson() + "}");
-}
-
-void WritePositions(int total) {
-   WriteFile("positions.json", BuildPositionsJson(total));
 }
 
 string BuildPositionsJson(int total) {
