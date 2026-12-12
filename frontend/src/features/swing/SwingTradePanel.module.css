@@ -1,0 +1,108 @@
+.title {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  letter-spacing: var(--tracking-tight);
+  text-transform: none;
+}
+
+.pair {
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+
+.broker {
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.up {
+  color: var(--green);
+}
+
+.down {
+  color: var(--red);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chart {
+  position: relative;
+  height: 340px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.chartCanvas {
+  width: 100%;
+  height: 100%;
+}
+
+.chartLegend {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 5;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.emaFast {
+  color: var(--orange);
+}
+
+.emaSlow {
+  color: var(--blue);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+}
+
+.tile {
+  padding: 8px;
+  background: var(--surface);
+}
+
+.tileLabel {
+  font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.tileValue {
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: var(--text-base);
+}
+
+.note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+@media (max-width: 768px) {
+  .chart {
+    height: 240px;
+  }
+
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -23,6 +23,8 @@ import { WatchlistStats } from './stats/WatchlistStats';
 import { useSwingTrades } from '../swing/useSwingTrades';
 import { SwingTables } from '../swing/SwingTables';
 import { totalR as swingTotalR } from '../swing/swingFormat';
+import { SwingTradePanel } from '../swing/SwingTradePanel';
+import { tradeKey } from '../swing/swingChartMath';
 import styles from './WatchlistPage.module.css';
 
 type WatchlistTab = 'watchlist' | 'stats';
@@ -94,6 +96,8 @@ export function WatchlistPage() {
   const swingOf = (trades: typeof swing.open) => (variant ? ofBroker(trades).filter(t => inVariant(variant, t.symbol)) : []);
   const swingOpen = swingOf(swingVisible.open);
   const swingClosed = swingOf(swingVisible.closed);
+  const [swingDetailKey, setSwingDetailKey] = useState<string | null>(null);
+  const swingDetail = isSwing ? [...swingOpen, ...swingClosed].find(t => tradeKey(t) === swingDetailKey) ?? null : null;
   const shown = strategy && variant ? filtered.filter(row => inVariant(variant, row.symbol)).map(row => rowFrom(row, strategy, variant)) : [];
   const pausedCount = strategy ? filtered.reduce((n, row) => n + row.daySignals.filter(s => inPause(s.crossAt, strategy.settings.pauseFrom, strategy.settings.pauseTo)).length, 0) : 0;
   const totalR = Math.round(shown.reduce((sum, row) => sum + (row.dayR ?? 0), 0) * 100) / 100;
@@ -131,7 +135,7 @@ export function WatchlistPage() {
   const [, month, date] = day.split('-');
   const paused = pausedCount > 0 ? ` · ${pausedCount} in pause` : '';
   const caption = `Day ${date}/${month} from ${hourLabel(fromHour)}${paused}`;
-  const splitView = split && detail !== null;
+  const splitView = isSwing ? tab === 'watchlist' && swingDetail !== null : split && detail !== null;
 
   return (
     <div className={`${styles.page} ${splitView ? styles.split : ''}`}>
@@ -153,7 +157,25 @@ export function WatchlistPage() {
         />
       )}
       {!strategy || !variant ? null : tab === 'watchlist' && isSwing ? (
-        <SwingTables open={swingOpen} closed={swingClosed} loading={swing.loading} />
+        <div className={swingDetail ? styles.swingRow : undefined}>
+          <div className={swingDetail ? styles.swingList : undefined}>
+            <SwingTables
+              open={swingOpen}
+              closed={swingClosed}
+              loading={swing.loading}
+              detailKey={swingDetail ? swingDetailKey : null}
+              onDetail={trade => setSwingDetailKey(key => (key === tradeKey(trade) ? null : tradeKey(trade)))}
+            />
+          </div>
+          {swingDetail && (
+            <SwingTradePanel
+              trade={swingDetail}
+              h1Fast={strategy.settings.h1Fast}
+              h1Slow={strategy.settings.h1Slow}
+              onClose={() => setSwingDetailKey(null)}
+            />
+          )}
+        </div>
       ) : tab === 'watchlist' ? (
         <>
           <div className={splitView ? styles.listPane : undefined}>

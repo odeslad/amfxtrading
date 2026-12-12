@@ -57,6 +57,20 @@
   overflow-y: auto;
 }
 
+.swingRow {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  gap: 16px;
+}
+
+.swingList {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
 .pairsActive {
   border-color: var(--orange);
   color: var(--orange);
@@ -69,6 +83,11 @@
 }
 
 @media (max-width: 768px) {
+  .swingRow {
+    flex-direction: column;
+    gap: 0;
+  }
+
   .filters {
     flex-wrap: wrap;
     gap: 8px 16px;
