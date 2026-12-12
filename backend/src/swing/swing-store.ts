@@ -34,14 +34,34 @@ export async function computePair(broker: string, symbol: string, s: SwingSettin
   return replaySwing(h1, d1, s);
 }
 
-export async function rebuildPair(broker: string, symbol: string, s?: SwingSettings): Promise<number> {
+type ClosedFields = Pick<SwingTrade, 'direction' | 'd1Case' | 'entryPrice' | 'stop' | 'tp' | 'exitPrice' | 'exitReason' | 'r' | 'mfeR'> & { entryAt: Date; exitAt: Date | null };
+
+const closedSignature = (trades: ClosedFields[]): string =>
+  trades
+    .filter(t => t.exitAt !== null)
+    .map(t => [t.entryAt.getTime(), t.exitAt?.getTime(), t.direction, t.d1Case, t.entryPrice, t.stop, t.tp, t.exitPrice, t.exitReason, t.r, t.mfeR].join('|'))
+    .sort()
+    .join(';');
+
+// Spec 100: whether two sets of a pair's trades differ in their closed ones.
+export const closedChanged = (before: ClosedFields[], after: ClosedFields[]): boolean => closedSignature(before) !== closedSignature(after);
+
+export interface PairRebuild {
+  trades: number;
+  closedChanged: boolean;
+}
+
+export async function rebuildPair(broker: string, symbol: string, s?: SwingSettings): Promise<PairRebuild> {
   const settings = s ?? await getSwingSettings();
-  const trades = await computePair(broker, symbol, settings);
+  const [trades, before] = await Promise.all([
+    computePair(broker, symbol, settings),
+    db.swingTrade.findMany({ where: { broker, symbol, exitAt: { not: null } } }),
+  ]);
   await db.$transaction([
     db.swingTrade.deleteMany({ where: { broker, symbol } }),
     db.swingTrade.createMany({ data: rowsOf(broker, symbol, trades, swingKey(settings)) }),
   ]);
-  return trades.length;
+  return { trades: trades.length, closedChanged: closedChanged(before as ClosedFields[], trades) };
 }
 
 export async function swingPairs(): Promise<{ broker: string; symbol: string }[]> {
@@ -49,6 +69,12 @@ export async function swingPairs(): Promise<{ broker: string; symbol: string }[]
 }
 
 let runId = 0;
+const recomputeListeners: (() => void)[] = [];
+
+// Spec 100: called each time a recompute has rebuilt every pair.
+export function onSwingRecomputed(listener: () => void): void {
+  recomputeListeners.push(listener);
+}
 
 // Every pair rebuilt with the current settings; a newer call wins, a failing pair keeps its rows.
 export async function recomputeSwing(): Promise<void> {
@@ -59,11 +85,12 @@ export async function recomputeSwing(): Promise<void> {
     let trades = 0;
     for (const { broker, symbol } of pairs) {
       if (id !== runId) return;
-      trades += await rebuildPair(broker, symbol, settings).catch((err: unknown) => {
+      trades += await rebuildPair(broker, symbol, settings).then(rebuilt => rebuilt.trades, (err: unknown) => {
         console.error(`[SWING] rebuild ${broker} ${symbol}:`, err instanceof Error ? err.message : String(err));
         return 0;
       });
     }
+    for (const listener of recomputeListeners) listener();
     console.log(`[SWING] recomputed ${pairs.length} pairs, ${trades} trades with ${swingKey(settings)}`);
   } catch (err) {
     console.error('[SWING] recompute:', err instanceof Error ? err.message : String(err));

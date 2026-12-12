@@ -62,21 +62,21 @@ describe('parseSubscription', () => {
 
   it('returns the broker|symbol keys of a valid frame, deduplicated', () => {
     const keys = parseSubscription(frame([pair('solidary III', 'EURUSD'), pair('FTMO', 'XAUUSD'), pair('FTMO', 'XAUUSD')]));
-    expect(keys).toEqual(new Set(['solidary III|EURUSD', 'FTMO|XAUUSD']));
+    expect(keys?.tickKeys).toEqual(new Set(['solidary III|EURUSD', 'FTMO|XAUUSD']));
   });
 
   it('accepts an empty list as "no ticks"', () => {
-    expect(parseSubscription(frame([]))).toEqual(new Set());
+    expect(parseSubscription(frame([]))).toEqual({ tickKeys: new Set(), swing: false });
   });
 
   it('accepts a Buffer like the ws library delivers', () => {
-    expect(parseSubscription(Buffer.from(frame([pair('a', 'b')])))).toEqual(new Set(['a|b']));
+    expect(parseSubscription(Buffer.from(frame([pair('a', 'b')])))).toEqual({ tickKeys: new Set(['a|b']), swing: false });
   });
 
   it('rejects too many pairs', () => {
     const many = Array.from({ length: SUBSCRIBE_MAX_PAIRS + 1 }, (_, i) => pair('b', `S${i}`));
     expect(parseSubscription(frame(many))).toBeNull();
-    expect(parseSubscription(frame(many.slice(1)))?.size).toBe(SUBSCRIBE_MAX_PAIRS);
+    expect(parseSubscription(frame(many.slice(1)))?.tickKeys.size).toBe(SUBSCRIBE_MAX_PAIRS);
   });
 
   it('rejects an unknown type, a missing or non-array list and non-JSON', () => {
@@ -95,6 +95,16 @@ describe('parseSubscription', () => {
     expect(parseSubscription(frame([pair('a', 'x'.repeat(65))]))).toBeNull();
     expect(parseSubscription(frame(['a|b']))).toBeNull();
     expect(parseSubscription(frame([null]))).toBeNull();
+  });
+
+  it('reads the swing flag (spec 100): true only when the frame says so, a bad one rejects the frame', () => {
+    const withSwing = (swing: unknown) => JSON.stringify({ type: 'subscribe', ticks: [pair('a', 'b')], swing });
+    expect(parseSubscription(withSwing(true))).toEqual({ tickKeys: new Set(['a|b']), swing: true });
+    expect(parseSubscription(withSwing(false))?.swing).toBe(false);
+    expect(parseSubscription(JSON.stringify({ type: 'subscribe', ticks: [], swing: true }))).toEqual({ tickKeys: new Set(), swing: true });
+    expect(parseSubscription(withSwing('yes'))).toBeNull();
+    expect(parseSubscription(withSwing(1))).toBeNull();
+    expect(parseSubscription(withSwing(null))).toBeNull();
   });
 });
 

@@ -14,6 +14,7 @@ interface Client extends WebSocket {
   isAlive: boolean;
   // broker|symbol pairs this client wants ticks for (spec 041); empty until it subscribes.
   tickKeys: Set<string>;
+  swing: boolean;          // spec 100: wants the live open swing trades
   lastSkipLogAt: number;   // spec 101: one skip line a minute per client
 }
 
@@ -55,12 +56,15 @@ export function createWss(server: Server) {
     ws.userId = userId;
     ws.isAlive = true;
     ws.tickKeys = new Set();
+    ws.swing = false;
     ws.lastSkipLogAt = 0;
     ws.on('pong', () => { ws.isAlive = true; });
-    // The only inbound message: a full replacement of the tick set; anything else is ignored.
+    // The only inbound message: a full replacement of the subscription; anything else is ignored.
     ws.on('message', data => {
-      const keys = parseSubscription(data.toString());
-      if (keys) ws.tickKeys = keys;
+      const subscription = parseSubscription(data.toString());
+      if (!subscription) return;
+      ws.tickKeys = subscription.tickKeys;
+      ws.swing = subscription.swing;
     });
     console.log(`[WS] ${new Date().toISOString()} Client connected (user ${userId}, total: ${clients.size})`);
     ws.on('close', () => console.log(`[WS] ${new Date().toISOString()} Client disconnected (total: ${clients.size})`));
@@ -171,6 +175,19 @@ export function createWss(server: Server) {
     // Spec 062: groups of mirror entries changed; sent whole, they are few.
     broadcastWatchlist(rows: unknown) {
       broadcast('watchlist', { rows });
+    },
+    // Spec 100: the open swing trades with their live R, only to the clients that asked for them.
+    broadcastSwingOpen(trades: unknown) {
+      let message: string | undefined;
+      for (const ws of clients) {
+        if (!ws.swing) continue;
+        message ??= encode('swing_open', { trades });
+        send(ws, message);
+      }
+    },
+    // Spec 100: the stored swing trades changed (an H1 close or a recompute); clients reload them.
+    broadcastSwingTradesUpdated() {
+      broadcast('swing_trades_updated', {});
     },
     broadcastEngineEvent(event: unknown) {
       broadcast('engine_event', { event });

@@ -1,9 +1,8 @@
 import { Router } from 'express';
-import type { SwingTrade } from '@prisma/client';
 import { db } from '../db/client';
 import { asyncRoute } from '../middleware/asyncRoute';
 import { BadRequest } from '../middleware/errors';
-import { lastBid } from '../swing/swing';
+import { lastBid, withLive } from '../swing/swing';
 
 // Spec 099: the swing trades — closed in a range for the Stats, open with their live R.
 
@@ -24,16 +23,6 @@ export function parseRange(query: Record<string, unknown>): { gte: Date; lt: Dat
   if (from > to) throw new BadRequest('from must not be after to');
   if ((to - from) / DAY_MS >= MAX_RANGE_DAYS) throw new BadRequest(`the range must be under ${MAX_RANGE_DAYS} days`);
   return { gte: new Date(from), lt: new Date(to + DAY_MS) };
-}
-
-const round2 = (v: number): number => Math.round(v * 100) / 100;
-
-// The open trade at `bid`: its R now and its MFE, never below what it already reached.
-export function withLive(trade: SwingTrade, bid: number | null): SwingTrade & { bid: number | null } {
-  if (bid === null) return { ...trade, bid };
-  const risk = Math.abs(trade.entryPrice - trade.stop);
-  const r = round2((trade.direction === 'buy' ? bid - trade.entryPrice : trade.entryPrice - bid) / risk);
-  return { ...trade, bid, r, mfeR: Math.max(trade.mfeR, r) };
 }
 
 const router = Router();

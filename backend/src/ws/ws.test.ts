@@ -150,6 +150,26 @@ describe('delivery', () => {
     expect(received).toHaveLength(2);
   });
 
+  it('sends swing_open only to clients that asked for swing, until a frame without it (spec 100)', async () => {
+    const [a, b] = await Promise.all([connectAs(1), connectAs(2)]);
+    a.send(JSON.stringify({ type: 'subscribe', ticks: [], swing: true }));
+    await subscribe(b, [{ broker: 'test', symbol: 'EURUSD' }]);
+    const gotA = collect(a);
+    const gotB = collect(b);
+
+    wss.broadcastSwingOpen([{ id: 1, r: 0.5 }]);
+    await settle();
+    expect(gotA).toEqual([{ type: 'swing_open', trades: [{ id: 1, r: 0.5 }] }]);
+    expect(gotB).toEqual([]);
+
+    await subscribe(a, []);
+    wss.broadcastSwingOpen([{ id: 1, r: 0.6 }]);
+    wss.broadcastSwingTradesUpdated();
+    await settle();
+    expect(gotA).toEqual([{ type: 'swing_open', trades: [{ id: 1, r: 0.5 }] }, { type: 'swing_trades_updated' }]);
+    expect(gotB).toEqual([{ type: 'swing_trades_updated' }]);
+  });
+
   it('sends alerts only to their owner, subscribed or not', async () => {
     const [a, b] = await Promise.all([connectAs(1), connectAs(2)]);
     const alertA = nextMessage(a);

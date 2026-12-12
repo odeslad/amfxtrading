@@ -36,6 +36,7 @@ export const shouldLogSkip = (lastLogAt: number, now: number): boolean => now - 
 
 // Tick subscription (spec 041): the client names the broker/symbol pairs it needs and
 // receives ticks of those only. The frame replaces the whole set; an empty list stops them.
+// Spec 100: an optional `swing: true` asks for the live open swing trades; a frame without it stops them.
 export const SUBSCRIBE_MAX_PAIRS = 16;
 export const SUBSCRIBE_MAX_PAYLOAD = 4096;
 const SUBSCRIBE_MAX_NAME = 64;
@@ -45,9 +46,14 @@ export const tickKey = (broker: string, symbol: string): string => `${broker}|${
 const isName = (value: unknown): value is string =>
   typeof value === 'string' && value.length > 0 && value.length <= SUBSCRIBE_MAX_NAME;
 
-// The set of `broker|symbol` keys of a valid `subscribe` frame, or null for anything
-// else: the caller keeps the previous set rather than guessing.
-export function parseSubscription(raw: unknown): Set<string> | null {
+export interface Subscription {
+  tickKeys: Set<string>;
+  swing: boolean;
+}
+
+// The `broker|symbol` keys and the swing flag of a valid `subscribe` frame, or null for
+// anything else: the caller keeps the previous subscription rather than guessing.
+export function parseSubscription(raw: unknown): Subscription | null {
   let message: unknown;
   try {
     message = JSON.parse(typeof raw === 'string' ? raw : String(raw));
@@ -55,8 +61,9 @@ export function parseSubscription(raw: unknown): Set<string> | null {
     return null;
   }
   if (typeof message !== 'object' || message === null) return null;
-  const { type, ticks } = message as { type?: unknown; ticks?: unknown };
+  const { type, ticks, swing } = message as { type?: unknown; ticks?: unknown; swing?: unknown };
   if (type !== 'subscribe' || !Array.isArray(ticks) || ticks.length > SUBSCRIBE_MAX_PAIRS) return null;
+  if (swing !== undefined && typeof swing !== 'boolean') return null;
   const keys = new Set<string>();
   for (const item of ticks) {
     if (typeof item !== 'object' || item === null) return null;
@@ -64,5 +71,5 @@ export function parseSubscription(raw: unknown): Set<string> | null {
     if (!isName(broker) || !isName(symbol)) return null;
     keys.add(tickKey(broker, symbol));
   }
-  return keys;
+  return { tickKeys: keys, swing: swing === true };
 }

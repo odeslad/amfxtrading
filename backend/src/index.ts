@@ -31,7 +31,7 @@ import { prepareNotebookDir } from './services/notebook-files';
 import { setMaTemplatesBroadcaster } from './routes/ma-templates';
 import { setSplitLayoutsBroadcaster } from './routes/split-layouts';
 import { setStrategiesBroadcaster, setSwingRecompute } from './routes/strategies';
-import { evaluateSwing } from './swing/swing';
+import { evaluateSwing, startSwingLive } from './swing/swing';
 import { recomputeSwing, startSwingStore } from './swing/swing-store';
 import { setBrokerSymbolsBroadcaster, setSymbolsTurnedOnHandler } from './routes/broker-symbols';
 import { setCandleSyncBroadcaster, syncNewSymbols } from './routes/candle-sync';
@@ -167,6 +167,7 @@ async function main() {
   if (config.features.wsBroadcast) {
     setSwingRecompute(() => void recomputeSwing());
     startSwingStore();
+    startSwingLive(trades => wss.broadcastSwingOpen(trades), () => wss.broadcastSwingTradesUpdated());
   }
   // Spec 077: the engine trades only where the list and the pipe run (never on a local backend).
   if (config.features.alerts && config.features.pipe) startEngine();
