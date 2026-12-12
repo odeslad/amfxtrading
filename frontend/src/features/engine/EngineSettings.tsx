@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Hint, IconButton, Loading, Section, StatusDot, Toggle } from '../../shared/ui';
 import { IconEdit } from '../../shared/ui/icons';
-import { useStrategies } from '../../lib/useStrategies';
+import { SWING_ID, useStrategies } from '../../lib/useStrategies';
 import { isBrokerVisible, useVisibility } from '../../lib/visibility';
 import { StrategyBar } from '../strategies/StrategyBar';
 import { VariantsPanel } from '../strategies/VariantsPanel';
@@ -18,7 +18,8 @@ import styles from './EngineSettings.module.css';
 export function EngineSettings() {
   const { settings, setMaster, changeAccount } = useEngineSettings();
   const strategiesApi = useStrategies();
-  const strategies = strategiesApi.strategies ?? [];
+  // Spec 100: the engine trades day trading only; Swing joins it in spec 103.
+  const strategies = (strategiesApi.strategies ?? []).filter(s => s.id !== SWING_ID);
   const [strategyId, setStrategyId] = useState<string | null>(null);
   const strategy = strategies.find(s => s.id === strategyId) ?? strategies[0];
   const [deskVariant, chooseVariant] = useDeskVariant(strategy);
