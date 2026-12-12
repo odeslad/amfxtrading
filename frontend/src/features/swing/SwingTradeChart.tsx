@@ -1,8 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import {
-  CandlestickSeries, createChart, createSeriesMarkers, LineSeries, LineStyle, TickMarkType,
-  type SeriesMarker, type Time,
+  CandlestickSeries, createChart, CrosshairMode, createSeriesMarkers, LineSeries, LineStyle, TickMarkType,
+  type IPriceLine, type ISeriesApi, type SeriesMarker, type Time,
 } from 'lightweight-charts';
+import { subscribe } from '../../lib/ws';
+import { useTickSubscription } from '../../lib/useTickSubscription';
 import type { SwingExit, SwingTrade } from './useSwingTrades';
 import { emaLine, secondsOf, sessionStarts, tpPrice, type ChartCandle, type LinePoint } from './swingChartMath';
 import { pricePrecision } from './swingFormat';
@@ -22,9 +24,22 @@ const DISPLAY_TIME_SHIFT_SEC = 3600;
 const COLOR = {
   bg: '#0d0d0d', text: '#666666', border: 'rgba(255,255,255,0.08)', wick: 'rgba(255,255,255,0.8)',
   green: '#4caf84', red: '#e05c5c', gold: '#c8a840', orange: '#f5a623', blue: '#3a7bd5', muted: '#8a8a8a',
-  session: 'rgba(255,255,255,0.30)', week: 'rgba(255,255,255,0.55)',
+  session: 'rgba(255,255,255,0.30)', week: 'rgba(255,255,255,0.55)', quote: 'rgba(180,180,180,0.85)', crosshair: 'rgba(255,255,255,0.2)',
 };
 const EXIT_COLOR: Record<SwingExit, string> = { stop: COLOR.red, tp: COLOR.green, ema: COLOR.gold };
+
+interface TicksMessage {
+  type?: string;
+  broker?: string;
+  ticks?: { symbol: string; bid: number; ask: number }[];
+}
+
+interface Quote {
+  bid: number | null;
+  ask: number | null;
+}
+
+const NO_QUOTE: Quote = { bid: null, ask: null };
 
 const two = (n: number): string => String(n).padStart(2, '0');
 const shifted = (time: number): Date => new Date((time - DISPLAY_TIME_SHIFT_SEC) * 1000);
@@ -54,7 +69,45 @@ function markersOf(trade: SwingTrade, candles: ChartCandle[]): SeriesMarker<Time
 export function SwingTradeChart({ trade, candles, fast, slow }: SwingTradeChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
-  const { symbol, direction, entryAt, entryPrice, stop, tp, exitAt, exitReason } = trade;
+  const { broker, symbol, direction, entryAt, entryPrice, stop, tp, exitAt, exitReason } = trade;
+  const isOpen = exitAt === null;
+  const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
+  const quoteRef = useRef<Quote>(NO_QUOTE);
+  const quoteLinesRef = useRef<{ bid: IPriceLine | null; ask: IPriceLine | null }>({ bid: null, ask: null });
+
+  // The chart page's bid and ask lines, on an open trade only: a closed one ends 50 candles after its exit.
+  const placeQuote = useCallback(() => {
+    const series = seriesRef.current;
+    if (!series) return;
+    const lines = quoteLinesRef.current;
+    for (const side of ['bid', 'ask'] as const) {
+      const price = quoteRef.current[side];
+      const line = lines[side];
+      if (price === null || price <= 0) {
+        if (line) series.removePriceLine(line);
+        lines[side] = null;
+      } else if (line) {
+        line.applyOptions({ price });
+      } else {
+        lines[side] = series.createPriceLine({ price, color: COLOR.quote, lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: side.toUpperCase() });
+      }
+    }
+  }, []);
+
+  useTickSubscription(isOpen ? broker : '', symbol);
+
+  useEffect(() => {
+    quoteRef.current = NO_QUOTE;
+    if (!isOpen) return;
+    return subscribe(message => {
+      const msg = message as TicksMessage;
+      if (msg.type !== 'ticks' || msg.broker !== broker || !msg.ticks) return;
+      const last = msg.ticks.findLast(t => t.symbol === symbol);
+      if (!last) return;
+      quoteRef.current = { bid: last.bid, ask: last.ask };
+      placeQuote();
+    });
+  }, [isOpen, broker, symbol, placeQuote]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -70,6 +123,11 @@ export function SwingTradeChart({ trade, candles, fast, slow }: SwingTradeChartP
         },
       },
       grid: { vertLines: { visible: false }, horzLines: { visible: false } },
+      crosshair: {
+        mode: CrosshairMode.Normal,
+        vertLine: { color: COLOR.crosshair, labelBackgroundColor: COLOR.orange, width: 1, style: LineStyle.Dashed },
+        horzLine: { color: COLOR.crosshair, labelBackgroundColor: COLOR.orange, width: 1, style: LineStyle.Dashed },
+      },
       rightPriceScale: { borderColor: COLOR.border },
       timeScale: {
         borderColor: COLOR.border,
@@ -109,6 +167,12 @@ export function SwingTradeChart({ trade, candles, fast, slow }: SwingTradeChartP
 
     createSeriesMarkers(series, markersOf(levels, candles));
 
+    // Until the first tick the bid is the last close, as on the chart page.
+    seriesRef.current = series;
+    quoteLinesRef.current = { bid: null, ask: null };
+    if (isOpen && quoteRef.current.bid === null) quoteRef.current = { bid: candles[candles.length - 1].close, ask: null };
+    if (isOpen) placeQuote();
+
     // The day separators of the chart page: a dotted line on the first candle of each session.
     const starts = sessionStarts(candles);
     const drawSessions = () => {
@@ -143,11 +207,13 @@ export function SwingTradeChart({ trade, candles, fast, slow }: SwingTradeChartP
     const firstDraw = requestAnimationFrame(drawSessions);
     return () => {
       cancelAnimationFrame(firstDraw);
+      seriesRef.current = null;
+      quoteLinesRef.current = { bid: null, ask: null };
       chart.remove();
     };
     // The trade's live R changes every second: only its levels redraw the chart.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [candles, fast, slow, symbol, direction, entryAt, entryPrice, stop, tp, exitAt, exitReason]);
+  }, [candles, fast, slow, isOpen, placeQuote, symbol, direction, entryAt, entryPrice, stop, tp, exitAt, exitReason]);
 
   return (
     <div className={styles.chart} role="img" aria-label={`H1 chart of the ${trade.symbol} trade`}>
