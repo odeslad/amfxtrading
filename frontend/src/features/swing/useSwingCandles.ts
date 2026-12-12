@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../../lib/api';
 import type { SwingTrade } from './useSwingTrades';
-import { CANDLES_BEFORE, forwardLimit, secondsOf, untilAfterExit, type ChartCandle } from './swingChartMath';
+import { CANDLES_BEFORE, forwardLimit, secondsOf, untilAfterExit, withoutWeekend, type ChartCandle } from './swingChartMath';
 
 interface RawCandle {
   openTime: string | number;
@@ -17,7 +17,7 @@ interface Loaded {
 }
 
 const parse = (raw: RawCandle[]): ChartCandle[] =>
-  raw.map(c => ({ time: Math.floor(new Date(c.openTime).getTime() / 1000), open: c.open, high: c.high, low: c.low, close: c.close }));
+  withoutWeekend(raw.map(c => ({ time: Math.floor(new Date(c.openTime).getTime() / 1000), open: c.open, high: c.high, low: c.low, close: c.close })));
 
 // Spec 100: the H1 candles around one swing trade, 100 before its entry to 50 after its exit
 // (to the last one while it is open). Loaded once per trade, when its panel opens.

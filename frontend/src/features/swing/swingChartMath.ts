@@ -22,6 +22,14 @@ export const tradeKey = (t: Pick<SwingTrade, 'broker' | 'symbol' | 'entryAt'>): 
 
 export const secondsOf = (iso: string): number => Math.floor(Date.parse(iso) / 1000);
 
+// The chart page hides the flat candles a broker sends on Saturday and Sunday: so does this one.
+export function withoutWeekend(candles: ChartCandle[]): ChartCandle[] {
+  return candles.filter(c => {
+    const day = new Date(c.time * 1000).getUTCDay();
+    return day !== 0 && day !== 6;
+  });
+}
+
 // The EMA the chart page draws: seeded with the average of the first `period` closes.
 export function emaLine(candles: ChartCandle[], period: number): LinePoint[] {
   if (candles.length < period) return [];
