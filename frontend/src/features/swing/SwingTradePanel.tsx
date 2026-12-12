@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { EmptyState, Loading, SidePanel } from '../../shared/ui';
+import { useLocalStorage } from '../../lib/useLocalStorage';
 import { pipSize } from '../journal/utils/position';
 import { targetLabel } from '../engine/engineOptions';
 import { rText } from '../watchlist/watchlistFormat';
@@ -17,14 +18,17 @@ interface SwingTradePanelProps {
   onClose: () => void;
 }
 
-function Tile({ label, children }: { label: string; children: ReactNode }) {
+function Fact({ label, detail, children }: { label: string; detail?: string; children: ReactNode }) {
   return (
-    <div className={styles.tile}>
-      <div className={styles.tileLabel}>{label}</div>
-      <div className={styles.tileValue}>{children}</div>
+    <div className={styles.fact}>
+      <dt className={styles.factLabel}>{label}</dt>
+      <dd className={styles.factDetail}>{detail}</dd>
+      <dd className={styles.factValue}>{children}</dd>
     </div>
   );
 }
+
+const DEFAULT_WIDTH = 420;
 
 const signClass = (r: number | null): string | undefined => (r === null || r === 0 ? undefined : r > 0 ? styles.up : styles.down);
 
@@ -32,6 +36,7 @@ const signClass = (r: number | null): string | undefined => (r === null || r ===
 // a bottom sheet of half the screen on mobile.
 export function SwingTradePanel({ trade, h1Fast, h1Slow, onClose }: SwingTradePanelProps) {
   const { candles, loading, failed } = useSwingCandles(trade);
+  const [width, setWidth] = useLocalStorage('swing.panelWidth', DEFAULT_WIDTH);
   const price = (value: number): string => priceText(trade.symbol, value);
   const riskPips = Math.abs(trade.entryPrice - trade.stop) / pipSize(trade.symbol);
   const target = tpPrice(trade);
@@ -46,23 +51,23 @@ export function SwingTradePanel({ trade, h1Fast, h1Slow, onClose }: SwingTradePa
   );
 
   return (
-    <SidePanel open docked width="wide" title={title} onClose={onClose}>
+    <SidePanel open docked width="wide" dockedWidth={width} onDockedWidthChange={setWidth} title={title} onClose={onClose}>
       <div className={styles.body}>
         {loading ? <Loading /> : failed
           ? <EmptyState>Could not load the H1 candles of this trade. Close the panel and open it again to retry.</EmptyState>
           : candles.length === 0
             ? <EmptyState>There are no stored H1 candles of this pair around the trade.</EmptyState>
             : <SwingTradeChart trade={trade} candles={candles} fast={h1Fast} slow={h1Slow} />}
-        <div className={styles.tiles}>
-          <Tile label="Entry">{stampText(trade.entryAt)} · {price(trade.entryPrice)}</Tile>
-          <Tile label="Stop · Risk">{price(trade.stop)} · {riskPips.toFixed(1)} pips</Tile>
-          <Tile label="TP">{target === null ? targetLabel(trade.tp) : `${targetLabel(trade.tp)} · ${price(target)}`}</Tile>
+        <dl className={styles.facts}>
+          <Fact label="Entry" detail={stampText(trade.entryAt)}>{price(trade.entryPrice)}</Fact>
+          <Fact label="Stop" detail={`${riskPips.toFixed(1)} pips`}>{price(trade.stop)}</Fact>
+          <Fact label="TP" detail={target === null ? undefined : targetLabel(trade.tp)}>{target === null ? targetLabel(trade.tp) : price(target)}</Fact>
           {trade.exitAt && trade.exitPrice !== null && (
-            <Tile label={`Exit · ${trade.exitReason?.toUpperCase() ?? ''}`}>{stampText(trade.exitAt)} · {price(trade.exitPrice)}</Tile>
+            <Fact label={`Exit · ${trade.exitReason?.toUpperCase() ?? ''}`} detail={stampText(trade.exitAt)}>{price(trade.exitPrice)}</Fact>
           )}
-          <Tile label={trade.exitAt ? 'R' : 'R now'}><span className={signClass(trade.r)}>{rText(trade.r)}</span></Tile>
-          <Tile label="MFE">{mfeText(trade.mfeR)}</Tile>
-        </div>
+          <Fact label={trade.exitAt ? 'R' : 'R now'}><span className={signClass(trade.r)}>{rText(trade.r)}</span></Fact>
+          <Fact label="MFE">{mfeText(trade.mfeR)}</Fact>
+        </dl>
         <p className={styles.note}>
           {trade.exitAt
             ? 'The exit is the second arrow on the chart, in the colour of its reason: stop red, TP green, EMA gold.'

@@ -30,6 +30,24 @@ export function withoutWeekend(candles: ChartCandle[]): ChartCandle[] {
   });
 }
 
+export interface SessionStart {
+  time: number;
+  weekly: boolean;   // the first candle after a weekend
+}
+
+// The first candle of each trading day: candle times run 1 h ahead of the broker's, so the
+// 23:00 rollover is the change of UTC day. Expects the candles without weekend, oldest first.
+export function sessionStarts(candles: ChartCandle[]): SessionStart[] {
+  const starts: SessionStart[] = [];
+  for (let i = 1; i < candles.length; i++) {
+    const before = new Date(candles[i - 1].time * 1000);
+    const now = new Date(candles[i].time * 1000);
+    if (now.getUTCDate() === before.getUTCDate() && candles[i].time - candles[i - 1].time < 86_400) continue;
+    starts.push({ time: candles[i].time, weekly: now.getUTCDay() < before.getUTCDay() });
+  }
+  return starts;
+}
+
 // The EMA the chart page draws: seeded with the average of the first `period` closes.
 export function emaLine(candles: ChartCandle[], period: number): LinePoint[] {
   if (candles.length < period) return [];

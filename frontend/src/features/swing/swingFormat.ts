@@ -5,7 +5,8 @@ const DAY_MS = 86_400_000;
 const two = (n: number): string => String(n).padStart(2, '0');
 
 // JPY pairs use 3 decimals, everything else 5.
-export const priceText = (symbol: string, price: number): string => price.toFixed(symbol.toUpperCase().includes('JPY') ? 3 : 5);
+export const pricePrecision = (symbol: string): number => (symbol.toUpperCase().includes('JPY') ? 3 : 5);
+export const priceText = (symbol: string, price: number): string => price.toFixed(pricePrecision(symbol));
 
 // Trade times come on the candles' clock (broker time stored as UTC) and are shown as they are.
 export function dayText(iso: string): string {

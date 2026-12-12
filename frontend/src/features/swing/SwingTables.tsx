@@ -35,7 +35,7 @@ const EXIT_CLASS: Record<SwingExit, string> = { stop: styles.down, tp: styles.up
 
 const rowKey = (trade: SwingTrade): string => String(trade.id);
 const newestFirst = (at: (trade: SwingTrade) => string | null) => (a: SwingTrade, b: SwingTrade): number =>
-  Date.parse(at(b) ?? '') - Date.parse(at(a) ?? '');
+  Date.parse(at(b) ?? '') - Date.parse(at(a) ?? '') || a.symbol.localeCompare(b.symbol) || a.broker.localeCompare(b.broker);
 
 function Side({ trade }: { trade: SwingTrade }) {
   return <span className={trade.direction === 'buy' ? styles.up : styles.down}>{trade.direction.toUpperCase()}</span>;

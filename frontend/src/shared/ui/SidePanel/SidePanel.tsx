@@ -1,8 +1,11 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { IconButton } from '../IconButton/IconButton';
 import styles from './SidePanel.module.css';
 
 export type SidePanelWidth = 'default' | 'wide';
+
+const DOCKED_MIN_WIDTH = 320;
+const DOCKED_NEIGHBOUR_MIN_WIDTH = 360;
 
 export interface SidePanelProps {
   open: boolean;
@@ -10,6 +13,8 @@ export interface SidePanelProps {
   onClose: () => void;
   width?: SidePanelWidth;
   docked?: boolean;
+  dockedWidth?: number;                            // px; with onDockedWidthChange the left edge is draggable
+  onDockedWidthChange?: (width: number) => void;
   footer?: ReactNode;
   headerAside?: ReactNode;
   children: ReactNode;
@@ -21,10 +26,15 @@ export function SidePanel({
   onClose,
   width = 'default',
   docked = false,
+  dockedWidth,
+  onDockedWidthChange,
   footer,
   headerAside,
   children,
 }: SidePanelProps) {
+  const panelRef = useRef<HTMLElement>(null);
+  const [resizing, setResizing] = useState(false);
+
   useEffect(() => {
     if (!open || docked) return;
     function handleKey(event: KeyboardEvent) {
@@ -34,12 +44,39 @@ export function SidePanel({
     return () => document.removeEventListener('keydown', handleKey);
   }, [open, docked, onClose]);
 
+  useEffect(() => {
+    if (!resizing) return;
+    document.body.classList.add('sidePanelResizing');
+    return () => document.body.classList.remove('sidePanelResizing');
+  }, [resizing]);
+
   if (docked && !open) return null;
+
+  const resizable = docked && onDockedWidthChange !== undefined;
+
+  function startResize(event: ReactPointerEvent<HTMLDivElement>) {
+    const panel = panelRef.current;
+    const row = panel?.parentElement;
+    if (!panel || !row || !onDockedWidthChange || event.button !== 0) return;
+    event.preventDefault();
+    const right = panel.getBoundingClientRect().right;
+    const max = Math.max(DOCKED_MIN_WIDTH, row.getBoundingClientRect().width - DOCKED_NEIGHBOUR_MIN_WIDTH);
+    const onMove = (ev: PointerEvent) => onDockedWidthChange(Math.round(Math.min(max, Math.max(DOCKED_MIN_WIDTH, right - ev.clientX))));
+    const onUp = () => {
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', onUp);
+      setResizing(false);
+    };
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', onUp);
+    setResizing(true);
+  }
 
   const classes = [
     styles.panel,
     styles[width],
     docked ? styles.docked : '',
+    docked && dockedWidth !== undefined ? styles.resized : '',
     open ? styles.open : '',
   ]
     .filter(Boolean)
@@ -48,7 +85,22 @@ export function SidePanel({
   return (
     <>
       {open && !docked && <div className={styles.backdrop} onClick={onClose} aria-hidden="true" />}
-      <aside className={classes} aria-hidden={!open} inert={!open}>
+      <aside
+        ref={panelRef}
+        className={classes}
+        style={docked && dockedWidth !== undefined ? ({ '--docked-w': `${dockedWidth}px` } as CSSProperties) : undefined}
+        aria-hidden={!open}
+        inert={!open}
+      >
+        {resizable && (
+          <div
+            className={`${styles.resizeHandle} ${resizing ? styles.resizeHandleActive : ''}`}
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize the panel"
+            onPointerDown={startResize}
+          />
+        )}
         <header className={styles.header}>
           <h2 className={styles.title}>{title}</h2>
           <div className={styles.headerAside}>
