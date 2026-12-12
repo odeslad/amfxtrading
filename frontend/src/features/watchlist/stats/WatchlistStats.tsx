@@ -1,10 +1,12 @@
 import { useState, type ReactNode } from 'react';
-import { EmptyState, Hint, IsoDateInput, Loading, Segmented, Select, SidePanel } from '../../../shared/ui';
+import { EmptyState, Hint, IsoDateInput, Loading, Segmented, Select, SidePanel, StatTile } from '../../../shared/ui';
 import { useMediaQuery } from '../../../lib/useMediaQuery';
 import { isBrokerVisible, isSymbolVisible, useVisibility } from '../../../lib/visibility';
 import { hourLabel } from '../watchlistFormat';
 import { inVariant } from '../../strategies/crosses';
-import type { Strategy, Variant } from '../../../lib/useStrategies';
+import { SWING_ID, type Strategy, type Variant } from '../../../lib/useStrategies';
+import { useSwingStats } from '../../swing/useSwingStats';
+import { exitShares, swingDayTotals, swingPairTotals, type ExitShares } from '../../swing/swingStats';
 import { DayRChart } from './DayRChart';
 import { PairRChart } from './PairRChart';
 import { StatsSummary } from './StatsSummary';
@@ -17,6 +19,16 @@ type StatsView = 'day' | 'pair';
 
 const ALL_BROKERS = '';
 const VIEWS = [{ value: 'day' as const, label: 'By day' }, { value: 'pair' as const, label: 'By pair' }];
+
+// Spec 100: how the closed swing trades ended.
+function ExitsTile({ shares }: { shares: ExitShares | null }) {
+  const value = shares === null ? '—' : (
+    <span className={styles.exits}>
+      <span className={styles.exitStop}>stop {shares.stop}%</span> · <span className={styles.exitEma}>ema {shares.ema}%</span> · <span className={styles.exitTp}>tp {shares.tp}%</span>
+    </span>
+  );
+  return <StatTile label="Exits" value={value} />;
+}
 
 interface WatchlistStatsProps {
   strategy: Strategy;
@@ -31,17 +43,26 @@ export function WatchlistStats({ strategy, variant }: WatchlistStatsProps) {
   const [broker, setBroker] = useState(ALL_BROKERS);
   const [view, setView] = useState<StatsView>('day');
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const { data, loading, error } = useWatchlistStats(range, strategy.recompute !== null);
+  const isSwing = strategy.id === SWING_ID;
+  const dayStats = useWatchlistStats(range, strategy.recompute !== null, !isSwing);
+  const swingStats = useSwingStats(range, isSwing);
+  const { data } = dayStats;
+  const { loading, error } = isSwing ? swingStats : dayStats;
 
-  const visibleSignals = data.signals.filter(s => isBrokerVisible(visibility, s.broker) && isSymbolVisible(visibility, s.broker, s.symbol));
-  const brokers = [...new Set(visibleSignals.map(s => s.broker))].sort((a, b) => a.localeCompare(b));
+  const inView = <T extends { broker: string; symbol: string }>(items: T[]): T[] =>
+    items.filter(item => isBrokerVisible(visibility, item.broker) && isSymbolVisible(visibility, item.broker, item.symbol));
+  const visibleSignals = inView(data.signals);
+  const visibleTrades = inView(swingStats.trades);
+  const brokers = [...new Set((isSwing ? visibleTrades : visibleSignals).map(item => item.broker))].sort((a, b) => a.localeCompare(b));
   const selectedBroker = brokers.includes(broker) ? broker : ALL_BROKERS;
-  const brokerSignals = selectedBroker === ALL_BROKERS ? visibleSignals : visibleSignals.filter(s => s.broker === selectedBroker);
-  const signals = brokerSignals.filter(s => inVariant(variant, s.symbol));
+  const ofDesk = <T extends { broker: string; symbol: string }>(items: T[]): T[] =>
+    items.filter(item => (selectedBroker === ALL_BROKERS || item.broker === selectedBroker) && inVariant(variant, item.symbol));
+  const signals = ofDesk(visibleSignals);
+  const trades = ofDesk(visibleTrades);
   const { fromHour } = variant;
   const filter = { fromHour, tps: strategy.settings, pause: { from: strategy.settings.pauseFrom, to: strategy.settings.pauseTo } };
-  const days = dayTotals({ days: data.days, signals }, filter);
-  const pairs = pairTotals({ days: data.days, signals }, filter);
+  const days = isSwing ? swingDayTotals(trades) : dayTotals({ days: data.days, signals }, filter);
+  const pairs = isSwing ? swingPairTotals(trades) : pairTotals({ days: data.days, signals }, filter);
 
   const filters: ReactNode = (
     <div className={desktop ? styles.filters : styles.filtersStacked}>
@@ -63,17 +84,28 @@ export function WatchlistStats({ strategy, variant }: WatchlistStatsProps) {
     </div>
   );
 
-  const caption = `${shortDay(range.from)} – ${shortDay(range.to)} · ${selectedBroker ? selectedBroker.toUpperCase() : 'All'} · ${hourLabel(fromHour)}`;
+  const caption = `${shortDay(range.from)} – ${shortDay(range.to)} · ${selectedBroker ? selectedBroker.toUpperCase() : 'All'}${isSwing ? '' : ` · ${hourLabel(fromHour)}`}`;
+  const showBroker = selectedBroker === ALL_BROKERS && brokers.length > 1;
 
   const body = (() => {
     if (range.from > range.to) return <Hint tone="error">From day must not be after To day.</Hint>;
     if (loading) return <Loading />;
     if (error) return <Hint tone="error">Could not load the stats.</Hint>;
-    if (days.length === 0) return <EmptyState>No stored days in this range.</EmptyState>;
+    if (days.length === 0) return <EmptyState>{isSwing ? 'No swing trade closed in this range.' : 'No stored days in this range.'}</EmptyState>;
+    if (isSwing) {
+      return (
+        <>
+          <StatsSummary summary={summaryOf(days)} extra={<ExitsTile shares={exitShares(trades)} />} />
+          {view === 'day'
+            ? <DayRChart days={days} title="R per day · day the trade closed" />
+            : <PairRChart pairs={pairs} showBroker={showBroker} title="R per pair · closed trades in the range, best to worst" />}
+        </>
+      );
+    }
     return (
       <>
         <StatsSummary summary={summaryOf(days)} />
-        {view === 'day' ? <DayRChart days={days} /> : <PairRChart pairs={pairs} showBroker={selectedBroker === ALL_BROKERS && brokers.length > 1} />}
+        {view === 'day' ? <DayRChart days={days} /> : <PairRChart pairs={pairs} showBroker={showBroker} />}
       </>
     );
   })();

@@ -43,6 +43,22 @@
   color: var(--muted);
 }
 
+.exits {
+  font-size: var(--text-base);
+}
+
+.exitStop {
+  color: var(--red);
+}
+
+.exitEma {
+  color: var(--gold);
+}
+
+.exitTp {
+  color: var(--green);
+}
+
 .view {
   margin-left: auto;
 }

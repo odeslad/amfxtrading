@@ -5,18 +5,19 @@ import styles from './StatsCharts.module.css';
 interface PairRChartProps {
   pairs: PairTotal[];
   showBroker: boolean;
+  title?: string;
 }
 
 const MIN_SCALE_R = 1;
 
-export function PairRChart({ pairs, showBroker }: PairRChartProps) {
+export function PairRChart({ pairs, showBroker, title = 'Day R per pair · sum over the range, best to worst' }: PairRChartProps) {
   const scale = Math.max(MIN_SCALE_R, ...pairs.map(p => Math.abs(p.r)));
   const width = (r: number): string => `${(Math.abs(r) / scale) * 100}%`;
 
   return (
     <div className={styles.chart}>
       <div className={styles.head}>
-        <span className={styles.title}>Day R per pair · sum over the range, best to worst</span>
+        <span className={styles.title}>{title}</span>
       </div>
       <div className={styles.pairs}>
         {pairs.map(p => (
