@@ -8,7 +8,7 @@ import {
 import { recordEngineEvent } from '../engine/engine-events';
 import { STATS_TARGETS } from './watchlist-stats';
 import { CROSSES, DAY_TRADING, STRATEGIES, strategyOf, SWING } from '../strategies/catalog';
-import { getPeriods, periodsOf, PERIOD_KEYS, samePeriods, type EmaPeriods } from '../watchlist/periods';
+import { periodsOf, PERIOD_KEYS, samePeriods, type EmaPeriods } from '../watchlist/periods';
 import { applyPeriods } from '../watchlist/watchlist';
 import { recompute, recomputeStatus } from '../watchlist/watchlist-store';
 import type { StrategySettingsValue } from '../strategies/account-settings';
@@ -97,13 +97,16 @@ const variantParam = (raw: unknown): number => {
 };
 
 router.get('/', asyncRoute(async (_req, res) => {
-  res.json(await Promise.all(STRATEGIES.filter(s => s.listed).map(async s => ({
-    ...s,
-    legend: s.legend(getPeriods()),
-    recompute: s.id === DAY_TRADING ? recomputeStatus() : null,
-    settings: await getStrategySettings(s.id),
-    variants: await listVariants(s.id),
-  }))));
+  res.json(await Promise.all(STRATEGIES.filter(s => s.listed).map(async s => {
+    const settings = await getStrategySettings(s.id);
+    return {
+      ...s,
+      legend: s.legend(settings),
+      recompute: s.id === DAY_TRADING ? recomputeStatus() : null,
+      settings,
+      variants: await listVariants(s.id),
+    };
+  })));
 }));
 
 let onSwingChange: () => void = () => {};

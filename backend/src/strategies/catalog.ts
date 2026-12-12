@@ -1,7 +1,7 @@
-import type { EmaPeriods } from '../watchlist/periods';
+import type { StrategySettingsValue } from './account-settings';
 
 // Spec 092: the strategy types, in code. A strategy is a market reading: its rules are fixed
-// here and shown as its legend, with the EMA periods in use (spec 097).
+// here and shown as its legend, with its own EMA periods (spec 097) and, for swing, its TPs (spec 100).
 
 export const DAY_TRADING = 'day-trading';
 export const SWING = 'swing';
@@ -9,9 +9,11 @@ export const SWING = 'swing';
 export interface StrategyType {
   id: string;
   name: string;
-  legend: (periods: EmaPeriods) => string[];
+  legend: (settings: StrategySettingsValue) => string[];
   listed: boolean;   // unlisted types stay out of GET /strategies until their page exists
 }
+
+const tpText = (r: number): string => (r > 0 ? `${r}R` : 'none');
 
 export const STRATEGIES: StrategyType[] = [
   {
@@ -32,6 +34,7 @@ export const STRATEGIES: StrategyType[] = [
       `Trend: D1 EMA ${p.d1Fast} / ${p.d1Slow}, buys when bullish and sells when bearish`,
       `Signal: H1 EMA ${p.h1Fast} / ${p.h1Slow} cross at the candle close`,
       'Stop: the signal\'s stop on H1 (1R)',
+      `TP: ${tpText(p.tpWithStrong)} on a strong D1 case, ${tpText(p.tpWithNormal)} on a normal one`,
       `Exit: the TP, or an H1 close beyond EMA ${p.h1Slow} after two higher daily lows`,
     ],
     listed: false,
