@@ -68,8 +68,26 @@ export async function swingPairs(): Promise<{ broker: string; symbol: string }[]
   return db.$queryRaw<{ broker: string; symbol: string }[]>`SELECT DISTINCT broker, symbol FROM candles WHERE timeframe = 'H1' ORDER BY broker, symbol`;
 }
 
+export interface SwingRecomputeStatus {
+  running: true;
+  done: number;    // pairs rebuilt
+  total: number;
+}
+
 let runId = 0;
+let run: SwingRecomputeStatus | null = null;
 const recomputeListeners: (() => void)[] = [];
+const statusListeners: (() => void)[] = [];
+
+// Spec 100: how far the running recompute is, for the settings panel; null when none runs.
+export const swingRecomputeStatus = (): SwingRecomputeStatus | null => run;
+
+// Called when a recompute starts and when it stops.
+export function onSwingRecomputeChange(listener: () => void): void {
+  statusListeners.push(listener);
+}
+
+const announceStatus = (): void => { for (const listener of statusListeners) listener(); };
 
 // Spec 100: called each time a recompute has rebuilt every pair.
 export function onSwingRecomputed(listener: () => void): void {
@@ -79,12 +97,15 @@ export function onSwingRecomputed(listener: () => void): void {
 // Every pair rebuilt with the current settings; a newer call wins, a failing pair keeps its rows.
 export async function recomputeSwing(): Promise<void> {
   const id = ++runId;
+  run = { running: true, done: 0, total: 0 };
+  announceStatus();
   try {
     const settings = await getSwingSettings();
     const pairs = await swingPairs();
     let trades = 0;
-    for (const { broker, symbol } of pairs) {
+    for (const [i, { broker, symbol }] of pairs.entries()) {
       if (id !== runId) return;
+      run = { running: true, done: i, total: pairs.length };
       trades += await rebuildPair(broker, symbol, settings).then(rebuilt => rebuilt.trades, (err: unknown) => {
         console.error(`[SWING] rebuild ${broker} ${symbol}:`, err instanceof Error ? err.message : String(err));
         return 0;
@@ -94,6 +115,11 @@ export async function recomputeSwing(): Promise<void> {
     console.log(`[SWING] recomputed ${pairs.length} pairs, ${trades} trades with ${swingKey(settings)}`);
   } catch (err) {
     console.error('[SWING] recompute:', err instanceof Error ? err.message : String(err));
+  } finally {
+    if (id === runId) {
+      run = null;
+      announceStatus();
+    }
   }
 }
 

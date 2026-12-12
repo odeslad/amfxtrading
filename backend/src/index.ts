@@ -32,7 +32,7 @@ import { setMaTemplatesBroadcaster } from './routes/ma-templates';
 import { setSplitLayoutsBroadcaster } from './routes/split-layouts';
 import { setStrategiesBroadcaster, setSwingRecompute } from './routes/strategies';
 import { evaluateSwing, startSwingLive } from './swing/swing';
-import { recomputeSwing, startSwingStore } from './swing/swing-store';
+import { onSwingRecomputeChange, recomputeSwing, startSwingStore } from './swing/swing-store';
 import { setBrokerSymbolsBroadcaster, setSymbolsTurnedOnHandler } from './routes/broker-symbols';
 import { setCandleSyncBroadcaster, syncNewSymbols } from './routes/candle-sync';
 import { startHiddenSymbolsRollout } from './services/hidden-symbols-rollout';
@@ -166,6 +166,7 @@ async function main() {
   if (config.features.wsBroadcast) startWatchlistStore();
   if (config.features.wsBroadcast) {
     setSwingRecompute(() => void recomputeSwing());
+    onSwingRecomputeChange(() => wss.broadcastStrategies());
     startSwingStore();
     startSwingLive(trades => wss.broadcastSwingOpen(trades), () => wss.broadcastSwingTradesUpdated());
   }

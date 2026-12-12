@@ -15,7 +15,7 @@ vi.mock('../db/client', () => ({ db }));
 vi.mock('./swing-rules', () => ({ replaySwing }));
 vi.mock('../strategies/store', () => ({ getStrategySettings }));
 
-import { needsSwingRecompute, onSwingRecomputed, rebuildPair, recomputeSwing, swingKey } from './swing-store';
+import { needsSwingRecompute, onSwingRecomputeChange, onSwingRecomputed, rebuildPair, recomputeSwing, swingKey, swingRecomputeStatus } from './swing-store';
 
 const settings = { d1Fast: 50, d1Slow: 200, h1Fast: 20, h1Slow: 50, tpWithStrong: 3, tpWithNormal: 2 };
 const KEY = '50/200·20/50·3/2';
@@ -76,6 +76,18 @@ describe('swing store (spec 099)', () => {
     replaySwing.mockReturnValue([]);
     await Promise.all([recomputeSwing(), recomputeSwing()]);
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports how far a recompute is and tells when it starts and stops (spec 100)', async () => {
+    const seen: (ReturnType<typeof swingRecomputeStatus>)[] = [];
+    onSwingRecomputeChange(() => seen.push(swingRecomputeStatus()));
+    db.$queryRaw.mockResolvedValue([{ broker: 'a', symbol: 'EURUSD' }, { broker: 'a', symbol: 'GBPUSD' }]);
+    const during: (ReturnType<typeof swingRecomputeStatus>)[] = [];
+    replaySwing.mockImplementation(() => { during.push(swingRecomputeStatus()); return []; });
+    await recomputeSwing();
+    expect(during).toEqual([{ running: true, done: 0, total: 2 }, { running: true, done: 1, total: 2 }]);
+    expect(seen).toEqual([{ running: true, done: 0, total: 0 }, null]);
+    expect(swingRecomputeStatus()).toBeNull();
   });
 
   it('recomputes every pair, a failing pair kept as it was', async () => {

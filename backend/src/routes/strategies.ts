@@ -11,6 +11,7 @@ import { CROSSES, DAY_TRADING, STRATEGIES, strategyOf, SWING } from '../strategi
 import { periodsOf, PERIOD_KEYS, samePeriods, type EmaPeriods } from '../watchlist/periods';
 import { applyPeriods } from '../watchlist/watchlist';
 import { recompute, recomputeStatus } from '../watchlist/watchlist-store';
+import { swingRecomputeStatus } from '../swing/swing-store';
 import type { StrategySettingsValue } from '../strategies/account-settings';
 import type { CaseTps } from '../watchlist/d1-state';
 import {
@@ -102,7 +103,7 @@ router.get('/', asyncRoute(async (_req, res) => {
     return {
       ...s,
       legend: s.legend(settings),
-      recompute: s.id === DAY_TRADING ? recomputeStatus() : null,
+      recompute: s.id === DAY_TRADING ? recomputeStatus() : s.id === SWING ? swingRecomputeStatus() : null,
       settings,
       variants: await listVariants(s.id),
     };
