@@ -16,6 +16,8 @@ export interface EmaPeriods {
   m5Slow: number;
 }
 
+export const SWING_ID = 'swing';
+
 export interface RecomputeStatus {
   running: true;
   done: number;

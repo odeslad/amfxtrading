@@ -1,0 +1,124 @@
+import type { ReactNode } from 'react';
+import { EmptyState, Loading, StatusDot, Table, type TableColumn } from '../../shared/ui';
+import { targetLabel } from '../engine/engineOptions';
+import { rText } from '../watchlist/watchlistFormat';
+import { brokerToday } from '../watchlist/useSignalDetail';
+import { CLOSED_DAYS, type SwingExit, type SwingTrade } from './useSwingTrades';
+import { dayText, daysBetween, mfeText, priceText, stampText } from './swingFormat';
+import styles from './SwingTables.module.css';
+
+interface SwingTablesProps {
+  open: SwingTrade[];
+  closed: SwingTrade[];
+  loading: boolean;
+}
+
+const EXIT_CLASS: Record<SwingExit, string> = { stop: styles.down, tp: styles.up, ema: styles.exitEma };
+
+const rowKey = (trade: SwingTrade): string => String(trade.id);
+const newestFirst = (at: (trade: SwingTrade) => string | null) => (a: SwingTrade, b: SwingTrade): number =>
+  Date.parse(at(b) ?? '') - Date.parse(at(a) ?? '');
+
+function Side({ trade }: { trade: SwingTrade }) {
+  return <span className={trade.direction === 'buy' ? styles.up : styles.down}>{trade.direction.toUpperCase()}</span>;
+}
+
+function SignedR({ r }: { r: number | null }) {
+  return <span className={r === null || r === 0 ? undefined : r > 0 ? styles.up : styles.down}>{rText(r)}</span>;
+}
+
+function Exit({ trade }: { trade: SwingTrade }) {
+  if (!trade.exitReason) return null;
+  return <span className={EXIT_CLASS[trade.exitReason]}>{trade.exitReason.toUpperCase()}</span>;
+}
+
+const SHARED_COLUMNS: TableColumn<SwingTrade>[] = [
+  { key: 'symbol', label: 'Pair', mono: true, render: t => t.symbol },
+  { key: 'broker', label: 'Broker', render: t => <span className={styles.muted}>{t.broker.toUpperCase()}</span> },
+  { key: 'side', label: 'Side', mono: true, render: t => <Side trade={t} /> },
+  { key: 'd1', label: 'D1', mono: true, render: t => t.d1Case },
+  { key: 'entryAt', label: 'Entry at', mono: true, render: t => stampText(t.entryAt) },
+];
+
+const openColumns = (today: string): TableColumn<SwingTrade>[] => [
+  ...SHARED_COLUMNS,
+  { key: 'entry', label: 'Entry', align: 'right', mono: true, render: t => priceText(t.symbol, t.entryPrice) },
+  { key: 'stop', label: 'Stop', align: 'right', mono: true, render: t => priceText(t.symbol, t.stop) },
+  { key: 'tp', label: 'TP', align: 'right', mono: true, render: t => targetLabel(t.tp) },
+  { key: 'r', label: 'R now', align: 'right', mono: true, render: t => <SignedR r={t.r} /> },
+  { key: 'mfe', label: 'MFE', align: 'right', mono: true, render: t => mfeText(t.mfeR) },
+  { key: 'days', label: 'Days', align: 'right', mono: true, render: t => daysBetween(t.entryAt, today) },
+];
+
+const CLOSED_COLUMNS: TableColumn<SwingTrade>[] = [
+  ...SHARED_COLUMNS,
+  { key: 'exitAt', label: 'Exit at', mono: true, render: t => (t.exitAt ? stampText(t.exitAt) : '—') },
+  { key: 'exit', label: 'Exit', mono: true, render: t => <Exit trade={t} /> },
+  { key: 'r', label: 'R', align: 'right', mono: true, render: t => <SignedR r={t.r} /> },
+  { key: 'mfe', label: 'MFE', align: 'right', mono: true, render: t => mfeText(t.mfeR) },
+];
+
+function SwingCard({ trade, today }: { trade: SwingTrade; today: string }) {
+  const days = daysBetween(trade.entryAt, trade.exitAt ?? today);
+  return (
+    <div className={styles.card}>
+      <div className={styles.cardTop}>
+        <span className={styles.cardPair}>{trade.symbol}</span>
+        <span className={styles.cardBroker}>{trade.broker.toUpperCase()}</span>
+        <Side trade={trade} />
+        {trade.exitAt
+          ? <span><Exit trade={trade} /> <span className={styles.muted}>{dayText(trade.exitAt)}</span></span>
+          : <span className={styles.muted}>{trade.d1Case}</span>}
+        <span className={styles.cardR}><SignedR r={trade.r} /></span>
+      </div>
+      <div><span className={styles.fieldLabel}>Entry</span>{priceText(trade.symbol, trade.entryPrice)}</div>
+      <div><span className={styles.fieldLabel}>Stop</span>{priceText(trade.symbol, trade.stop)}</div>
+      <div><span className={styles.fieldLabel}>MFE · Days</span>{mfeText(trade.mfeR)} · {days}</div>
+    </div>
+  );
+}
+
+function TradesSection({ title, mark, children }: { title: string; mark?: ReactNode; children: ReactNode }) {
+  return (
+    <section>
+      <div className={styles.heading}>
+        <h2 className={styles.title}>{title}</h2>
+        {mark}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+// Spec 100: the swing watchlist, the open trades with their live R and the ones closed lately.
+export function SwingTables({ open, closed, loading }: SwingTablesProps) {
+  if (loading) return <Loading />;
+  const today = brokerToday();
+  const renderCard = (trade: SwingTrade) => <SwingCard trade={trade} today={today} />;
+
+  return (
+    <div className={styles.tables}>
+      <TradesSection
+        title={`Open · ${open.length}`}
+        mark={<span className={styles.live}><StatusDot state="ok" /> live</span>}
+      >
+        <Table
+          columns={openColumns(today)}
+          rows={[...open].sort(newestFirst(t => t.entryAt))}
+          rowKey={rowKey}
+          renderCard={renderCard}
+          empty={<EmptyState>No open swing trade on these pairs.</EmptyState>}
+        />
+      </TradesSection>
+      <TradesSection title={`Closed · last ${CLOSED_DAYS} days · ${closed.length}`}>
+        <Table
+          columns={CLOSED_COLUMNS}
+          rows={[...closed].sort(newestFirst(t => t.exitAt))}
+          rowKey={rowKey}
+          renderCard={renderCard}
+          empty={<EmptyState>No swing trade closed in the last {CLOSED_DAYS} days on these pairs.</EmptyState>}
+        />
+      </TradesSection>
+    </div>
+  );
+}

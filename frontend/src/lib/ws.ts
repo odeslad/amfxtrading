@@ -1,3 +1,5 @@
+import { subscriptionFrame } from './subscriptionFrame';
+
 const API_BASE: string = import.meta.env.VITE_API_BASE ?? '';
 
 const WS_BASE = API_BASE.startsWith('/')
@@ -20,23 +22,17 @@ let hasOpened = false;
 
 // Tick subscription (spec 041): the backend sends ticks only for the broker/symbol pairs
 // declared here. Components add and remove their pair; the union goes out as one
-// `subscribe` frame whenever it changes and again on every (re)connect.
+// `subscribe` frame whenever it changes and again on every (re)connect. The same frame
+// carries the swing flag (spec 100) while any component wants the live open swing trades.
 const tickRefs = new Map<string, number>();
+let swingRefs = 0;
 let lastSent: string | null = null;
 let flushScheduled = false;
-
-function subscriptionFrame(): string {
-  const ticks = [...tickRefs.keys()].map(key => {
-    const at = key.lastIndexOf('|');
-    return { broker: key.slice(0, at), symbol: key.slice(at + 1) };
-  });
-  return JSON.stringify({ type: 'subscribe', ticks });
-}
 
 function flushSubscription() {
   flushScheduled = false;
   if (!socket || socket.readyState !== WebSocket.OPEN) return;
-  const frame = subscriptionFrame();
+  const frame = subscriptionFrame(tickRefs.keys(), swingRefs > 0);
   if (frame === lastSent) return;
   socket.send(frame);
   lastSent = frame;
@@ -59,6 +55,16 @@ export function removeTickSubscription(broker: string, symbol: string) {
   const count = tickRefs.get(key) ?? 0;
   if (count <= 1) tickRefs.delete(key);
   else tickRefs.set(key, count - 1);
+  scheduleFlush();
+}
+
+export function addSwingSubscription() {
+  swingRefs += 1;
+  scheduleFlush();
+}
+
+export function removeSwingSubscription() {
+  swingRefs = Math.max(0, swingRefs - 1);
   scheduleFlush();
 }
 

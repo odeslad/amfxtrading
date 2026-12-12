@@ -10,7 +10,7 @@ import { crossedFrom, DAY_START_HOUR, hourLabel, rowKey, withTarget } from './wa
 import { anyTp, signalTp } from '../strategies/tpCase';
 import type { WatchlistRow } from './useWatchlist';
 import { inVariant } from '../strategies/crosses';
-import { useStrategies, type Strategy, type Variant } from '../../lib/useStrategies';
+import { SWING_ID, useStrategies, type Strategy, type Variant } from '../../lib/useStrategies';
 import { inPause } from '../strategies/strategyRules';
 import { useDeskVariant } from '../strategies/useDeskVariant';
 import { StrategyBar } from '../strategies/StrategyBar';
@@ -20,6 +20,9 @@ import { StrategySettingsPanel } from '../strategies/StrategySettingsPanel';
 import { SignalDetailPanel } from './SignalDetailPanel';
 import { brokerToday, type DetailQuery } from './useSignalDetail';
 import { WatchlistStats } from './stats/WatchlistStats';
+import { useSwingTrades } from '../swing/useSwingTrades';
+import { SwingTables } from '../swing/SwingTables';
+import { totalR as swingTotalR } from '../swing/swingFormat';
 import styles from './WatchlistPage.module.css';
 
 type WatchlistTab = 'watchlist' | 'stats';
@@ -30,6 +33,15 @@ const TABS: TabItem<WatchlistTab>[] = [
 ];
 
 const ALL_BROKERS = '';
+
+function Total({ label, r }: { label: string; r: number }) {
+  return (
+    <span className={styles.total}>
+      <span className={styles.label}>{label}</span>
+      <span className={r > 0 ? styles.up : r < 0 ? styles.down : undefined}>{r > 0 ? '+' : ''}{r.toFixed(2)}R</span>
+    </span>
+  );
+}
 
 // The row counting only the signals the variant trades (from its hour, outside the strategy's pause),
 // each closed at the TP of its case against the pair's D1 trend if it reached it (spec 095).
@@ -66,11 +78,22 @@ export function WatchlistPage() {
   const [variantsOpen, setVariantsOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const fromHour = variant?.fromHour ?? DAY_START_HOUR;
+  const isSwing = strategy?.id === SWING_ID;
+  const swing = useSwingTrades(isSwing && tab === 'watchlist');
 
-  const visible = rows.filter(row => isBrokerVisible(visibility, row.broker) && isSymbolVisible(visibility, row.broker, row.symbol));
-  const brokers = [...new Set(visible.map(row => row.broker))].sort((a, b) => a.localeCompare(b));
+  const inView = <T extends { broker: string; symbol: string }>(items: T[]): T[] =>
+    items.filter(item => isBrokerVisible(visibility, item.broker) && isSymbolVisible(visibility, item.broker, item.symbol));
+  const visible = inView(rows);
+  const swingVisible = { open: inView(swing.open), closed: inView(swing.closed) };
+  const brokerSource = isSwing ? [...swingVisible.open, ...swingVisible.closed] : visible;
+  const brokers = [...new Set(brokerSource.map(item => item.broker))].sort((a, b) => a.localeCompare(b));
   const selected = brokers.includes(broker) ? broker : ALL_BROKERS;
-  const filtered = selected === ALL_BROKERS ? visible : visible.filter(row => row.broker === selected);
+  const ofBroker = <T extends { broker: string }>(items: T[]): T[] =>
+    (selected === ALL_BROKERS ? items : items.filter(item => item.broker === selected));
+  const filtered = ofBroker(visible);
+  const swingOf = (trades: typeof swing.open) => (variant ? ofBroker(trades).filter(t => inVariant(variant, t.symbol)) : []);
+  const swingOpen = swingOf(swingVisible.open);
+  const swingClosed = swingOf(swingVisible.closed);
   const shown = strategy && variant ? filtered.filter(row => inVariant(variant, row.symbol)).map(row => rowFrom(row, strategy, variant)) : [];
   const pausedCount = strategy ? filtered.reduce((n, row) => n + row.daySignals.filter(s => inPause(s.crossAt, strategy.settings.pauseFrom, strategy.settings.pauseTo)).length, 0) : 0;
   const totalR = Math.round(shown.reduce((sum, row) => sum + (row.dayR ?? 0), 0) * 100) / 100;
@@ -79,14 +102,20 @@ export function WatchlistPage() {
 
   const brokerFilter = tab === 'watchlist' && (
     <div className={styles.filters}>
-    <label className={styles.field}>
-      <span className={styles.label}>Day</span>
-      <IsoDateInput size="sm" value={day} onChange={next => next && setDay(next)} aria-label="Day" />
-    </label>
-    <span className={styles.total}>
-      <span className={styles.label}>Total</span>
-      <span className={totalR > 0 ? styles.up : totalR < 0 ? styles.down : undefined}>{totalR > 0 ? '+' : ''}{totalR.toFixed(2)}R</span>
-    </span>
+    {isSwing ? (
+      <>
+        <Total label="Open" r={swingTotalR(swingOpen)} />
+        <Total label="Closed 7d" r={swingTotalR(swingClosed)} />
+      </>
+    ) : (
+      <>
+        <label className={styles.field}>
+          <span className={styles.label}>Day</span>
+          <IsoDateInput size="sm" value={day} onChange={next => next && setDay(next)} aria-label="Day" />
+        </label>
+        <Total label="Total" r={totalR} />
+      </>
+    )}
     <label className={styles.field}>
       <span className={styles.label}>Broker</span>
       <Select size="sm" value={selected} onChange={e => setBroker(e.target.value)}>
@@ -123,7 +152,9 @@ export function WatchlistPage() {
           api={strategiesApi}
         />
       )}
-      {!strategy || !variant ? null : tab === 'watchlist' ? (
+      {!strategy || !variant ? null : tab === 'watchlist' && isSwing ? (
+        <SwingTables open={swingOpen} closed={swingClosed} loading={swing.loading} />
+      ) : tab === 'watchlist' ? (
         <>
           <div className={splitView ? styles.listPane : undefined}>
           <WatchlistTable
