@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ConfirmDialog, Hint, Row, Section, Select, SidePanel } from '../../shared/ui';
 import { errorMessage } from '../../lib/api';
-import type { Strategy, StrategySettings, UseStrategies } from '../../lib/useStrategies';
+import { SWING_ID, type Strategy, type StrategySettings, type UseStrategies } from '../../lib/useStrategies';
 import { TARGETS } from '../watchlist/watchlistFormat';
 import {
   PAUSE_FROM_OPTIONS, PAUSE_TO_OPTIONS, SPREAD_RATIO_OPTIONS, SPREAD_WINDOW_OPTIONS, clockLabel, ratioLabel, targetLabel,
@@ -25,6 +25,13 @@ interface PendingChange {
 }
 
 const APPLIES_TO_ALL = 'Applies to every engine account from its next signal, and recomputes the watchlist and its Stats.';
+const SWING_RECOMPUTES = 'Recomputes every swing trade and its Stats (about a minute); the watchlist reloads when it ends.';
+const SWING_KEPT = 'Saved with the strategy. The swing trades shown here do not change.';
+// Spec 100: Swing takes its trend's side only, so it has the two "with" TPs.
+const SWING_TP_CASES = [
+  { case: 'with_strong', key: 'tpWithStrong', label: 'Strong trend', example: 'D1 strongly bullish or bearish' },
+  { case: 'with_normal', key: 'tpWithNormal', label: 'Normal trend', example: 'D1 bullish or bearish' },
+] as const;
 const RECOMPUTES = 'Applies to the watchlist and every engine account from the next M5 close, and recomputes the stored watchlist days and their Stats.';
 
 // Spec 095: the strategy's own settings, apart from its variants; every change is confirmed,
@@ -33,6 +40,10 @@ export function StrategySettingsPanel({ open, onClose, strategy, api }: Strategy
   const [pending, setPending] = useState<PendingChange | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { settings } = strategy;
+  const isSwing = strategy.id === SWING_ID;
+  const tpCases = isSwing ? SWING_TP_CASES : TP_CASES;
+  const tpNote = isSwing ? SWING_RECOMPUTES : APPLIES_TO_ALL;
+  const spreadNote = isSwing ? SWING_KEPT : APPLIES_TO_ALL;
 
   const ask = (label: string, text: string, patch: Partial<StrategySettings>, description = APPLIES_TO_ALL) => setPending({ label, text, patch, description });
   const handleConfirm = () => {
@@ -45,24 +56,26 @@ export function StrategySettingsPanel({ open, onClose, strategy, api }: Strategy
   return (
     <SidePanel open={open} title={`${strategy.name} · settings`} onClose={onClose} width="wide">
       <div className={styles.body}>
-        <EmaPeriodsSection periods={settings} recompute={strategy.recompute} onChange={(label, text, patch) => ask(label, text, patch, RECOMPUTES)} />
+        <EmaPeriodsSection periods={settings} recompute={strategy.recompute} swing={isSwing} onChange={(label, text, patch) => ask(label, text, patch, isSwing ? SWING_RECOMPUTES : RECOMPUTES)} />
         <Section title="Take profit · by the D1 trend" accent="neutral">
-          {TP_CASES.map(c => (
+          {tpCases.map(c => (
             <Row key={c.case} label={c.label} hint={c.example} htmlFor={`tp-${c.case}`}>
               <Select
                 id={`tp-${c.case}`}
                 size="sm"
                 value={settings[c.key]}
-                onChange={e => { const tp = Number(e.target.value); ask(c.label, targetLabel(tp), { [c.key]: tp }); }}
+                onChange={e => { const tp = Number(e.target.value); ask(c.label, targetLabel(tp), { [c.key]: tp }, tpNote); }}
               >
                 {TARGETS.map(t => <option key={t} value={t}>{targetLabel(t)}</option>)}
               </Select>
             </Row>
           ))}
-          <Hint>Sells mirror it. Off: exit by stop, next signal or 22:45.</Hint>
+          <Hint>{isSwing ? 'Off: exit by stop or by the H1 EMA only.' : 'Sells mirror it. Off: exit by stop, next signal or 22:45.'}</Hint>
         </Section>
 
-        <Section title="Session" accent="neutral">
+        <Section title={isSwing ? 'Spread filter' : 'Session'} accent="neutral">
+          {!isSwing && (
+          <>
           <Row label="Pause from" htmlFor="strategy-pause-from">
             <Select id="strategy-pause-from" size="sm" value={settings.pauseFrom} onChange={e => { const v = Number(e.target.value); ask('Pause from', clockLabel(v), { pauseFrom: v }); }}>
               {PAUSE_FROM_OPTIONS.map(m => <option key={m} value={m}>{clockLabel(m)}</option>)}
@@ -73,17 +86,19 @@ export function StrategySettingsPanel({ open, onClose, strategy, api }: Strategy
               {PAUSE_TO_OPTIONS.map(m => <option key={m} value={m}>{clockLabel(m)}</option>)}
             </Select>
           </Row>
+          </>
+          )}
           <Row label="Spread filter" htmlFor="strategy-spread">
-            <Select id="strategy-spread" size="sm" value={settings.spreadRatio} onChange={e => { const v = Number(e.target.value); ask('Spread filter', ratioLabel(v), { spreadRatio: v }); }}>
+            <Select id="strategy-spread" size="sm" value={settings.spreadRatio} onChange={e => { const v = Number(e.target.value); ask('Spread filter', ratioLabel(v), { spreadRatio: v }, spreadNote); }}>
               {SPREAD_RATIO_OPTIONS.map(r => <option key={r} value={r}>{ratioLabel(r)}</option>)}
             </Select>
           </Row>
           <Row label="Spread window" htmlFor="strategy-window">
-            <Select id="strategy-window" size="sm" value={settings.spreadWindow} onChange={e => { const v = Number(e.target.value); ask('Spread window', `${v} min`, { spreadWindow: v }); }}>
+            <Select id="strategy-window" size="sm" value={settings.spreadWindow} onChange={e => { const v = Number(e.target.value); ask('Spread window', `${v} min`, { spreadWindow: v }, spreadNote); }}>
               {SPREAD_WINDOW_OPTIONS.map(w => <option key={w} value={w}>{w} min</option>)}
             </Select>
           </Row>
-          <Hint>The spread filter only applies to the engine; the watchlist has no spread history.</Hint>
+          <Hint>{isSwing ? 'The spread filter is kept for the engine; the swing trades shown here are computed without it.' : 'The spread filter only applies to the engine; the watchlist has no spread history.'}</Hint>
         </Section>
         {error && <Hint tone="error">{error}</Hint>}
       </div>

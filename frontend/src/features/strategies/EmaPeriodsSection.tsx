@@ -6,6 +6,8 @@ import styles from './EmaPeriodsSection.module.css';
 interface EmaPeriodsSectionProps {
   periods: EmaPeriods;
   recompute: RecomputeStatus | null;
+  /** Spec 100: Swing has no M5 EMAs and recomputes its trades pair by pair. */
+  swing?: boolean;
   onChange: (label: string, text: string, patch: Partial<EmaPeriods>) => void;
 }
 
@@ -22,6 +24,11 @@ const TIMEFRAMES: Timeframe[] = [
   { label: 'M5', hint: 'Signal', fast: 'm5Fast', slow: 'm5Slow' },
 ];
 
+const SWING_TIMEFRAMES: Timeframe[] = [
+  TIMEFRAMES[0],
+  { label: 'H1', hint: 'Signal and exit', fast: 'h1Fast', slow: 'h1Slow' },
+];
+
 const MIN_PERIOD = 2;
 const MAX_PERIOD = 500;
 
@@ -29,7 +36,7 @@ const validPeriod = (value: number): boolean => Number.isInteger(value) && value
 
 // Spec 097: the fast and slow EMA of each timeframe; a change is confirmed by the panel and
 // recomputes the watchlist, whose progress shows here.
-export function EmaPeriodsSection({ periods, recompute, onChange }: EmaPeriodsSectionProps) {
+export function EmaPeriodsSection({ periods, recompute, swing = false, onChange }: EmaPeriodsSectionProps) {
   const [error, setError] = useState<string | null>(null);
   const [resetKey, setResetKey] = useState(0);
 
@@ -44,12 +51,16 @@ export function EmaPeriodsSection({ periods, recompute, onChange }: EmaPeriodsSe
     if (!refused) onChange(`${tf.label} EMAs`, `${next[tf.fast]} / ${next[tf.slow]}`, { [key]: value });
   };
 
+  const timeframes = swing ? SWING_TIMEFRAMES : TIMEFRAMES;
+  const progressText = recompute && (swing
+    ? `Recomputing the swing trades · ${recompute.done} / ${recompute.total} pairs`
+    : `Recomputing the watchlist · ${recompute.done} / ${recompute.total} days`);
   const percent = recompute && recompute.total > 0 ? (recompute.done / recompute.total) * 100 : 0;
 
   return (
     <Section title="EMAs" accent="orange">
       <div className={styles.head}><span>Fast</span><span>Slow</span></div>
-      {TIMEFRAMES.map(tf => (
+      {timeframes.map(tf => (
         <Row key={tf.label} label={tf.label} hint={tf.hint} htmlFor={`ema-${tf.fast}`}>
           <span className={styles.pair}>
             {[tf.fast, tf.slow].map(key => (
@@ -70,10 +81,10 @@ export function EmaPeriodsSection({ periods, recompute, onChange }: EmaPeriodsSe
       {error && <Hint tone="error">{error}</Hint>}
       {recompute ? (
         <div className={styles.progress}>
-          <span className={styles.progressText}>Recomputing the watchlist · {recompute.done} / {recompute.total} days</span>
+          <span className={styles.progressText}>{progressText}</span>
           <ProgressBar value={percent} />
         </div>
-      ) : <Hint>Changing them recomputes the watchlist and its Stats, as far back as the M5 candles go.</Hint>}
+      ) : <Hint>{swing ? 'Changing them recomputes every swing trade and its Stats (about a minute).' : 'Changing them recomputes the watchlist and its Stats, as far back as the M5 candles go.'}</Hint>}
     </Section>
   );
 }

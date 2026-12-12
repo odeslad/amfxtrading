@@ -3,7 +3,7 @@ import { IconButton, LinkButton, Select } from '../../shared/ui';
 import { IconSettings } from '../../shared/ui/icons';
 import { targetLabel } from '../engine/engineOptions';
 import { TP_CASES } from './tpCase';
-import type { Strategy } from '../../lib/useStrategies';
+import { SWING_ID, type Strategy } from '../../lib/useStrategies';
 import { pauseText, spreadText } from './strategyRules';
 import styles from './StrategyBar.module.css';
 
@@ -19,7 +19,9 @@ interface StrategyBarProps {
 export function StrategyBar({ strategies, strategy, onStrategy, onSettings, children }: StrategyBarProps) {
   const [rulesOpen, setRulesOpen] = useState(false);
   const tps = TP_CASES.map(c => targetLabel(strategy.settings[c.key])).join(' / ');
-  const legend = [...strategy.legend, `D1 EMA ${strategy.settings.d1Fast} / ${strategy.settings.d1Slow}`, `TP ${tps}`, `Pause ${pauseText(strategy.settings)}`, `Spread ${spreadText(strategy.settings)}`];
+  const spread = `Spread ${spreadText(strategy.settings)}`;
+  // Spec 100: the Swing legend already names its own EMAs and TPs; it has no pause.
+  const legend = strategy.id === SWING_ID ? [...strategy.legend, spread] : [...strategy.legend, `D1 EMA ${strategy.settings.d1Fast} / ${strategy.settings.d1Slow}`, `TP ${tps}`, `Pause ${pauseText(strategy.settings)}`, spread];
 
   return (
     <div className={styles.bar}>

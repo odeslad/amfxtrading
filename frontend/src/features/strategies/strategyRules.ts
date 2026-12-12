@@ -24,6 +24,7 @@ export const pauseText = (s: StrategySettings): string => pauseLabel(s.pauseFrom
 
 export const spreadText = (s: StrategySettings): string => spreadLabel(s.spreadRatio, s.spreadWindow);
 
-export const variantText = (v: Variant): string =>
-  `${v.name} · From ${String(v.fromHour).padStart(2, '0')}`;
+// A swing variant has no From hour (spec 100): its pairs count instead.
+export const variantText = (v: Variant, withFrom = true): string =>
+  (withFrom ? `${v.name} · From ${String(v.fromHour).padStart(2, '0')}` : `${v.name} · ${v.pairs.length} ${v.pairs.length === 1 ? 'pair' : 'pairs'}`);
 

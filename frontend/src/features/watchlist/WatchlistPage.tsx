@@ -142,7 +142,7 @@ export function WatchlistPage() {
       <Tabs tabs={TABS} active={tab} onChange={selectTab} label="Watchlist" actions={brokerFilter || undefined} />
       {strategy && variant ? (
         <StrategyBar strategies={strategies} strategy={strategy} onStrategy={setStrategyId} onSettings={() => setSettingsOpen(true)}>
-          <VariantPicker variants={strategy.variants} value={variant.id} onChange={chooseVariant} onEdit={() => setVariantsOpen(true)} />
+          <VariantPicker variants={strategy.variants} value={variant.id} onChange={chooseVariant} onEdit={() => setVariantsOpen(true)} withFrom={!isSwing} />
         </StrategyBar>
       ) : <Loading />}
       {strategy && <StrategySettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} strategy={strategy} api={strategiesApi} />}
