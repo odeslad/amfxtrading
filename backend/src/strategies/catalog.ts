@@ -37,7 +37,7 @@ export const STRATEGIES: StrategyType[] = [
       `TP: ${tpText(p.tpWithStrong)} on a strong D1 case, ${tpText(p.tpWithNormal)} on a normal one`,
       `Exit: the TP, or an H1 close beyond EMA ${p.h1Slow} after two higher daily lows`,
     ],
-    listed: false,
+    listed: true,
   },
 ];
 

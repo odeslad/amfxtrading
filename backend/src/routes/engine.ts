@@ -5,7 +5,8 @@ import { bodyRecord } from '../middleware/parse';
 import { config } from '../config';
 import { db } from '../db/client';
 import { getMasterOn } from '../engine/engine';
-import { getAccountsSettings, saveAccountExecution, variantExists } from '../strategies/store';
+import { getAccountsSettings, saveAccountExecution, variantStrategy } from '../strategies/store';
+import { DAY_TRADING } from '../strategies/catalog';
 import { CROSSES } from '../strategies/catalog';
 import { notifyStrategies } from './strategies';
 import {
@@ -81,11 +82,17 @@ export function parseAccountExecution(raw: unknown): { on: boolean; variantId: n
   return { on, variantId, spreadSaving, riskPct: oneOf(body, 'riskPct', RISK_OPTIONS) };
 }
 
+// Spec 100: the engine trades day trading only, so an account never takes another strategy's variant.
+export function checkEngineVariant(variantId: number, strategy: string | null): void {
+  if (strategy === null) throw new BadRequest(`unknown variant ${variantId}`);
+  if (strategy !== DAY_TRADING) throw new BadRequest(`variant ${variantId} is not a day trading variant: the engine trades day trading only`);
+}
+
 router.put('/accounts/:broker', asyncRoute(async (req, res) => {
   const broker = String(req.params.broker);
   if (!knownBrokers().includes(broker)) throw new NotFound(`unknown broker ${broker}`);
   const execution = parseAccountExecution(req.body);
-  if (!(await variantExists(execution.variantId))) throw new BadRequest(`unknown variant ${execution.variantId}`);
+  checkEngineVariant(execution.variantId, await variantStrategy(execution.variantId));
   await saveAccountExecution(broker, execution);
   void recordEngineEvent({ broker, action: 'settings', detail: `${execution.on ? 'On' : 'Off'} · variant ${execution.variantId} · Risk ${execution.riskPct}% · spread saving ${execution.spreadSaving ? 'on' : 'off'}` });
   notifyStrategies();

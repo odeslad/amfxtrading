@@ -114,8 +114,9 @@ export async function deleteVariant(strategy: string, id: number): Promise<Varia
   return 'ok';
 }
 
-export async function variantExists(id: number): Promise<boolean> {
-  return (await db.strategyVariant.count({ where: { id } })) > 0;
+// The strategy a variant belongs to, null when there is no such variant.
+export async function variantStrategy(id: number): Promise<string | null> {
+  return (await db.strategyVariant.findUnique({ where: { id }, select: { strategy: true } }))?.strategy ?? null;
 }
 
 export async function saveAccountExecution(broker: string, execution: ExecutionSettings & { variantId: number }): Promise<void> {

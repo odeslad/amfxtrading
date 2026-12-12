@@ -115,8 +115,8 @@ describe('afterSettingsChange (spec 099)', () => {
 });
 
 describe('the swing catalog entry (spec 099)', () => {
-  it('is unlisted, with H1 20/50 defaults and the TPs off', () => {
-    expect(strategyOf('swing')?.listed).toBe(false);
+  it('is listed (spec 100), with H1 20/50 defaults and the TPs off', () => {
+    expect(strategyOf('swing')?.listed).toBe(true);
     expect(SWING_DEFAULTS).toMatchObject({ h1Fast: 20, h1Slow: 50, d1Fast: 50, d1Slow: 200, tpWithStrong: 0, tpWithNormal: 0 });
   });
 });
