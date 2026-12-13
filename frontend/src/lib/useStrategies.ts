@@ -28,6 +28,8 @@ export type StopPlacement = 'candle' | 'ema';
 
 export interface StrategySettings extends EmaPeriods {
   stopPlacement: StopPlacement;   // spec 106: read by swing only
+  emaGapMin?: number | null;      // spec 107: pips, read by swing only; null = no limit
+  emaGapMax?: number | null;
   pauseFrom: number;
   pauseTo: number;
   spreadRatio: number;

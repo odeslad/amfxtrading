@@ -8,6 +8,7 @@ import {
 } from '../engine/engineOptions';
 import { TP_CASES } from './tpCase';
 import { EmaPeriodsSection } from './EmaPeriodsSection';
+import { EmaGapSection } from './EmaGapSection';
 import styles from './VariantsPanel.module.css';
 
 interface StrategySettingsPanelProps {
@@ -67,6 +68,15 @@ export function StrategySettingsPanel({ open, onClose, strategy, api }: Strategy
     <SidePanel open={open} title={`${strategy.name} · settings`} onClose={onClose} width="wide">
       <div className={styles.body}>
         <EmaPeriodsSection periods={settings} recompute={strategy.recompute} swing={isSwing} onChange={(label, text, patch) => ask(label, text, patch, isSwing ? SWING_RECOMPUTES : RECOMPUTES)} />
+        {isSwing && (
+          <EmaGapSection
+            min={settings.emaGapMin ?? null}
+            max={settings.emaGapMax ?? null}
+            fast={settings.h1Fast}
+            slow={settings.h1Slow}
+            onChange={(label, text, patch) => ask(label, text, patch, SWING_RECOMPUTES)}
+          />
+        )}
         {isSwing && (
           <Section title="Stop" accent="neutral">
             <Row label="Placement" hint="Where a signal's stop goes">
