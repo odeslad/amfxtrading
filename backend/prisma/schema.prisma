@@ -560,6 +560,8 @@ model StrategySettings {
   h1Slow          Int      @default(48)
   m5Fast          Int      @default(12)
   m5Slow          Int      @default(24)
+  // spec 106: where a swing signal's stop goes, "candle" | "ema"; day trading does not read it
+  stopPlacement   String   @default("candle")
   updatedAt       DateTime @default(now()) @updatedAt
 
   @@map("strategy_settings")
@@ -632,6 +634,7 @@ model SwingTrade {
   exitReason String? // "stop" | "tp" | "ema"
   r          Float?
   mfeR       Float
+  maeR       Float    @default(0) // spec 106: the furthest against before the MFE, in R (zero or negative)
   periods    String // the settings key it was computed with
 
   @@index([broker, symbol])
