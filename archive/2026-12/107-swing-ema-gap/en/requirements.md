@@ -1,6 +1,6 @@
 # 107 — Swing EMA gap filter
 
-> Status: **draft**
+> Status: **closed**
 > Epic: [strategies](../../../epics/strategies/concept.md)
 > Parent: [106-swing-stop-placement](../../../archive/2026-12/106-swing-stop-placement/en/requirements.md)
 
