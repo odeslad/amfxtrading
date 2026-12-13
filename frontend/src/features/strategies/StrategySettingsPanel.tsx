@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { ConfirmDialog, Hint, Row, Section, Select, SidePanel } from '../../shared/ui';
+import { ConfirmDialog, Hint, Row, Section, Segmented, Select, SidePanel, type SegmentOption } from '../../shared/ui';
 import { errorMessage } from '../../lib/api';
-import { SWING_ID, type Strategy, type StrategySettings, type UseStrategies } from '../../lib/useStrategies';
+import { SWING_ID, type StopPlacement, type Strategy, type StrategySettings, type UseStrategies } from '../../lib/useStrategies';
 import { TARGETS } from '../watchlist/watchlistFormat';
 import {
   PAUSE_FROM_OPTIONS, PAUSE_TO_OPTIONS, SPREAD_RATIO_OPTIONS, SPREAD_WINDOW_OPTIONS, clockLabel, ratioLabel, targetLabel,
@@ -32,6 +32,15 @@ const SWING_TP_CASES = [
   { case: 'with_strong', key: 'tpWithStrong', label: 'Strong trend', example: 'D1 strongly bullish or bearish' },
   { case: 'with_normal', key: 'tpWithNormal', label: 'Normal trend', example: 'D1 bullish or bearish' },
 ] as const;
+// Spec 106: where a swing signal's stop goes.
+const STOP_OPTIONS: SegmentOption<StopPlacement>[] = [
+  { value: 'candle', label: 'Candle' },
+  { value: 'ema', label: 'EMA' },
+];
+const STOP_LABEL: Record<StopPlacement, string> = { candle: 'Candle', ema: 'EMA' };
+const stopHint = (placement: StopPlacement, fast: number): string => (placement === 'ema'
+  ? `EMA: the value of EMA ${fast} at its last valley before the cross (at its peak, for a sell). Closer than the candles: more R per trade, more stops.`
+  : `Candle: the lowest low of the five H1 candles centred on the last valley of EMA ${fast} before the cross: its candle, two before and two after (the highest high around its peak, for a sell).`);
 const RECOMPUTES = 'Applies to the watchlist and every engine account from the next M5 close, and recomputes the stored watchlist days and their Stats.';
 
 // Spec 095: the strategy's own settings, apart from its variants; every change is confirmed,
@@ -44,6 +53,7 @@ export function StrategySettingsPanel({ open, onClose, strategy, api }: Strategy
   const tpCases = isSwing ? SWING_TP_CASES : TP_CASES;
   const tpNote = isSwing ? SWING_RECOMPUTES : APPLIES_TO_ALL;
   const spreadNote = isSwing ? SWING_KEPT : APPLIES_TO_ALL;
+  const stopPlacement = settings.stopPlacement ?? 'candle';
 
   const ask = (label: string, text: string, patch: Partial<StrategySettings>, description = APPLIES_TO_ALL) => setPending({ label, text, patch, description });
   const handleConfirm = () => {
@@ -57,6 +67,20 @@ export function StrategySettingsPanel({ open, onClose, strategy, api }: Strategy
     <SidePanel open={open} title={`${strategy.name} · settings`} onClose={onClose} width="wide">
       <div className={styles.body}>
         <EmaPeriodsSection periods={settings} recompute={strategy.recompute} swing={isSwing} onChange={(label, text, patch) => ask(label, text, patch, isSwing ? SWING_RECOMPUTES : RECOMPUTES)} />
+        {isSwing && (
+          <Section title="Stop" accent="neutral">
+            <Row label="Placement" hint="Where a signal's stop goes">
+              <Segmented
+                label="Stop placement"
+                size="sm"
+                options={STOP_OPTIONS}
+                value={stopPlacement}
+                onChange={placement => { if (placement !== stopPlacement) ask('stop placement', STOP_LABEL[placement], { stopPlacement: placement }, SWING_RECOMPUTES); }}
+              />
+            </Row>
+            <Hint>{stopHint(stopPlacement, settings.h1Fast)}</Hint>
+          </Section>
+        )}
         <Section title="Take profit · by the D1 trend" accent="neutral">
           {tpCases.map(c => (
             <Row key={c.case} label={c.label} hint={c.example} htmlFor={`tp-${c.case}`}>

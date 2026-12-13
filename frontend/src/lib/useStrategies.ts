@@ -24,7 +24,10 @@ export interface RecomputeStatus {
   total: number;
 }
 
+export type StopPlacement = 'candle' | 'ema';
+
 export interface StrategySettings extends EmaPeriods {
+  stopPlacement: StopPlacement;   // spec 106: read by swing only
   pauseFrom: number;
   pauseTo: number;
   spreadRatio: number;
