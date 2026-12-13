@@ -15,6 +15,8 @@ export interface LinePoint {
 
 export const CANDLES_BEFORE = 100;
 export const CANDLES_AFTER = 50;
+// Candles loaded before the visible ones so the EMAs match the server's, which run over the whole history.
+export const EMA_WARMUP = 500;
 const H1_SEC = 3600;
 const MAX_CANDLES = 5000;
 

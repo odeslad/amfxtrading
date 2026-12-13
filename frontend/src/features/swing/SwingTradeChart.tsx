@@ -12,7 +12,8 @@ import styles from './SwingTradePanel.module.css';
 
 interface SwingTradeChartProps {
   trade: SwingTrade;
-  candles: ChartCandle[];
+  candles: ChartCandle[];   // the ones drawn
+  history: ChartCandle[];   // with the warm-up and the weekend candles: what the EMAs run over
   fast: number;
   slow: number;
 }
@@ -66,7 +67,7 @@ function markersOf(trade: SwingTrade, candles: ChartCandle[]): SeriesMarker<Time
 }
 
 // Spec 100: a read-only H1 chart of one swing trade with the strategy's EMAs and its levels.
-export function SwingTradeChart({ trade, candles, fast, slow }: SwingTradeChartProps) {
+export function SwingTradeChart({ trade, candles, history, fast, slow }: SwingTradeChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const { broker, symbol, direction, entryAt, entryPrice, stop, tp, exitAt, exitReason } = trade;
@@ -152,10 +153,11 @@ export function SwingTradeChart({ trade, candles, fast, slow }: SwingTradeChartP
       priceLineVisible: false, lastValueVisible: false,
     });
     series.setData(candles.map(c => ({ ...c, time: c.time as Time })));
+    const drawn = new Set(candles.map(c => c.time));
 
     for (const [period, color] of [[fast, COLOR.orange], [slow, COLOR.blue]] as const) {
       const line = chart.addSeries(LineSeries, { color, lineWidth: 1, priceFormat, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
-      line.setData(toLine(emaLine(candles, period)));
+      line.setData(toLine(emaLine(history, period).filter(point => drawn.has(point.time))));
     }
 
     const level = (price: number, color: string, title: string) =>
@@ -213,7 +215,7 @@ export function SwingTradeChart({ trade, candles, fast, slow }: SwingTradeChartP
     };
     // The trade's live R changes every second: only its levels redraw the chart.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [candles, fast, slow, isOpen, placeQuote, symbol, direction, entryAt, entryPrice, stop, tp, exitAt, exitReason]);
+  }, [candles, history, fast, slow, isOpen, placeQuote, symbol, direction, entryAt, entryPrice, stop, tp, exitAt, exitReason]);
 
   return (
     <div className={styles.chart} role="img" aria-label={`H1 chart of the ${trade.symbol} trade`}>

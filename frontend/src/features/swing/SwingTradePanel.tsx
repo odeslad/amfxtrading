@@ -35,7 +35,7 @@ const signClass = (r: number | null): string | undefined => (r === null || r ===
 // Spec 100: one swing trade, its H1 chart and its numbers. Docked beside the tables on desktop,
 // a bottom sheet of half the screen on mobile.
 export function SwingTradePanel({ trade, h1Fast, h1Slow, onClose }: SwingTradePanelProps) {
-  const { candles, loading, failed } = useSwingCandles(trade);
+  const { candles, history, loading, failed } = useSwingCandles(trade);
   const [width, setWidth] = useLocalStorage('swing.panelWidth', DEFAULT_WIDTH);
   const price = (value: number): string => priceText(trade.symbol, value);
   const riskPips = Math.abs(trade.entryPrice - trade.stop) / pipSize(trade.symbol);
@@ -57,7 +57,7 @@ export function SwingTradePanel({ trade, h1Fast, h1Slow, onClose }: SwingTradePa
           ? <EmptyState>Could not load the H1 candles of this trade. Close the panel and open it again to retry.</EmptyState>
           : candles.length === 0
             ? <EmptyState>There are no stored H1 candles of this pair around the trade.</EmptyState>
-            : <SwingTradeChart trade={trade} candles={candles} fast={h1Fast} slow={h1Slow} />}
+            : <SwingTradeChart trade={trade} candles={candles} history={history} fast={h1Fast} slow={h1Slow} />}
         <dl className={styles.facts}>
           <Fact label="Entry" detail={stampText(trade.entryAt)}>{price(trade.entryPrice)}</Fact>
           <Fact label="Stop" detail={`${riskPips.toFixed(1)} pips`}>{price(trade.stop)}</Fact>
