@@ -109,7 +109,7 @@ export function WatchlistPage() {
     {isSwing ? (
       <>
         <Total label="Open" r={swingTotalR(swingOpen)} />
-        <Total label="Closed 7d" r={swingTotalR(swingClosed)} />
+        <Total label="Closed 3m" r={swingTotalR(swingClosed)} />
       </>
     ) : (
       <>

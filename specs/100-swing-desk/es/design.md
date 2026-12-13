@@ -13,7 +13,7 @@ Swing reutiliza las piezas del desk: el selector de estrategia, la leyenda de re
 ## frontend
 - **`WatchlistPage`.** Se bifurca según la estrategia: day trading se pinta como hoy; Swing pinta `SwingWatchlist`. La página conserva la barra de pestañas, la barra de estrategia, el selector de variante y el filtro de broker. En Swing no hay selector de día, y los totales de las dos tablas van en la barra de pestañas.
 - **`features/swing/`:**
-  - `useSwingTrades`: carga `/swing/open` y `/swing/trades` (últimos 7 días), se suscribe con `swing: true` mientras está montado, aplica `swing_open` y recarga con `swing_trades_updated`.
+  - `useSwingTrades`: carga `/swing/open` y `/swing/trades` (últimos 3 meses; 7 días hasta el 2026-12-13), se suscribe con `swing: true` mientras está montado, aplica `swing_open` y recarga con `swing_trades_updated`.
   - `SwingTables`: las tablas Abiertos y Cerrados (`Table` de `shared/ui`, tarjetas en móvil).
   - `SwingTradePanel`: el detalle del trade. Se abre al lado en escritorio y como hoja inferior en móvil, como New Trade.
   - `SwingTradeChart`: un gráfico pequeño de solo lectura con `lightweight-charts`, con las velas H1, las dos EMAs H1 (`calculateMa`), líneas de precio de entrada, stop y TP, y marcas de entrada y salida.

@@ -34,17 +34,18 @@ interface SwingMessage {
   trades?: SwingTrade[];
 }
 
-export const CLOSED_DAYS = 7;
-const DAY_MS = 86_400_000;
+export const CLOSED_MONTHS = 3;
 const EMPTY: SwingTrade[] = [];
 
 const closedPath = (): string => {
   const to = brokerToday();
-  const from = new Date(Date.parse(to) - CLOSED_DAYS * DAY_MS).toISOString().slice(0, 10);
+  const start = new Date(to);
+  start.setUTCMonth(start.getUTCMonth() - CLOSED_MONTHS);
+  const from = start.toISOString().slice(0, 10);
   return `/swing/trades?${new URLSearchParams({ from, to }).toString()}`;
 };
 
-// Spec 100: the open swing trades and the ones closed in the last 7 days. While `enabled`, the
+// Spec 100: the open swing trades and the ones closed in the last 3 months. While `enabled`, the
 // socket asks for `swing_open` (live R and MFE) and both lists reload on `swing_trades_updated`.
 export function useSwingTrades(enabled: boolean): SwingTrades {
   const [data, setData] = useState<{ open: SwingTrade[]; closed: SwingTrade[] } | null>(null);

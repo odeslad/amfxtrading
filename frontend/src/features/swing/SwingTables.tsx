@@ -1,10 +1,10 @@
-import type { ReactNode } from 'react';
-import { EmptyState, IconButton, Loading, StatusDot, Table, type TableColumn } from '../../shared/ui';
+import { useState, type ReactNode } from 'react';
+import { EmptyState, IconButton, Loading, Pager, StatusDot, Table, type TableColumn } from '../../shared/ui';
 import { IconBulletList } from '../../shared/ui/icons';
 import { targetLabel } from '../engine/engineOptions';
 import { rText } from '../watchlist/watchlistFormat';
 import { brokerToday } from '../watchlist/useSignalDetail';
-import { CLOSED_DAYS, type SwingExit, type SwingTrade } from './useSwingTrades';
+import { CLOSED_MONTHS, type SwingExit, type SwingTrade } from './useSwingTrades';
 import { dayText, daysBetween, maeText, mfeText, priceText, stampText } from './swingFormat';
 import { tradeKey } from './swingChartMath';
 import styles from './SwingTables.module.css';
@@ -32,6 +32,8 @@ function DetailButton({ trade, detailKey, onDetail }: DetailProps & { trade: Swi
 }
 
 const EXIT_CLASS: Record<SwingExit, string> = { stop: styles.down, tp: styles.up, ema: styles.exitEma };
+
+const CLOSED_PAGE_SIZE = 50;
 
 const rowKey = (trade: SwingTrade): string => String(trade.id);
 const newestFirst = (at: (trade: SwingTrade) => string | null) => (a: SwingTrade, b: SwingTrade): number =>
@@ -113,11 +115,17 @@ function TradesSection({ title, mark, children }: { title: string; mark?: ReactN
 
 // Spec 100: the swing watchlist, the open trades with their live R and the ones closed lately.
 export function SwingTables({ open, closed, loading, detailKey, onDetail }: SwingTablesProps) {
+  const [page, setPage] = useState(1);
   if (loading) return <Loading />;
   const today = brokerToday();
   const detail: DetailProps = { detailKey, onDetail };
   const renderCard = (trade: SwingTrade) => <SwingCard trade={trade} today={today} {...detail} />;
   const rowTone = (trade: SwingTrade) => (detailKey === tradeKey(trade) ? 'selected' as const : undefined);
+  const closedSorted = [...closed].sort(newestFirst(t => t.exitAt));
+  const pages = Math.max(1, Math.ceil(closedSorted.length / CLOSED_PAGE_SIZE));
+  const current = Math.min(page, pages);
+  const first = (current - 1) * CLOSED_PAGE_SIZE;
+  const closedPage = closedSorted.slice(first, first + CLOSED_PAGE_SIZE);
 
   return (
     <div className={styles.tables}>
@@ -134,15 +142,18 @@ export function SwingTables({ open, closed, loading, detailKey, onDetail }: Swin
           empty={<EmptyState>No open swing trade on these pairs.</EmptyState>}
         />
       </TradesSection>
-      <TradesSection title={`Closed · last ${CLOSED_DAYS} days · ${closed.length}`}>
+      <TradesSection title={`Closed · last ${CLOSED_MONTHS} months · ${closed.length}`}>
         <Table
           columns={closedColumns(detail)}
-          rows={[...closed].sort(newestFirst(t => t.exitAt))}
+          rows={closedPage}
           rowKey={rowKey}
           rowTone={rowTone}
           renderCard={renderCard}
-          empty={<EmptyState>No swing trade closed in the last {CLOSED_DAYS} days on these pairs.</EmptyState>}
+          empty={<EmptyState>No swing trade closed in the last {CLOSED_MONTHS} months on these pairs.</EmptyState>}
         />
+        {pages > 1 && (
+          <Pager page={current} pages={pages} onChange={setPage} info={`${first + 1}–${first + closedPage.length} of ${closedSorted.length}`} />
+        )}
       </TradesSection>
     </div>
   );

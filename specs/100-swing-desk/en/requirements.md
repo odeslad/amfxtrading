@@ -21,7 +21,7 @@ A swing trade lasts days, so its watchlist has no trading day: it shows the open
 
 ## Acceptance criteria
 - AC 1. WHEN the desk loads THEN the strategy selector lists Day trading and Swing; the Swing rules legend shows its own EMAs (D1 and H1) and its two TPs, not the day trading ones.
-- AC 2. WHEN Swing is selected THEN the Watchlist tab shows two tables: **Open** (pair, broker, side, D1 case, entry time, entry price, stop, TP, R now, MFE, days open), with R and MFE pushed live over the WebSocket like the day trading watchlist; and **Closed** in the last 7 days (pair, broker, side, D1 case, entry, exit time, exit reason stop / TP / EMA, R, MFE), newest first.
+- AC 2. WHEN Swing is selected THEN the Watchlist tab shows two tables: **Open** (pair, broker, side, D1 case, entry time, entry price, stop, TP, R now, MFE, days open), with R and MFE pushed live over the WebSocket like the day trading watchlist; and **Closed** in the last 3 months, 50 per page (pair, broker, side, D1 case, entry, exit time, exit reason stop / TP / EMA, R, MFE), newest first.
 - AC 3. WHEN Swing is selected THEN the tables keep only the pairs of the chosen variant and the broker filter; a total R per table sits in the tab bar. There is no day picker.
 - AC 4. WHEN a swing trade is clicked THEN a detail panel shows its H1 chart around the trade with the strategy's H1 EMAs, the entry, stop and TP levels, and the exit when closed.
 - AC 5. WHEN the Stats tab is open with Swing THEN it shows the same tiles and charts as day trading (totals, R per day, R per pair) over closed swing trades, each counted on the day it closed, with the range, broker and variant filters.
