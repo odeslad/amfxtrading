@@ -12,7 +12,7 @@ import { periodsOf, PERIOD_KEYS, samePeriods, type EmaPeriods } from '../watchli
 import { applyPeriods } from '../watchlist/watchlist';
 import { recompute, recomputeStatus } from '../watchlist/watchlist-store';
 import { swingRecomputeStatus } from '../swing/swing-store';
-import type { StrategySettingsValue } from '../strategies/account-settings';
+import { STOP_PLACEMENTS, type StopPlacement, type StrategySettingsValue } from '../strategies/account-settings';
 import type { CaseTps } from '../watchlist/d1-state';
 import {
   createVariant, deleteVariant, getStrategySettings, listVariants, saveStrategySettings, updateVariant,
@@ -48,12 +48,17 @@ const periodOf = (value: unknown, key: string): number => {
 const TP_KEYS = ['tpWithStrong', 'tpWithNormal', 'tpCounterNormal', 'tpCounterStrong'] as const;
 
 // The TPs (spec 095) are optional: a page from before them keeps saving pause and spread.
-export function parseStrategySettings(raw: unknown): Omit<StrategySettingsValue, keyof CaseTps | keyof EmaPeriods> & Partial<CaseTps> & Partial<EmaPeriods> {
+export function parseStrategySettings(raw: unknown): Omit<StrategySettingsValue, keyof CaseTps | keyof EmaPeriods | 'stopPlacement'> & Partial<CaseTps> & Partial<EmaPeriods> & { stopPlacement?: StopPlacement } {
   const body = bodyRecord(raw);
   const tps: Partial<CaseTps> = {};
   for (const key of TP_KEYS) if (body[key] !== undefined) tps[key] = optionOf(body, key, STATS_TARGETS);
   const periods: Partial<EmaPeriods> = {};
   for (const key of PERIOD_KEYS) if (body[key] !== undefined) periods[key] = periodOf(body[key], key);
+  // Spec 106: optional too, so a page from before it keeps the stored placement.
+  const { stopPlacement } = body;
+  if (stopPlacement !== undefined && !STOP_PLACEMENTS.includes(stopPlacement as StopPlacement)) {
+    throw new BadRequest(`stopPlacement must be one of ${STOP_PLACEMENTS.join(', ')}`);
+  }
   return {
     pauseFrom: optionOf(body, 'pauseFrom', PAUSE_FROM_OPTIONS),
     pauseTo: optionOf(body, 'pauseTo', PAUSE_TO_OPTIONS),
@@ -61,6 +66,7 @@ export function parseStrategySettings(raw: unknown): Omit<StrategySettingsValue,
     spreadWindow: optionOf(body, 'spreadWindow', SPREAD_WINDOW_OPTIONS),
     ...tps,
     ...periods,
+    ...(stopPlacement === undefined ? {} : { stopPlacement: stopPlacement as StopPlacement }),
   };
 }
 
@@ -113,7 +119,7 @@ router.get('/', asyncRoute(async (_req, res) => {
 let onSwingChange: () => void = () => {};
 export const setSwingRecompute = (fn: () => void): void => { onSwingChange = fn; };
 
-const SWING_REPLAY_KEYS = ['d1Fast', 'd1Slow', 'h1Fast', 'h1Slow', 'tpWithStrong', 'tpWithNormal'] as const;
+const SWING_REPLAY_KEYS = ['d1Fast', 'd1Slow', 'h1Fast', 'h1Slow', 'tpWithStrong', 'tpWithNormal', 'stopPlacement'] as const;
 
 // Spec 099: what a settings change sets off, by strategy; a swing change never touches the watchlist.
 export function afterSettingsChange(id: string, before: StrategySettingsValue, after: StrategySettingsValue): void {

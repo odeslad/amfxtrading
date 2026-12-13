@@ -8,7 +8,7 @@ import { createOpenPush, liveOpen, withLive } from './swing';
 const trade = (over: Partial<SwingTrade> = {}): SwingTrade => ({
   id: 1, broker: 'darwinex', symbol: 'EURUSD', direction: 'buy', d1Case: 'strong',
   entryAt: new Date('2026-12-01T10:00:00Z'), entryPrice: 1.1, stop: 1.09, tp: 0,
-  exitAt: null, exitPrice: null, exitReason: null, r: null, mfeR: 0.5, periods: 'k', ...over,
+  exitAt: null, exitPrice: null, exitReason: null, r: null, mfeR: 0.5, maeR: 0, periods: 'k', ...over,
 });
 
 describe('withLive (spec 099)', () => {

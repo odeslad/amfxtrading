@@ -17,8 +17,8 @@ vi.mock('../strategies/store', () => ({ getStrategySettings }));
 
 import { needsSwingRecompute, onSwingRecomputeChange, onSwingRecomputed, rebuildPair, recomputeSwing, swingKey, swingRecomputeStatus } from './swing-store';
 
-const settings = { d1Fast: 50, d1Slow: 200, h1Fast: 20, h1Slow: 50, tpWithStrong: 3, tpWithNormal: 2 };
-const KEY = '50/200·20/50·3/2';
+const settings = { d1Fast: 50, d1Slow: 200, h1Fast: 20, h1Slow: 50, tpWithStrong: 3, tpWithNormal: 2, stopPlacement: 'candle' };
+const KEY = '50/200·20/50·3/2·candle';
 
 const trade: SwingTrade = {
   direction: 'buy', d1Case: 'strong', entryAt: new Date('2026-12-01T10:00:00Z'), entryPrice: 1.1, stop: 1.09, tp: 3,
@@ -35,7 +35,7 @@ beforeEach(() => {
 
 describe('swing store (spec 099)', () => {
   it('keys the settings by EMAs and TPs', () => {
-    expect(swingKey({ d1Fast: 50, d1Slow: 200, h1Fast: 20, h1Slow: 50, tpStrong: 3, tpNormal: 2 })).toBe(KEY);
+    expect(swingKey({ d1Fast: 50, d1Slow: 200, h1Fast: 20, h1Slow: 50, tpStrong: 3, tpNormal: 2, stop: 'candle' })).toBe(KEY);
   });
 
   it('replaces a pair\'s rows with its replay, newest 8 000 H1 candles in time order', async () => {

@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Candle } from '../indicators/ema';
-import { improvingDays, replaySwing, type SwingSettings } from './swing-rules';
+import { improvingDays, replaySwing, swingStop, type SwingSettings } from './swing-rules';
+import { calculateEma } from '../indicators/ema';
 
 const H1_MS = 3_600_000;
 const DAY_MS = 86_400_000;
 const DAY = Date.UTC(2026, 0, 12);
 const WICK = 0.0005;
 
-const settings: SwingSettings = { d1Fast: 2, d1Slow: 3, h1Fast: 2, h1Slow: 4, tpStrong: 0, tpNormal: 0 };
+const settings: SwingSettings = { d1Fast: 2, d1Slow: 3, h1Fast: 2, h1Slow: 4, tpStrong: 0, tpNormal: 0, stop: 'candle' };
 
 const bar = (time: number, close: number, wick = WICK): Candle => ({ time: new Date(time), open: close, high: close + wick, low: close - wick, close });
 const h1Series = (from: number, closes: number[]): Candle[] => closes.map((c, i) => bar(from + i * H1_MS, c));
@@ -21,6 +22,42 @@ const bearDays = d1Series(DAY - 5 * DAY_MS, [1.04, 1.03, 1.02, 1.01, 1.0]);
 // A pullback then a rally: the fast EMA crosses the slow one upwards in the rally.
 const dip = [1.1, 1.098, 1.096, 1.094, 1.092, 1.09, 1.091, 1.093, 1.095, 1.097];
 const mirror = (closes: number[]): number[] => closes.map(c => Math.round((2.2 - c) * 1e5) / 1e5);
+
+describe('the stop placement (spec 106)', () => {
+  const candles = h1Series(DAY, dip);
+  const fast = calculateEma(candles, settings.h1Fast);
+
+  it('puts the EMA stop on the fast EMA at its valley, closer than the candle stop', () => {
+    const [onCandle] = replaySwing(candles, bullDays, settings);
+    const [onEma] = replaySwing(candles, bullDays, { ...settings, stop: 'ema' });
+    const valley = Math.min(...fast.filter((v): v is number => v !== null));
+    expect(onEma.stop).toBeCloseTo(valley, 8);
+    expect(onEma.stop).toBeGreaterThan(onCandle.stop);
+    expect(onEma.stop).toBeLessThan(onEma.entryPrice);
+    expect(onEma.entryAt).toEqual(onCandle.entryAt);
+  });
+
+  it('mirrors it on the peak for a sell', () => {
+    const [onCandle] = replaySwing(h1Series(DAY, mirror(dip)), bearDays, settings);
+    const [onEma] = replaySwing(h1Series(DAY, mirror(dip)), bearDays, { ...settings, stop: 'ema' });
+    expect(onEma.stop).toBeLessThan(onCandle.stop);
+    expect(onEma.stop).toBeGreaterThan(onEma.entryPrice);
+  });
+
+  it('with no turn in the stretch takes the EMA at its lowest', () => {
+    const falling = h1Series(DAY, [1.1, 1.09, 1.08, 1.07, 1.06]);
+    const ema = calculateEma(falling, 2);
+    expect(swingStop(falling, ema, 1, 4, 'buy', 'ema')).toBe(ema[4]);
+  });
+
+  it('skips a signal whose EMA stop is not beyond the entry', () => {
+    // A cross up on a candle that closes under the EMA valley cannot happen with rising closes;
+    // forcing the valley above the close: the last candle falls back under it.
+    const closes = [1.1, 1.098, 1.096, 1.094, 1.092, 1.09, 1.0995, 1.0905];
+    const onEma = replaySwing(h1Series(DAY, closes), bullDays, { ...settings, stop: 'ema' });
+    for (const trade of onEma) expect(trade.stop).toBeLessThan(trade.entryPrice);
+  });
+});
 
 describe('replaySwing (spec 099)', () => {
   it('buys on the H1 cross up when the D1 state is bullish, with the stop under the dip', () => {

@@ -54,6 +54,22 @@ describe('parseStrategySettings (spec 092)', () => {
   });
 });
 
+describe('the stop placement in the settings (spec 106)', () => {
+  const base = { pauseFrom: 1365, pauseTo: 60, spreadRatio: 2, spreadWindow: 10 };
+
+  it('reads candle or ema when sent, leaves it out otherwise', () => {
+    expect(parseStrategySettings({ ...base, stopPlacement: 'ema' })).toEqual({ ...base, stopPlacement: 'ema' });
+    expect(parseStrategySettings(base)).not.toHaveProperty('stopPlacement');
+    for (const bad of ['atr', '', 1, null]) expect(() => parseStrategySettings({ ...base, stopPlacement: bad })).toThrow(BadRequest);
+  });
+
+  it('names the placement in the swing legend', () => {
+    const legend = (stopPlacement: 'candle' | 'ema') => strategyOf('swing')!.legend({ ...SWING_DEFAULTS, stopPlacement }).find(line => line.startsWith('Stop'));
+    expect(legend('candle')).toBe("Stop: the low or high of the H1 candles around EMA 20's last valley or peak (1R)");
+    expect(legend('ema')).toBe('Stop: H1 EMA 20 at its last valley or peak before the cross (1R)');
+  });
+});
+
 describe('EMA periods in the settings (spec 097)', () => {
   const base = { pauseFrom: 1365, pauseTo: 60, spreadRatio: 2, spreadWindow: 10 };
 
@@ -97,6 +113,12 @@ describe('afterSettingsChange (spec 099)', () => {
     afterSettingsChange('swing', SWING_DEFAULTS, { ...SWING_DEFAULTS, h1Fast: 10, tpWithStrong: 3 });
     expect(watchlist.applyPeriods).not.toHaveBeenCalled();
     expect(watchlist.recompute).not.toHaveBeenCalled();
+    expect(swingRecompute).toHaveBeenCalledTimes(1);
+  });
+
+  it('replays swing when the stop placement changes (spec 106)', () => {
+    swingRecompute.mockClear();
+    afterSettingsChange('swing', SWING_DEFAULTS, { ...SWING_DEFAULTS, stopPlacement: 'ema' });
     expect(swingRecompute).toHaveBeenCalledTimes(1);
   });
 

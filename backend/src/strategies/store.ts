@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { db } from '../db/client';
 import {
-  composeAccountSettings, pairsOf, STRATEGY_DEFAULTS,
+  composeAccountSettings, pairsOf, stopPlacementOf, STRATEGY_DEFAULTS,
   type AccountSettingsValue, type ExecutionSettings, type StrategySettingsValue,
 } from './account-settings';
 import { CROSSES, DAY_TRADING, SWING } from './catalog';
@@ -26,6 +26,7 @@ export async function getStrategySettings(strategy: string): Promise<StrategySet
     pauseFrom: row.pauseFrom, pauseTo: row.pauseTo, spreadRatio: row.spreadRatio, spreadWindow: row.spreadWindow,
     tpWithStrong: row.tpWithStrong, tpWithNormal: row.tpWithNormal, tpCounterNormal: row.tpCounterNormal, tpCounterStrong: row.tpCounterStrong,
     ...periodsOf(row),
+    stopPlacement: stopPlacementOf(row.stopPlacement),
   };
 }
 

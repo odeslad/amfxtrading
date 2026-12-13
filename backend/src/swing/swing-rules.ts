@@ -1,5 +1,6 @@
 import { calculateEma, type Candle } from '../indicators/ema';
-import { signalStop, type Direction } from '../watchlist/watchlist-rules';
+import { signalStop, stopValley, type Direction } from '../watchlist/watchlist-rules';
+import type { StopPlacement } from '../strategies/account-settings';
 import { d1StateOf } from '../watchlist/d1-state';
 
 // Spec 099: the swing rules, pure. On D1 and H1: a trade opens at the close of the H1 candle
@@ -18,6 +19,14 @@ export interface SwingSettings {
   h1Slow: number;
   tpStrong: number;   // R; 0 = Off
   tpNormal: number;
+  stop: StopPlacement;   // spec 106
+}
+
+// Spec 106: the stop on the candles around the fast EMA's valley (day trading's rule), or on
+// the EMA's own value there.
+export function swingStop(h1: Candle[], fast: (number | null)[], from: number, i: number, direction: Direction, placement: StopPlacement): number {
+  if (placement === 'candle') return signalStop(h1, fast, from, i, direction);
+  return fast[stopValley(fast, from, i, direction)] ?? signalStop(h1, fast, from, i, direction);
 }
 
 export type SwingCase = 'strong' | 'normal';
@@ -107,7 +116,7 @@ export function replaySwing(h1: Candle[], d1: Candle[], s: SwingSettings): Swing
     const direction: Direction = nf! > ns! ? 'buy' : 'sell';
     const allowed = allowedBy(d1StateOf(d1, dayOf(candle.time.getTime()), s));
     if (!allowed || allowed.direction !== direction) continue;
-    const stop = signalStop(h1, fast, pullbackFrom, i, direction);
+    const stop = swingStop(h1, fast, pullbackFrom, i, direction, s.stop);
     if (direction === 'buy' ? stop >= candle.close : stop <= candle.close) continue;
     open = {
       direction, d1Case: allowed.strong ? 'strong' : 'normal',

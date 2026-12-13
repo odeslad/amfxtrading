@@ -33,7 +33,9 @@ export const STRATEGIES: StrategyType[] = [
     legend: p => [
       `Trend: D1 EMA ${p.d1Fast} / ${p.d1Slow}, buys when bullish and sells when bearish`,
       `Signal: H1 EMA ${p.h1Fast} / ${p.h1Slow} cross at the candle close`,
-      'Stop: the signal\'s stop on H1 (1R)',
+      p.stopPlacement === 'ema'
+        ? `Stop: H1 EMA ${p.h1Fast} at its last valley or peak before the cross (1R)`
+        : `Stop: the low or high of the H1 candles around EMA ${p.h1Fast}'s last valley or peak (1R)`,
       `TP: ${tpText(p.tpWithStrong)} on a strong D1 case, ${tpText(p.tpWithNormal)} on a normal one`,
       `Exit: the TP, or an H1 close beyond EMA ${p.h1Slow} after two higher daily lows`,
     ],

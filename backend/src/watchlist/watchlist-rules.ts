@@ -86,10 +86,9 @@ function stepEntry(entry: WatchEntry | null, trend: Direction | null, touched: b
   return next;
 }
 
-// Stop of a signal at candle i: the extreme within VALLEY_REACH candles of the last EMA 12
-// valley (buy) or peak (sell) before the signal, after the last cross against the trend; with
-// no turn in that stretch, its lowest (highest) EMA 12.
-export function signalStop(m5: Candle[], fast: (number | null)[], from: number, i: number, direction: Direction): number {
+// The candle of the last fast EMA valley (buy) or peak (sell) before the signal at candle i,
+// after the last cross against the trend; with no turn in that stretch, its lowest (highest) EMA.
+export function stopValley(fast: (number | null)[], from: number, i: number, direction: Direction): number {
   const deeper = (a: number, b: number): boolean => (direction === 'buy' ? a < b : a > b);
   let valley = -1;
   for (let k = i - 1; k > from && valley < 0; k--) {
@@ -103,6 +102,12 @@ export function signalStop(m5: Candle[], fast: (number | null)[], from: number, 
       if (v !== null && best !== null && deeper(v, best)) valley = k;
     }
   }
+  return valley;
+}
+
+// Stop of a signal at candle i: the extreme within VALLEY_REACH candles of its stopValley.
+export function signalStop(m5: Candle[], fast: (number | null)[], from: number, i: number, direction: Direction): number {
+  const valley = stopValley(fast, from, i, direction);
   const lo = Math.max(0, valley - VALLEY_REACH), hi = Math.min(i, valley + VALLEY_REACH);
   let stop = direction === 'buy' ? m5[lo].low : m5[lo].high;
   for (let k = lo + 1; k <= hi; k++) stop = direction === 'buy' ? Math.min(stop, m5[k].low) : Math.max(stop, m5[k].high);

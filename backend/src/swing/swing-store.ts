@@ -8,11 +8,11 @@ import { replaySwing, type SwingSettings, type SwingTrade } from './swing-rules'
 
 const MAX_H1 = 8_000;
 
-export const swingKey = (s: SwingSettings): string => `${s.d1Fast}/${s.d1Slow}·${s.h1Fast}/${s.h1Slow}·${s.tpStrong}/${s.tpNormal}`;
+export const swingKey = (s: SwingSettings): string => `${s.d1Fast}/${s.d1Slow}·${s.h1Fast}/${s.h1Slow}·${s.tpStrong}/${s.tpNormal}·${s.stop}`;
 
 export async function getSwingSettings(): Promise<SwingSettings> {
   const s = await getStrategySettings(SWING);
-  return { d1Fast: s.d1Fast, d1Slow: s.d1Slow, h1Fast: s.h1Fast, h1Slow: s.h1Slow, tpStrong: s.tpWithStrong, tpNormal: s.tpWithNormal };
+  return { d1Fast: s.d1Fast, d1Slow: s.d1Slow, h1Fast: s.h1Fast, h1Slow: s.h1Slow, tpStrong: s.tpWithStrong, tpNormal: s.tpWithNormal, stop: s.stopPlacement };
 }
 
 const CANDLE_FIELDS = { time: true, open: true, high: true, low: true, close: true } as const;

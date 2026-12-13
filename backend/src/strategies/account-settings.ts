@@ -24,11 +24,16 @@ export interface ExecutionSettings {
 
 // Spec 095: the four TPs by the signal's case against the D1 trend belong to the strategy;
 // spec 097: so do the EMA periods.
+export type StopPlacement = 'candle' | 'ema';
+export const STOP_PLACEMENTS: StopPlacement[] = ['candle', 'ema'];
+export const stopPlacementOf = (value: unknown): StopPlacement => (value === 'ema' ? 'ema' : 'candle');
+
 export interface StrategySettingsValue extends CaseTps, EmaPeriods {
   pauseFrom: number;
   pauseTo: number;
   spreadRatio: number;
   spreadWindow: number;
+  stopPlacement: StopPlacement;   // spec 106: read by swing only
 }
 
 
@@ -41,6 +46,7 @@ export const STRATEGY_DEFAULTS: StrategySettingsValue = {
   pauseFrom: ACCOUNT_DEFAULTS.pauseFrom, pauseTo: ACCOUNT_DEFAULTS.pauseTo, spreadRatio: ACCOUNT_DEFAULTS.spreadRatio, spreadWindow: ACCOUNT_DEFAULTS.spreadWindow,
   tpWithStrong: 0, tpWithNormal: 0, tpCounterNormal: 0, tpCounterStrong: 0,
   ...DEFAULT_PERIODS,
+  stopPlacement: 'candle',
 };
 
 // Spec 094: the variant's pairs, the same on every broker; a malformed value reads as none.
