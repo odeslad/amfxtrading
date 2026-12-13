@@ -5,7 +5,7 @@ import { targetLabel } from '../engine/engineOptions';
 import { rText } from '../watchlist/watchlistFormat';
 import { brokerToday } from '../watchlist/useSignalDetail';
 import { CLOSED_DAYS, type SwingExit, type SwingTrade } from './useSwingTrades';
-import { dayText, daysBetween, mfeText, priceText, stampText } from './swingFormat';
+import { dayText, daysBetween, maeText, mfeText, priceText, stampText } from './swingFormat';
 import { tradeKey } from './swingChartMath';
 import styles from './SwingTables.module.css';
 
@@ -66,6 +66,7 @@ const openColumns = (detail: DetailProps, today: string): TableColumn<SwingTrade
   { key: 'r', label: 'R now', align: 'right', mono: true, render: t => <SignedR r={t.r} /> },
   { key: 'mfe', label: 'MFE', align: 'right', mono: true, render: t => mfeText(t.mfeR) },
   { key: 'days', label: 'Days', align: 'right', mono: true, render: t => daysBetween(t.entryAt, today) },
+  { key: 'mae', label: 'MAE', align: 'right', mono: true, render: t => maeText(t.maeR) },
 ];
 
 const closedColumns = (detail: DetailProps): TableColumn<SwingTrade>[] => [
@@ -74,6 +75,7 @@ const closedColumns = (detail: DetailProps): TableColumn<SwingTrade>[] => [
   { key: 'exit', label: 'Exit', mono: true, render: t => <Exit trade={t} /> },
   { key: 'r', label: 'R', align: 'right', mono: true, render: t => <SignedR r={t.r} /> },
   { key: 'mfe', label: 'MFE', align: 'right', mono: true, render: t => mfeText(t.mfeR) },
+  { key: 'mae', label: 'MAE', align: 'right', mono: true, render: t => maeText(t.maeR) },
 ];
 
 function SwingCard({ trade, today, ...detail }: DetailProps & { trade: SwingTrade; today: string }) {
@@ -91,7 +93,7 @@ function SwingCard({ trade, today, ...detail }: DetailProps & { trade: SwingTrad
       </div>
       <div><span className={styles.fieldLabel}>Entry</span>{priceText(trade.symbol, trade.entryPrice)}</div>
       <div><span className={styles.fieldLabel}>Stop</span>{priceText(trade.symbol, trade.stop)}</div>
-      <div><span className={styles.fieldLabel}>MFE · Days</span>{mfeText(trade.mfeR)} · {days}</div>
+      <div><span className={styles.fieldLabel}>MFE · MAE · Days</span>{mfeText(trade.mfeR)} · {maeText(trade.maeR)} · {days}</div>
       <span className={styles.cardDetail}><DetailButton trade={trade} {...detail} /></span>
     </div>
   );

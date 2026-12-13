@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daysBetween, priceText, stampText, totalR } from './swingFormat';
+import { daysBetween, maeText, priceText, stampText, totalR } from './swingFormat';
 
 describe('swing format (spec 100)', () => {
   it('shows prices with the pair\'s decimals and times on the candles\' clock', () => {
@@ -18,5 +18,11 @@ describe('swing format (spec 100)', () => {
   it('adds the R of the trades, an open one without bid counting nothing', () => {
     expect(totalR([{ r: 0.84 }, { r: -0.54 }, { r: null }])).toBe(0.3);
     expect(totalR([])).toBe(0);
+  });
+
+  it('writes the MAE in R, zero for a trade without one (spec 106)', () => {
+    expect(maeText(-0.31)).toBe('-0.31R');
+    expect(maeText(0)).toBe('0.00R');
+    expect(maeText(undefined)).toBe('0.00R');
   });
 });

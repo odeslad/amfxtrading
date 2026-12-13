@@ -28,5 +28,8 @@ export function daysBetween(entryAt: string, until: string): number {
 
 export const mfeText = (mfeR: number): string => `${mfeR.toFixed(2)}R`;
 
+// Zero or negative; a trade from before spec 106 has none and reads as zero.
+export const maeText = (maeR: number | undefined): string => `${(maeR ?? 0).toFixed(2)}R`;
+
 export const totalR = (trades: Pick<SwingTrade, 'r'>[]): number =>
   Math.round(trades.reduce((sum, t) => sum + (t.r ?? 0), 0) * 100) / 100;

@@ -8,7 +8,7 @@ import type { SwingTrade } from './useSwingTrades';
 import { useSwingCandles } from './useSwingCandles';
 import { SwingTradeChart } from './SwingTradeChart';
 import { tpPrice } from './swingChartMath';
-import { mfeText, priceText, stampText } from './swingFormat';
+import { maeText, mfeText, priceText, stampText } from './swingFormat';
 import styles from './SwingTradePanel.module.css';
 
 interface SwingTradePanelProps {
@@ -67,6 +67,7 @@ export function SwingTradePanel({ trade, h1Fast, h1Slow, onClose }: SwingTradePa
           )}
           <Fact label={trade.exitAt ? 'R' : 'R now'}><span className={signClass(trade.r)}>{rText(trade.r)}</span></Fact>
           <Fact label="MFE">{mfeText(trade.mfeR)}</Fact>
+          <Fact label="MAE" detail="before the MFE">{maeText(trade.maeR)}</Fact>
         </dl>
         <p className={styles.note}>
           {trade.exitAt

@@ -20,6 +20,7 @@ export interface SwingTrade {
   exitReason: SwingExit | null;
   r: number | null;          // an open trade: its R at the last bid, null with no bid yet
   mfeR: number;
+  maeR?: number;             // spec 106: the furthest against before the MFE, zero or negative
 }
 
 export interface SwingTrades {
