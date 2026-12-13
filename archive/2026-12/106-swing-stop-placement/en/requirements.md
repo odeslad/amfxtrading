@@ -1,6 +1,6 @@
 # 106 — Swing stop placement and MAE
 
-> Status: **draft**
+> Status: **closed**
 > Epic: [strategies](../../../epics/strategies/concept.md)
 > Parent: [099-swing-watchlist](../../../archive/2026-12/099-swing-watchlist/en/requirements.md)
 
