@@ -34,6 +34,8 @@ export interface StrategySettingsValue extends CaseTps, EmaPeriods {
   spreadRatio: number;
   spreadWindow: number;
   stopPlacement: StopPlacement;   // spec 106: read by swing only
+  emaGapMin: number | null;       // spec 107: pips, read by swing only; null = no limit
+  emaGapMax: number | null;
 }
 
 
@@ -47,6 +49,8 @@ export const STRATEGY_DEFAULTS: StrategySettingsValue = {
   tpWithStrong: 0, tpWithNormal: 0, tpCounterNormal: 0, tpCounterStrong: 0,
   ...DEFAULT_PERIODS,
   stopPlacement: 'candle',
+  emaGapMin: null,
+  emaGapMax: null,
 };
 
 // Spec 094: the variant's pairs, the same on every broker; a malformed value reads as none.

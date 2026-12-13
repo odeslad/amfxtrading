@@ -20,6 +20,20 @@ export interface SwingSettings {
   tpStrong: number;   // R; 0 = Off
   tpNormal: number;
   stop: StopPlacement;   // spec 106
+  gapMin: number | null; // spec 107: pips; null = no limit
+  gapMax: number | null;
+}
+
+// Spec 107: the largest distance between the EMAs on the side against the trade, over the
+// candles from the previous cross to the one before the entry cross, in price.
+export function emaGap(fast: (number | null)[], slow: (number | null)[], from: number, i: number, direction: Direction): number {
+  let gap = 0;
+  for (let k = from; k < i; k++) {
+    const f = fast[k], s = slow[k];
+    if (f === null || s === null) continue;
+    gap = Math.max(gap, direction === 'buy' ? s - f : f - s);
+  }
+  return gap;
 }
 
 // Spec 106: the stop on the candles around the fast EMA's valley (day trading's rule), or on
@@ -101,7 +115,7 @@ function step(trade: SwingTrade, candle: Candle, slow: number | null, d1: Candle
   return open;
 }
 
-export function replaySwing(h1: Candle[], d1: Candle[], s: SwingSettings): SwingTrade[] {
+export function replaySwing(h1: Candle[], d1: Candle[], s: SwingSettings, pip: number): SwingTrade[] {
   const fast = calculateEma(h1, s.h1Fast);
   const slow = calculateEma(h1, s.h1Slow);
   const trades: SwingTrade[] = [];
@@ -123,6 +137,10 @@ export function replaySwing(h1: Candle[], d1: Candle[], s: SwingSettings): Swing
     const direction: Direction = nf! > ns! ? 'buy' : 'sell';
     const allowed = allowedBy(d1StateOf(d1, dayOf(candle.time.getTime()), s));
     if (!allowed || allowed.direction !== direction) continue;
+    if (s.gapMin !== null || s.gapMax !== null) {
+      const gap = emaGap(fast, slow, pullbackFrom, i, direction) / pip;
+      if ((s.gapMin !== null && gap < s.gapMin) || (s.gapMax !== null && gap > s.gapMax)) continue;
+    }
     const stop = swingStop(h1, fast, pullbackFrom, i, direction, s.stop);
     if (direction === 'buy' ? stop >= candle.close : stop <= candle.close) continue;
     open = {

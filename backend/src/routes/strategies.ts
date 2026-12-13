@@ -45,10 +45,28 @@ const periodOf = (value: unknown, key: string): number => {
   return value;
 };
 
+const GAP_KEYS = ['emaGapMin', 'emaGapMax'] as const;
+const MAX_GAP = 500;
+
+// Spec 107: a limit in pips, or null for none; never 0.
+const gapOf = (value: unknown, key: string): number | null => {
+  if (value === null) return null;
+  if (typeof value !== 'number' || !(value > 0) || value > MAX_GAP || Math.round(value * 10) / 10 !== value) {
+    throw new BadRequest(`${key} must be empty or above 0, up to ${MAX_GAP}, with at most one decimal`);
+  }
+  return value;
+};
+
+type EmaGap = Pick<StrategySettingsValue, typeof GAP_KEYS[number]>;
+
+export function checkEmaGap({ emaGapMin, emaGapMax }: EmaGap): void {
+  if (emaGapMin !== null && emaGapMax !== null && emaGapMax < emaGapMin) throw new BadRequest('EMA gap: Max must not be below Min');
+}
+
 const TP_KEYS = ['tpWithStrong', 'tpWithNormal', 'tpCounterNormal', 'tpCounterStrong'] as const;
 
 // The TPs (spec 095) are optional: a page from before them keeps saving pause and spread.
-export function parseStrategySettings(raw: unknown): Omit<StrategySettingsValue, keyof CaseTps | keyof EmaPeriods | 'stopPlacement'> & Partial<CaseTps> & Partial<EmaPeriods> & { stopPlacement?: StopPlacement } {
+export function parseStrategySettings(raw: unknown): Omit<StrategySettingsValue, keyof CaseTps | keyof EmaPeriods | keyof EmaGap | 'stopPlacement'> & Partial<CaseTps> & Partial<EmaPeriods> & Partial<EmaGap> & { stopPlacement?: StopPlacement } {
   const body = bodyRecord(raw);
   const tps: Partial<CaseTps> = {};
   for (const key of TP_KEYS) if (body[key] !== undefined) tps[key] = optionOf(body, key, STATS_TARGETS);
@@ -59,6 +77,9 @@ export function parseStrategySettings(raw: unknown): Omit<StrategySettingsValue,
   if (stopPlacement !== undefined && !STOP_PLACEMENTS.includes(stopPlacement as StopPlacement)) {
     throw new BadRequest(`stopPlacement must be one of ${STOP_PLACEMENTS.join(', ')}`);
   }
+  // Spec 107: optional as well; null removes the limit.
+  const gap: Partial<EmaGap> = {};
+  for (const key of GAP_KEYS) if (body[key] !== undefined) gap[key] = gapOf(body[key], key);
   return {
     pauseFrom: optionOf(body, 'pauseFrom', PAUSE_FROM_OPTIONS),
     pauseTo: optionOf(body, 'pauseTo', PAUSE_TO_OPTIONS),
@@ -66,6 +87,7 @@ export function parseStrategySettings(raw: unknown): Omit<StrategySettingsValue,
     spreadWindow: optionOf(body, 'spreadWindow', SPREAD_WINDOW_OPTIONS),
     ...tps,
     ...periods,
+    ...gap,
     ...(stopPlacement === undefined ? {} : { stopPlacement: stopPlacement as StopPlacement }),
   };
 }
@@ -119,7 +141,7 @@ router.get('/', asyncRoute(async (_req, res) => {
 let onSwingChange: () => void = () => {};
 export const setSwingRecompute = (fn: () => void): void => { onSwingChange = fn; };
 
-const SWING_REPLAY_KEYS = ['d1Fast', 'd1Slow', 'h1Fast', 'h1Slow', 'tpWithStrong', 'tpWithNormal', 'stopPlacement'] as const;
+const SWING_REPLAY_KEYS = ['d1Fast', 'd1Slow', 'h1Fast', 'h1Slow', 'tpWithStrong', 'tpWithNormal', 'stopPlacement', 'emaGapMin', 'emaGapMax'] as const;
 
 // Spec 099: what a settings change sets off, by strategy; a swing change never touches the watchlist.
 export function afterSettingsChange(id: string, before: StrategySettingsValue, after: StrategySettingsValue): void {
@@ -138,6 +160,7 @@ router.put('/:id/settings', asyncRoute(async (req, res) => {
   const before = await getStrategySettings(id);
   const settings = { ...before, ...parseStrategySettings(req.body) };
   checkPeriods(settings);
+  checkEmaGap(settings);
   await saveStrategySettings(id, settings);
   afterSettingsChange(id, before, settings);
   void recordEngineEvent({ action: 'settings', detail: `${strategyOf(id)!.name}: settings changed` });

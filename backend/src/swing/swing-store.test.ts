@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SwingTrade } from './swing-rules';
+import type { SwingSettings, SwingTrade } from './swing-rules';
 
 const { db, replaySwing, getStrategySettings } = vi.hoisted(() => ({
   db: {
@@ -17,7 +17,7 @@ vi.mock('../strategies/store', () => ({ getStrategySettings }));
 
 import { needsSwingRecompute, onSwingRecomputeChange, onSwingRecomputed, rebuildPair, recomputeSwing, swingKey, swingRecomputeStatus } from './swing-store';
 
-const settings = { d1Fast: 50, d1Slow: 200, h1Fast: 20, h1Slow: 50, tpWithStrong: 3, tpWithNormal: 2, stopPlacement: 'candle' };
+const settings = { d1Fast: 50, d1Slow: 200, h1Fast: 20, h1Slow: 50, tpWithStrong: 3, tpWithNormal: 2, stopPlacement: 'candle', emaGapMin: null, emaGapMax: null };
 const KEY = '50/200·20/50·3/2·candle';
 
 const trade: SwingTrade = {
@@ -33,9 +33,25 @@ beforeEach(() => {
   db.swingTrade.findMany.mockResolvedValue([]);
 });
 
+const base: SwingSettings = { d1Fast: 50, d1Slow: 200, h1Fast: 20, h1Slow: 50, tpStrong: 3, tpNormal: 2, stop: 'candle', gapMin: null, gapMax: null };
+
 describe('swing store (spec 099)', () => {
   it('keys the settings by EMAs and TPs', () => {
-    expect(swingKey({ d1Fast: 50, d1Slow: 200, h1Fast: 20, h1Slow: 50, tpStrong: 3, tpNormal: 2, stop: 'candle' })).toBe(KEY);
+    expect(swingKey(base)).toBe(KEY);
+  });
+
+  it('adds the EMA gap limits to the key only when one is set (spec 107)', () => {
+    expect(swingKey({ ...base, gapMin: 1, gapMax: 20 })).toBe(`${KEY}·gap 1-20`);
+    expect(swingKey({ ...base, gapMin: 1.5 })).toBe(`${KEY}·gap 1.5-`);
+    expect(swingKey({ ...base, gapMax: 20 })).toBe(`${KEY}·gap -20`);
+  });
+
+  it('replays a pair with its pip size and the limits (spec 107)', async () => {
+    getStrategySettings.mockResolvedValue({ ...settings, emaGapMin: 2 });
+    replaySwing.mockReturnValue([]);
+    await rebuildPair('darwinex', 'USDJPY');
+    expect(replaySwing.mock.calls[0][2]).toMatchObject({ gapMin: 2, gapMax: null });
+    expect(replaySwing.mock.calls[0][3]).toBe(0.01);
   });
 
   it('replaces a pair\'s rows with its replay, newest 8 000 H1 candles in time order', async () => {

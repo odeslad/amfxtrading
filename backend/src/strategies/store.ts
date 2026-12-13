@@ -27,6 +27,8 @@ export async function getStrategySettings(strategy: string): Promise<StrategySet
     tpWithStrong: row.tpWithStrong, tpWithNormal: row.tpWithNormal, tpCounterNormal: row.tpCounterNormal, tpCounterStrong: row.tpCounterStrong,
     ...periodsOf(row),
     stopPlacement: stopPlacementOf(row.stopPlacement),
+    emaGapMin: row.emaGapMin,
+    emaGapMax: row.emaGapMax,
   };
 }
 

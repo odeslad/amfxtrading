@@ -1,5 +1,6 @@
 import { db } from '../db/client';
 import type { Candle } from '../indicators/ema';
+import { getPipSize } from '../indicators/pip-size';
 import { SWING } from '../strategies/catalog';
 import { getStrategySettings } from '../strategies/store';
 import { replaySwing, type SwingSettings, type SwingTrade } from './swing-rules';
@@ -8,11 +9,14 @@ import { replaySwing, type SwingSettings, type SwingTrade } from './swing-rules'
 
 const MAX_H1 = 8_000;
 
-export const swingKey = (s: SwingSettings): string => `${s.d1Fast}/${s.d1Slow}·${s.h1Fast}/${s.h1Slow}·${s.tpStrong}/${s.tpNormal}·${s.stop}`;
+// The EMA gap limits (spec 107) join the key only when set, so the rows from before them still match.
+export const swingKey = (s: SwingSettings): string =>
+  `${s.d1Fast}/${s.d1Slow}·${s.h1Fast}/${s.h1Slow}·${s.tpStrong}/${s.tpNormal}·${s.stop}`
+  + (s.gapMin === null && s.gapMax === null ? '' : `·gap ${s.gapMin ?? ''}-${s.gapMax ?? ''}`);
 
 export async function getSwingSettings(): Promise<SwingSettings> {
   const s = await getStrategySettings(SWING);
-  return { d1Fast: s.d1Fast, d1Slow: s.d1Slow, h1Fast: s.h1Fast, h1Slow: s.h1Slow, tpStrong: s.tpWithStrong, tpNormal: s.tpWithNormal, stop: s.stopPlacement };
+  return { d1Fast: s.d1Fast, d1Slow: s.d1Slow, h1Fast: s.h1Fast, h1Slow: s.h1Slow, tpStrong: s.tpWithStrong, tpNormal: s.tpWithNormal, stop: s.stopPlacement, gapMin: s.emaGapMin, gapMax: s.emaGapMax };
 }
 
 const CANDLE_FIELDS = { time: true, open: true, high: true, low: true, close: true } as const;
@@ -31,7 +35,7 @@ export function rowsOf(broker: string, symbol: string, trades: SwingTrade[], key
 
 export async function computePair(broker: string, symbol: string, s: SwingSettings): Promise<SwingTrade[]> {
   const [h1, d1] = await loadPair(broker, symbol);
-  return replaySwing(h1, d1, s);
+  return replaySwing(h1, d1, s, getPipSize(symbol));
 }
 
 type ClosedFields = Pick<SwingTrade, 'direction' | 'd1Case' | 'entryPrice' | 'stop' | 'tp' | 'exitPrice' | 'exitReason' | 'r' | 'mfeR' | 'maeR'> & { entryAt: Date; exitAt: Date | null };

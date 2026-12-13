@@ -15,6 +15,15 @@ export interface StrategyType {
 
 const tpText = (r: number): string => (r > 0 ? `${r}R` : 'none');
 
+const pipsText = (pips: number): string => `${pips} ${pips === 1 ? 'pip' : 'pips'}`;
+
+// Spec 107: the swing EMA gap limits as a legend line; none when both are empty.
+function gapLegend(min: number | null, max: number | null): string[] {
+  if (min === null && max === null) return [];
+  const range = min !== null && max !== null ? `${min} to ${pipsText(max)}` : min !== null ? `at least ${pipsText(min)}` : `at most ${pipsText(max!)}`;
+  return [`EMA gap: ${range} between the H1 EMAs before the cross`];
+}
+
 export const STRATEGIES: StrategyType[] = [
   {
     id: DAY_TRADING,
@@ -33,6 +42,7 @@ export const STRATEGIES: StrategyType[] = [
     legend: p => [
       `Trend: D1 EMA ${p.d1Fast} / ${p.d1Slow}, buys when bullish and sells when bearish`,
       `Signal: H1 EMA ${p.h1Fast} / ${p.h1Slow} cross at the candle close`,
+      ...gapLegend(p.emaGapMin, p.emaGapMax),
       p.stopPlacement === 'ema'
         ? `Stop: H1 EMA ${p.h1Fast} at its last valley or peak before the cross (1R)`
         : `Stop: the low or high of the H1 candles around EMA ${p.h1Fast}'s last valley or peak (1R)`,

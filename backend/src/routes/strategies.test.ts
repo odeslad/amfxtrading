@@ -15,7 +15,7 @@ const watchlist = vi.hoisted(() => ({ applyPeriods: vi.fn(), recompute: vi.fn(as
 vi.mock('../watchlist/watchlist', () => ({ applyPeriods: watchlist.applyPeriods }));
 vi.mock('../watchlist/watchlist-store', () => ({ recompute: watchlist.recompute, recomputeStatus: () => null }));
 
-import { afterSettingsChange, checkPeriods, parseStrategySettings, parseVariant, setSwingRecompute } from './strategies';
+import { afterSettingsChange, checkEmaGap, checkPeriods, parseStrategySettings, parseVariant, setSwingRecompute } from './strategies';
 import { DEFAULT_PERIODS } from '../watchlist/periods';
 import { parseAccountExecution } from './engine';
 import { deleteVariant, SWING_DEFAULTS } from '../strategies/store';
@@ -70,6 +70,35 @@ describe('the stop placement in the settings (spec 106)', () => {
   });
 });
 
+describe('the EMA gap in the settings (spec 107)', () => {
+  const base = { pauseFrom: 1365, pauseTo: 60, spreadRatio: 2, spreadWindow: 10 };
+
+  it('reads a limit or null when sent, leaves it out otherwise', () => {
+    expect(parseStrategySettings({ ...base, emaGapMin: 1.5, emaGapMax: null })).toEqual({ ...base, emaGapMin: 1.5, emaGapMax: null });
+    expect(parseStrategySettings({ ...base, emaGapMax: 500 })).toEqual({ ...base, emaGapMax: 500 });
+    expect(parseStrategySettings(base)).not.toHaveProperty('emaGapMin');
+  });
+
+  it('rejects 0, a negative, more than 500, two decimals and a text', () => {
+    for (const bad of [0, -1, 500.1, 1.25, '2', NaN]) expect(() => parseStrategySettings({ ...base, emaGapMin: bad })).toThrow(BadRequest);
+  });
+
+  it('rejects a Max below Min, not an equal one nor a single limit', () => {
+    expect(() => checkEmaGap({ emaGapMin: 5, emaGapMax: 4.9 })).toThrow(BadRequest);
+    expect(() => checkEmaGap({ emaGapMin: 5, emaGapMax: 5 })).not.toThrow();
+    expect(() => checkEmaGap({ emaGapMin: 5, emaGapMax: null })).not.toThrow();
+    expect(() => checkEmaGap({ emaGapMin: null, emaGapMax: 1 })).not.toThrow();
+  });
+
+  it('names the limits in the swing legend, after the signal', () => {
+    const legend = (emaGapMin: number | null, emaGapMax: number | null) => strategyOf('swing')!.legend({ ...SWING_DEFAULTS, emaGapMin, emaGapMax });
+    expect(legend(1, 20)[2]).toBe('EMA gap: 1 to 20 pips between the H1 EMAs before the cross');
+    expect(legend(1, null)[2]).toBe('EMA gap: at least 1 pip between the H1 EMAs before the cross');
+    expect(legend(null, 20)[2]).toBe('EMA gap: at most 20 pips between the H1 EMAs before the cross');
+    expect(legend(null, null).some(line => line.startsWith('EMA gap'))).toBe(false);
+  });
+});
+
 describe('EMA periods in the settings (spec 097)', () => {
   const base = { pauseFrom: 1365, pauseTo: 60, spreadRatio: 2, spreadWindow: 10 };
 
@@ -120,6 +149,13 @@ describe('afterSettingsChange (spec 099)', () => {
     swingRecompute.mockClear();
     afterSettingsChange('swing', SWING_DEFAULTS, { ...SWING_DEFAULTS, stopPlacement: 'ema' });
     expect(swingRecompute).toHaveBeenCalledTimes(1);
+  });
+
+  it('replays swing when an EMA gap limit changes (spec 107)', () => {
+    swingRecompute.mockClear();
+    afterSettingsChange('swing', SWING_DEFAULTS, { ...SWING_DEFAULTS, emaGapMin: 2 });
+    afterSettingsChange('swing', { ...SWING_DEFAULTS, emaGapMax: 20 }, SWING_DEFAULTS);
+    expect(swingRecompute).toHaveBeenCalledTimes(2);
   });
 
   it('replays swing only when its EMAs or TPs change', () => {
