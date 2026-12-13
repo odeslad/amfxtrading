@@ -562,6 +562,9 @@ model StrategySettings {
   m5Slow          Int      @default(24)
   // spec 106: where a swing signal's stop goes, "candle" | "ema"; day trading does not read it
   stopPlacement   String   @default("candle")
+  // spec 107: swing skips a cross whose EMA gap (pips) is under emaGapMin or over emaGapMax; null = no limit
+  emaGapMin       Float?
+  emaGapMax       Float?
   updatedAt       DateTime @default(now()) @updatedAt
 
   @@map("strategy_settings")
