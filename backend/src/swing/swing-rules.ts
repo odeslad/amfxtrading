@@ -44,7 +44,10 @@ export interface SwingTrade {
   exitReason: SwingExit | null;
   r: number | null;
   mfeR: number;
+  maeR: number;   // spec 106: the furthest against before the MFE, in R (zero or negative)
   best: number;   // the furthest price in the trade's favour so far
+  worst: number;  // the furthest price against it so far
+  mae: number;    // the worst price seen before the candle of the current best
 }
 
 const dayOf = (time: number): number => Math.floor(time / DAY_MS) * DAY_MS;
@@ -75,11 +78,15 @@ function close(trade: SwingTrade, at: Date, price: number, reason: SwingExit, r:
   return { ...trade, exitAt: at, exitPrice: price, exitReason: reason, r: Math.round(r * 100) / 100 };
 }
 
-// One candle after the entry: MFE first, then the stop, the TP and the EMA exit, in that order.
+// One candle after the entry: MFE and MAE first, then the stop, the TP and the EMA exit, in that order.
+// MAE before MFE, as in day trading (spec 075): a new best freezes the worst seen before its candle.
 function step(trade: SwingTrade, candle: Candle, slow: number | null, d1: Candle[]): SwingTrade {
   const buy = trade.direction === 'buy';
   const best = buy ? Math.max(trade.best, candle.high) : Math.min(trade.best, candle.low);
-  const open = { ...trade, best, mfeR: Math.round(rOf(trade, best) * 100) / 100 };
+  const mae = best !== trade.best ? trade.worst : trade.mae;
+  const worst = buy ? Math.min(trade.worst, candle.low) : Math.max(trade.worst, candle.high);
+  const maeR = Math.min(0, Math.round(rOf(trade, mae) * 100) / 100) + 0;
+  const open = { ...trade, best, worst, mae, maeR, mfeR: Math.round(rOf(trade, best) * 100) / 100 };
   if (buy ? candle.low <= trade.stop : candle.high >= trade.stop) return close(open, candle.time, trade.stop, 'stop', -1);
   if (trade.tp > 0) {
     const risk = Math.abs(trade.entryPrice - trade.stop);
@@ -122,7 +129,7 @@ export function replaySwing(h1: Candle[], d1: Candle[], s: SwingSettings): Swing
       direction, d1Case: allowed.strong ? 'strong' : 'normal',
       entryAt: candle.time, entryPrice: candle.close, stop,
       tp: allowed.strong ? s.tpStrong : s.tpNormal,
-      exitAt: null, exitPrice: null, exitReason: null, r: null, mfeR: 0, best: candle.close,
+      exitAt: null, exitPrice: null, exitReason: null, r: null, mfeR: 0, maeR: 0, best: candle.close, worst: candle.close, mae: candle.close,
     };
   }
   if (open) trades.push(open);

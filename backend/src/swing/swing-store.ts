@@ -26,7 +26,7 @@ async function loadPair(broker: string, symbol: string): Promise<[Candle[], Cand
 }
 
 export function rowsOf(broker: string, symbol: string, trades: SwingTrade[], key: string) {
-  return trades.map(({ best: _best, ...t }) => ({ broker, symbol, ...t, periods: key }));
+  return trades.map(({ best: _best, worst: _worst, mae: _mae, ...t }) => ({ broker, symbol, ...t, periods: key }));
 }
 
 export async function computePair(broker: string, symbol: string, s: SwingSettings): Promise<SwingTrade[]> {
@@ -34,12 +34,12 @@ export async function computePair(broker: string, symbol: string, s: SwingSettin
   return replaySwing(h1, d1, s);
 }
 
-type ClosedFields = Pick<SwingTrade, 'direction' | 'd1Case' | 'entryPrice' | 'stop' | 'tp' | 'exitPrice' | 'exitReason' | 'r' | 'mfeR'> & { entryAt: Date; exitAt: Date | null };
+type ClosedFields = Pick<SwingTrade, 'direction' | 'd1Case' | 'entryPrice' | 'stop' | 'tp' | 'exitPrice' | 'exitReason' | 'r' | 'mfeR' | 'maeR'> & { entryAt: Date; exitAt: Date | null };
 
 const closedSignature = (trades: ClosedFields[]): string =>
   trades
     .filter(t => t.exitAt !== null)
-    .map(t => [t.entryAt.getTime(), t.exitAt?.getTime(), t.direction, t.d1Case, t.entryPrice, t.stop, t.tp, t.exitPrice, t.exitReason, t.r, t.mfeR].join('|'))
+    .map(t => [t.entryAt.getTime(), t.exitAt?.getTime(), t.direction, t.d1Case, t.entryPrice, t.stop, t.tp, t.exitPrice, t.exitReason, t.r, t.mfeR, t.maeR].join('|'))
     .sort()
     .join(';');
 

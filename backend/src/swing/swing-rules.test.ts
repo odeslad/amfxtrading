@@ -59,6 +59,29 @@ describe('the stop placement (spec 106)', () => {
   });
 });
 
+describe('the MAE (spec 106)', () => {
+  const rOf = (t: { entryPrice: number; stop: number }, price: number): number => Math.round(((price - t.entryPrice) / (t.entryPrice - t.stop)) * 100) / 100;
+
+  it('is zero while the price has not gone against the entry before its best', () => {
+    const [trade] = replaySwing(h1Series(DAY, dip), bullDays, settings);
+    expect(trade.maeR).toBe(0);
+  });
+
+  it('takes the worst price before the MFE and ignores a deeper one after it', () => {
+    const [trade] = replaySwing(h1Series(DAY, [...dip, 1.0925, 1.105, 1.092]), bullDays, settings);
+    expect(trade.exitAt).toBeNull();
+    expect(trade.mfeR).toBe(rOf(trade, 1.105 + WICK));
+    expect(trade.maeR).toBe(rOf(trade, 1.0925 - WICK));
+    expect(trade.maeR).toBeLessThan(0);
+  });
+
+  it('mirrors it on a sell', () => {
+    const [trade] = replaySwing(h1Series(DAY, mirror([...dip, 1.0925, 1.105, 1.092])), bearDays, settings);
+    expect(trade.maeR).toBeLessThan(0);
+    expect(trade.maeR).toBeGreaterThan(-1);
+  });
+});
+
 describe('replaySwing (spec 099)', () => {
   it('buys on the H1 cross up when the D1 state is bullish, with the stop under the dip', () => {
     const [trade] = replaySwing(h1Series(DAY, dip), bullDays, settings);

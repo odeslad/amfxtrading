@@ -22,7 +22,7 @@ const KEY = '50/200·20/50·3/2·candle';
 
 const trade: SwingTrade = {
   direction: 'buy', d1Case: 'strong', entryAt: new Date('2026-12-01T10:00:00Z'), entryPrice: 1.1, stop: 1.09, tp: 3,
-  exitAt: null, exitPrice: null, exitReason: null, r: null, mfeR: 0.5, best: 1.105,
+  exitAt: null, exitPrice: null, exitReason: null, r: null, mfeR: 0.5, maeR: -0.2, best: 1.105, worst: 1.098, mae: 1.098,
 };
 
 beforeEach(() => {
@@ -46,14 +46,14 @@ describe('swing store (spec 099)', () => {
     expect(db.candle.findMany.mock.calls[0][0]).toMatchObject({ where: { timeframe: 'H1' }, orderBy: { time: 'desc' }, take: 8000 });
     expect(replaySwing.mock.calls[0][0].map((c: { time: Date }) => c.time.getTime())).toEqual([1, 2]);
     expect(db.swingTrade.deleteMany).toHaveBeenCalledWith({ where: { broker: 'darwinex', symbol: 'EURUSD' } });
-    const { best: _best, ...stored } = trade;
+    const { best: _best, worst: _worst, mae: _mae, ...stored } = trade;
     expect(db.swingTrade.createMany).toHaveBeenCalledWith({ data: [{ broker: 'darwinex', symbol: 'EURUSD', ...stored, periods: KEY }] });
     expect(db.$transaction).toHaveBeenCalledTimes(1);
   });
 
   it('tells whether a rebuild changed the pair\'s closed trades (spec 100)', async () => {
     const closed: SwingTrade = { ...trade, exitAt: new Date('2026-12-03T10:00:00Z'), exitPrice: 1.13, exitReason: 'tp', r: 3, mfeR: 3 };
-    const { best: _best, ...storedClosed } = closed;
+    const { best: _best, worst: _worst, mae: _mae, ...storedClosed } = closed;
 
     replaySwing.mockReturnValue([closed, trade]);
     expect(await rebuildPair('darwinex', 'EURUSD')).toEqual({ trades: 2, closedChanged: true });
