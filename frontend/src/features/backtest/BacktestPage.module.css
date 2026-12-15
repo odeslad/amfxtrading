@@ -39,3 +39,21 @@
   line-height: 1.5;
   color: var(--muted);
 }
+
+.chartsSplit {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+}
+
+.divider,
+.dividerActive {
+  background: var(--border);
+  cursor: col-resize;
+  transition: background 0.12s ease;
+}
+
+.divider:hover,
+.dividerActive {
+  background: var(--border-bright);
+}

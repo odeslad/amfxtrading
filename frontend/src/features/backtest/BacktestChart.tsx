@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { EmptyState, IconButton, Loading, Segmented, type SegmentOption } from '../../shared/ui';
-import { IconIndicators } from '../../shared/ui/icons';
+import { IconIndicators, IconSplit } from '../../shared/ui/icons';
 import { LightweightChart } from '../chart/LightweightChart';
 import { ChartErrorBoundary } from '../chart/ChartErrorBoundary';
 import type { Candle } from '../chart/candles';
@@ -20,13 +20,15 @@ interface BacktestChartProps {
   stepTimeframe: string;
   averages: MovingAverage[];
   onIndicators: (timeframe: string) => void;
+  splitOn: boolean;
+  onToggleSplit: () => void;
 }
 
 const CHART_TIMEFRAMES = ['M5', 'M15', 'H1', 'H4', 'D1', 'W1'];
 const TIMEFRAME_OPTIONS: SegmentOption<string>[] = CHART_TIMEFRAMES.map(tf => ({ value: tf, label: tf }));
 
 export function BacktestChart({
-  broker, symbol, timeframe, onTimeframeChange, sessionId, instant, stepCandles, stepTimeframe, averages, onIndicators,
+  broker, symbol, timeframe, onTimeframeChange, sessionId, instant, stepCandles, stepTimeframe, averages, onIndicators, splitOn, onToggleSplit,
 }: BacktestChartProps) {
   const stored = useReplayCandles(broker, symbol, timeframe, sessionId, instant);
   const shown = useMemo(
@@ -38,7 +40,16 @@ export function BacktestChart({
     <section className={styles.slot} aria-label={`${symbol} ${timeframe}`}>
       <div className={styles.toolbar}>
         <Segmented options={TIMEFRAME_OPTIONS} value={timeframe} onChange={onTimeframeChange} label="Timeframe" size="sm" />
-        <IconButton icon={<IconIndicators size={16} />} label="Moving averages" onClick={() => onIndicators(timeframe)} />
+        <div className={styles.actions}>
+          <IconButton icon={<IconIndicators size={16} />} label="Moving averages" onClick={() => onIndicators(timeframe)} />
+          <IconButton
+            icon={<IconSplit size={16} />}
+            label={splitOn ? 'Close the second chart' : 'Open a second chart'}
+            tone={splitOn ? 'active' : 'neutral'}
+            aria-pressed={splitOn}
+            onClick={onToggleSplit}
+          />
+        </div>
       </div>
       <div className={styles.chart}>
         {!stored.loaded && <Loading />}
