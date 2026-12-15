@@ -1,7 +1,7 @@
 # 108 — Reproducción de velas
 
-> Status: **draft**
-> Épica: [manual-backtesting](../../../epics/manual-backtesting/es/concept.md), spec candidata 1
+> Status: **closed**
+> Épica: [manual-backtesting](../../../../epics/manual-backtesting/es/concept.md), spec candidata 1
 
 ## Contexto
 El operador quiere repasar días pasados del mercado tal como ocurrieron: ver el gráfico en un instante elegido, sin nada posterior a la vista, y avanzar vela a vela. Hoy la única forma es desplazar el gráfico real hacia atrás, que enseña el futuro. Esta spec entrega la sección nueva Backtest con la reproducción en sí: broker, par, fecha, hora de inicio, temporalidad de avance, adelante y atrás, y uno o dos gráficos sincronizados. Las posiciones ficticias, la libreta, las sesiones guardadas y los dibujos llegan en las siguientes specs de la épica.

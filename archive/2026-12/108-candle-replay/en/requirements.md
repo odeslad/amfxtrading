@@ -1,7 +1,7 @@
 # 108 — Candle replay
 
-> Status: **draft**
-> Epic: [manual-backtesting](../../../epics/manual-backtesting/concept.md), candidate spec 1
+> Status: **closed**
+> Epic: [manual-backtesting](../../../../epics/manual-backtesting/concept.md), candidate spec 1
 
 ## Context
 The operator wants to review past market days as they happened: see the chart at a chosen instant, with nothing later in sight, and move forward candle by candle. Today the only way is to scroll the live chart back, which shows the future. This spec delivers the new Backtest section with the replay itself: broker, pair, date, start time, step timeframe, forward and back, and one or two synchronised charts. Fictitious positions, the notebook, saved sessions and drawings come in the next specs of the epic.
