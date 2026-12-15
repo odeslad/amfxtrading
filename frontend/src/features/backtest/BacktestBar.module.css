@@ -12,27 +12,39 @@
   display: flex;
   align-items: flex-end;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: 10px;
 }
 
 .group {
   display: flex;
   align-items: center;
-  gap: 8px;
-}
-
-.divider {
-  width: 1px;
-  height: var(--h-md);
-  background: var(--border);
+  gap: 4px;
 }
 
 .time {
   width: 88px;
 }
 
+.broker,
+.pair {
+  min-width: 0;
+  flex: 0 1 132px;
+}
+
+.pair {
+  flex-basis: 96px;
+}
+
+.date {
+  width: 124px;
+}
+
+.trade {
+  padding: 0 10px;
+}
+
 .move {
-  width: 48px;
+  width: 36px;
   padding: 0;
   display: inline-flex;
   align-items: center;
@@ -61,7 +73,8 @@
   display: flex;
   align-items: center;
   font-family: var(--font-mono);
-  font-size: var(--text-xl);
+  font-size: var(--text-md);
+  white-space: nowrap;
   color: var(--text);
 }
 
@@ -70,7 +83,7 @@
 }
 
 .spread {
-  width: 64px;
+  width: 72px;
 }
 
 .notebook,
@@ -82,4 +95,11 @@
 .notebookOn {
   color: var(--orange);
   border-color: var(--orange);
+}
+
+/* From 1440 px the bar is one line: the broker and the pair give way first. */
+@media (min-width: 1440px) {
+  .controls {
+    flex-wrap: nowrap;
+  }
 }

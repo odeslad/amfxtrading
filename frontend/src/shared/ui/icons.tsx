@@ -100,6 +100,15 @@ export function IconFilters({ size = 14, color = 'currentColor' }: IconProps) {
   );
 }
 
+export function IconRandom({ size = 14, color = 'currentColor' }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M1.5 4.5h2.6c1.2 0 2.2.6 2.8 1.6l2.2 3.8c.6 1 1.6 1.6 2.8 1.6h2.6M1.5 11.5h2.6c.9 0 1.7-.4 2.3-1M14.5 4.5h-2.6c-.9 0-1.7.4-2.3 1" stroke={color} strokeWidth="1.2" strokeLinecap="round" />
+      <path d="M12.8 2.8l1.7 1.7-1.7 1.7M12.8 9.8l1.7 1.7-1.7 1.7" stroke={color} strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function IconTrendline({ size = 14, color = 'currentColor' }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">

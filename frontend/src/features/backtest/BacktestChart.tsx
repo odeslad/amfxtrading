@@ -1,7 +1,10 @@
-import { useMemo } from 'react';
-import { EmptyState, IconButton, Loading, Segmented, type SegmentOption } from '../../shared/ui';
-import { IconIndicators, IconSplit } from '../../shared/ui/icons';
-import { LightweightChart, type PositionLine } from '../chart/LightweightChart';
+import { useMemo, useState } from 'react';
+import { ConfirmDialog, EmptyState, IconButton, Loading, Segmented, type SegmentOption } from '../../shared/ui';
+import { IconIndicators, IconRect, IconSplit, IconTrendline } from '../../shared/ui/icons';
+import { LightweightChart, type ChartContextRequest, type DrawMode, type PositionLine } from '../chart/LightweightChart';
+import { ChartContextMenu, type MenuItem } from '../chart/ChartContextMenu';
+import { DrawingStylePanel } from '../chart/DrawingStylePanel';
+import type { DrawingStyle, DrawingStyleTarget, PersistedDrawing, TrendlineAppearance } from '../chart/DrawingTools';
 import { ChartErrorBoundary } from '../chart/ChartErrorBoundary';
 import type { Candle } from '../chart/candles';
 import type { MovingAverage } from '../chart/chart.types';
@@ -28,6 +31,126 @@ interface BacktestChartProps {
   onModifyPosition: (ticket: number, sl: number, tp: number) => boolean;
   onEditPosition: (ticket: number) => void;
   onClosePosition: (ticket: number) => void;
+  // The drawings of the session live in the page, by pair and timeframe; they never reach the backend.
+  loadDrawings: (key: string) => PersistedDrawing[];
+  saveDrawings: (key: string, items: PersistedDrawing[]) => void;
+  trendlineAppearance: TrendlineAppearance;
+}
+
+// The chart redraws every candle it is given on each step, so it gets the most recent ones
+// only; scrolling back to its first candle asks for more.
+const CHART_CANDLES = 1500;
+// The first candle given moves in jumps of this size, so a step does not shift the whole set.
+const CHART_CANDLES_JUMP = 500;
+
+type DrawTool = Extract<DrawMode, 'line' | 'rect'>;
+
+interface StyleEdit {
+  target: DrawingStyleTarget;
+  x: number;
+  y: number;
+  setStyle: (id: string, patch: DrawingStyle) => void;
+}
+
+interface ReplayCanvasProps extends Pick<BacktestChartProps,
+  'broker' | 'symbol' | 'timeframe' | 'averages' | 'positions' | 'positionLabel' | 'onModifyPosition' | 'onEditPosition'
+  | 'onClosePosition' | 'loadDrawings' | 'saveDrawings' | 'trendlineAppearance'> {
+  candles: Candle[];
+  onLoadMore?: () => void;
+  drawMode: DrawTool | null;
+  onDrawDone: () => void;
+}
+
+// Mounted again for each date and timeframe: it starts from the drawings kept for that pair and timeframe.
+function ReplayCanvas({
+  broker, symbol, timeframe, averages, positions, positionLabel, onModifyPosition, onEditPosition, onClosePosition,
+  loadDrawings, saveDrawings, trendlineAppearance, candles, onLoadMore, drawMode, onDrawDone,
+}: ReplayCanvasProps) {
+  const drawingsKey = `${symbol}|${timeframe}`;
+  const [initialDrawings] = useState(() => loadDrawings(drawingsKey));
+  const [menu, setMenu] = useState<ChartContextRequest | null>(null);
+  const [styleEdit, setStyleEdit] = useState<StyleEdit | null>(null);
+  const [confirmClear, setConfirmClear] = useState<(() => void) | null>(null);
+  const [depth, setDepth] = useState(CHART_CANDLES);
+  const start = Math.floor(Math.max(0, candles.length - depth) / CHART_CANDLES_JUMP) * CHART_CANDLES_JUMP;
+  const drawn = useMemo(() => (start === 0 ? candles : candles.slice(start)), [candles, start]);
+  const loadMore = () => {
+    if (start > 0) setDepth(prev => prev + CHART_CANDLES);
+    else onLoadMore?.();
+  };
+
+  const menuItems = ((): MenuItem[] => {
+    if (!menu) return [];
+    const ticket = menu.target?.kind === 'position' ? menu.target.ticket : null;
+    const drawingId = menu.target?.kind === 'drawing' ? menu.target.id : menu.selectedDrawingId;
+    const styleTarget = drawingId ? menu.getDrawingStyle(drawingId) : null;
+    return [
+      ...(ticket !== null && ticket > 0 ? [
+        { key: 'edit', label: 'Edit position…', onSelect: () => onEditPosition(ticket) },
+        { key: 'close', label: 'Close position', tone: 'danger' as const, onSelect: () => onClosePosition(ticket) },
+      ] : []),
+      ...(styleTarget ? [{
+        key: 'style-drawing', label: 'Style…', hint: 'colour · width · style',
+        onSelect: () => setStyleEdit({ target: styleTarget, x: menu.x, y: menu.y, setStyle: menu.setDrawingStyle }),
+      }] : []),
+      ...(drawingId ? [{
+        key: 'delete-drawing', label: menu.target?.kind === 'drawing' ? 'Delete drawing' : 'Delete selected drawing', hint: 'Del',
+        tone: 'danger' as const, onSelect: () => menu.deleteDrawing(drawingId),
+      }] : []),
+      ...(menu.drawingCount > 0 ? [{
+        key: 'clear-drawings', label: 'Clear all drawings…', hint: String(menu.drawingCount),
+        tone: 'danger' as const, onSelect: () => setConfirmClear(() => menu.clearDrawings),
+      }] : []),
+    ];
+  })();
+
+  return (
+    <>
+      <LightweightChart
+        candles={drawn}
+        broker={broker}
+        symbol={symbol}
+        timeframe={timeframe}
+        onLoadMore={start > 0 || onLoadMore ? loadMore : undefined}
+        emas={averages}
+        followEnd
+        endGapRatio={0.3}
+        positions={positions}
+        positionLabel={positionLabel}
+        onModifyPosition={onModifyPosition}
+        onEditPosition={onEditPosition}
+        onClosePosition={onClosePosition}
+        drawMode={drawMode}
+        onDrawDone={onDrawDone}
+        initialDrawings={initialDrawings}
+        onDrawingsChange={items => saveDrawings(drawingsKey, items)}
+        trendlineAppearance={trendlineAppearance}
+        onContextMenu={setMenu}
+      />
+      {menu && menuItems.length > 0 && (
+        <ChartContextMenu x={menu.x} y={menu.y} sections={[{ key: 'backtest', items: menuItems }]} onClose={() => setMenu(null)} />
+      )}
+      {styleEdit && (
+        <DrawingStylePanel
+          key={styleEdit.target.id}
+          target={styleEdit.target}
+          defaults={trendlineAppearance}
+          x={styleEdit.x}
+          y={styleEdit.y}
+          onChange={patch => styleEdit.setStyle(styleEdit.target.id, patch)}
+          onClose={() => setStyleEdit(null)}
+        />
+      )}
+      <ConfirmDialog
+        open={confirmClear !== null}
+        title="Clear all drawings?"
+        description={`Every drawing of ${symbol} on ${timeframe} is deleted.`}
+        confirmLabel="Clear"
+        onConfirm={() => { confirmClear?.(); setConfirmClear(null); }}
+        onCancel={() => setConfirmClear(null)}
+      />
+    </>
+  );
 }
 
 const CHART_TIMEFRAMES = ['M5', 'M15', 'H1', 'H4', 'D1', 'W1'];
@@ -35,8 +158,10 @@ const TIMEFRAME_OPTIONS: SegmentOption<string>[] = CHART_TIMEFRAMES.map(tf => ({
 
 export function BacktestChart({
   broker, symbol, timeframe, onTimeframeChange, sessionId, instant, stepCandles, stepTimeframe, averages, onIndicators, splitOn, onToggleSplit,
-  positions, positionLabel, onModifyPosition, onEditPosition, onClosePosition,
+  positions, positionLabel, onModifyPosition, onEditPosition, onClosePosition, loadDrawings, saveDrawings, trendlineAppearance,
 }: BacktestChartProps) {
+  const [drawMode, setDrawMode] = useState<DrawTool | null>(null);
+  const toggleDraw = (tool: DrawTool) => setDrawMode(prev => (prev === tool ? null : tool));
   const stored = useReplayCandles(broker, symbol, timeframe, sessionId, instant);
   const shown = useMemo(
     () => candlesAtInstant(stored.candles, timeframe, stepCandles, stepTimeframe, instant),
@@ -48,6 +173,20 @@ export function BacktestChart({
       <div className={styles.toolbar}>
         <Segmented options={TIMEFRAME_OPTIONS} value={timeframe} onChange={onTimeframeChange} label="Timeframe" size="sm" />
         <div className={styles.actions}>
+          <IconButton
+            icon={<IconTrendline size={16} />}
+            label="Draw a line"
+            tone={drawMode === 'line' ? 'active' : 'neutral'}
+            aria-pressed={drawMode === 'line'}
+            onClick={() => toggleDraw('line')}
+          />
+          <IconButton
+            icon={<IconRect size={16} />}
+            label="Draw a rectangle"
+            tone={drawMode === 'rect' ? 'active' : 'neutral'}
+            aria-pressed={drawMode === 'rect'}
+            onClick={() => toggleDraw('rect')}
+          />
           <IconButton icon={<IconIndicators size={16} />} label="Moving averages" onClick={() => onIndicators(timeframe)} />
           <IconButton
             icon={<IconSplit size={16} />}
@@ -65,20 +204,24 @@ export function BacktestChart({
         )}
         {stored.loaded && shown.length > 0 && (
           <ChartErrorBoundary resetKey={`${broker}-${symbol}-${timeframe}-${sessionId}`}>
-            <LightweightChart
-              key={`${sessionId}|${timeframe}`}
+            <ReplayCanvas
+              key={`${sessionId}|${symbol}|${timeframe}`}
               candles={shown}
               broker={broker}
               symbol={symbol}
               timeframe={timeframe}
               onLoadMore={stored.hasOlder ? stored.loadOlder : undefined}
-              emas={averages}
-              followEnd
+              averages={averages}
               positions={positions}
               positionLabel={positionLabel}
               onModifyPosition={onModifyPosition}
               onEditPosition={onEditPosition}
               onClosePosition={onClosePosition}
+              loadDrawings={loadDrawings}
+              saveDrawings={saveDrawings}
+              trendlineAppearance={trendlineAppearance}
+              drawMode={drawMode}
+              onDrawDone={() => setDrawMode(null)}
             />
           </ChartErrorBoundary>
         )}

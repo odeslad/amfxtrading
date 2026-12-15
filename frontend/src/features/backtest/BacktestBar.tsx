@@ -1,5 +1,5 @@
-import { Button, Field, Hint, IsoDateInput, NumberInput, Segmented, Select, TextInput, type SegmentOption } from '../../shared/ui';
-import { IconStepBack, IconStepForward } from '../../shared/ui/icons';
+import { Button, Field, Hint, IconButton, IsoDateInput, NumberInput, Segmented, Select, TextInput, type SegmentOption } from '../../shared/ui';
+import { IconRandom, IconStepBack, IconStepForward } from '../../shared/ui/icons';
 import { STEP_TIMEFRAMES, type StepTimeframe } from './replayCandles';
 import styles from './BacktestBar.module.css';
 
@@ -48,24 +48,29 @@ export function BacktestBar({
   return (
     <div className={styles.bar}>
       <div className={styles.controls}>
-        <Field label="Broker" htmlFor="backtest-broker">
-          <Select id="backtest-broker" value={broker} onChange={e => onBrokerChange(e.target.value)}>
-            {brokers.map(b => <option key={b} value={b}>{b}</option>)}
-          </Select>
-        </Field>
-        <Field label="Pair" htmlFor="backtest-symbol">
-          <Select id="backtest-symbol" value={symbol} onChange={e => onSymbolChange(e.target.value)}>
-            {symbols.map(s => <option key={s} value={s}>{s}</option>)}
-          </Select>
-        </Field>
-        <span className={styles.divider} aria-hidden="true" />
+        <div className={styles.broker}>
+          <Field label="Broker" htmlFor="backtest-broker">
+            <Select id="backtest-broker" value={broker} onChange={e => onBrokerChange(e.target.value)}>
+              {brokers.map(b => <option key={b} value={b}>{b}</option>)}
+            </Select>
+          </Field>
+        </div>
+        <div className={styles.pair}>
+          <Field label="Pair" htmlFor="backtest-symbol">
+            <Select id="backtest-symbol" value={symbol} onChange={e => onSymbolChange(e.target.value)}>
+              {symbols.map(s => <option key={s} value={s}>{s}</option>)}
+            </Select>
+          </Field>
+        </div>
         <Field label="Date" htmlFor="backtest-date">
           <div className={styles.group}>
-            <IsoDateInput id="backtest-date" value={date} onChange={onDateChange} invalid={error !== null} />
-            <Button variant="outlined" onClick={onRandom} disabled={busy || !symbol}>Random</Button>
+            <div className={styles.date}>
+              <IsoDateInput id="backtest-date" value={date} onChange={onDateChange} invalid={error !== null} />
+            </div>
+            <IconButton icon={<IconRandom size={16} />} label="Random date" size="md" onClick={onRandom} disabled={busy || !symbol} />
           </div>
         </Field>
-        <Field label="Start time" htmlFor="backtest-start">
+        <Field label="Start" htmlFor="backtest-start">
           <TextInput
             id="backtest-start"
             type="time"
@@ -77,7 +82,7 @@ export function BacktestBar({
         <Field label="Step">
           <Segmented options={STEP_OPTIONS} value={step} onChange={onStepChange} label="Step timeframe" />
         </Field>
-        <Field label="Move · ← → keys">
+        <Field label="Move · ← →">
           <div className={styles.group}>
             <Button variant="outlined" className={styles.move} onClick={onBack} disabled={!canBack} aria-label="Back one candle">
               <IconStepBack />
@@ -87,11 +92,10 @@ export function BacktestBar({
             </Button>
           </div>
         </Field>
-        <Field label="Spread" htmlFor="backtest-spread">
+        <Field label="Spread · pips" htmlFor="backtest-spread">
           <NumberInput
             id="backtest-spread"
             className={styles.spread}
-            unit="pips"
             min={0}
             step={0.1}
             value={spread}
@@ -100,8 +104,8 @@ export function BacktestBar({
         </Field>
         <Field label="Position">
           <div className={styles.group}>
-            <Button variant="buy" onClick={onBuy} disabled={!canTrade}>Buy</Button>
-            <Button variant="sell" onClick={onSell} disabled={!canTrade}>Sell</Button>
+            <Button variant="buy" className={styles.trade} onClick={onBuy} disabled={!canTrade}>Buy</Button>
+            <Button variant="sell" className={styles.trade} onClick={onSell} disabled={!canTrade}>Sell</Button>
           </div>
         </Field>
         <Field label="Notebook">

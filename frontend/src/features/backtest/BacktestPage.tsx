@@ -5,6 +5,7 @@ import { ConfirmDialog } from '../../shared/ui';
 import { useMaTemplates } from '../../lib/useMaTemplates';
 import { isBrokerVisible, isSymbolVisible, useVisibility } from '../../lib/visibility';
 import { DISPLAY_TIME_SHIFT_SEC, TF_SECONDS } from '../chart/candles';
+import type { PersistedDrawing, TrendlineAppearance } from '../chart/DrawingTools';
 import { IndicatorsPanel } from '../chart/IndicatorsPanel';
 import type { PositionLine } from '../chart/LightweightChart';
 import { useChartSymbols } from '../chart/useChartSymbols';
@@ -45,7 +46,11 @@ const DIVIDER_WIDTH = 6;
 const RATIO_MIN = 0.25;
 const RATIO_MAX = 0.75;
 const RANDOM_ATTEMPTS = 6;
+const NO_DRAWINGS: PersistedDrawing[] = [];
+const DEFAULT_TRENDLINE: TrendlineAppearance = { color: '#8c8c8c', style: 'dashed', width: 1 };
 const M5_SEC = 300;
+const M5_MARGIN = 300;
+const M5_STEPS_AHEAD = 4;
 // Where the form places the SL of a new position, for the operator to drag.
 const DRAFT_SL_PIPS = 10;
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -99,6 +104,23 @@ export function BacktestPage() {
   const positions = useBacktestPositions();
   const { undo: undoPositions, seal: sealPositions } = positions;
 
+  // Drawings of the session, by pair and timeframe: in memory only, apart from the ones of Charts.
+  const drawingsRef = useRef(new Map<string, PersistedDrawing[]>());
+  const loadDrawings = useCallback((key: string) => drawingsRef.current.get(key) ?? NO_DRAWINGS, []);
+  const saveDrawings = useCallback((key: string, items: PersistedDrawing[]) => { drawingsRef.current.set(key, items); }, []);
+  const [trendlineAppearance, setTrendlineAppearance] = useState(DEFAULT_TRENDLINE);
+  useEffect(() => {
+    const ac = new AbortController();
+    apiFetch<{ display?: { trendlineColor?: string; trendlineStyle?: TrendlineAppearance['style']; trendlineWidth?: TrendlineAppearance['width'] } }>('/settings', { signal: ac.signal })
+      .then(({ display }) => setTrendlineAppearance(prev => ({
+        color: display?.trendlineColor ?? prev.color,
+        style: display?.trendlineStyle ?? prev.style,
+        width: display?.trendlineWidth ?? prev.width,
+      })))
+      .catch(() => {});
+    return () => ac.abort();
+  }, []);
+
   const [indicatorsTimeframe, setIndicatorsTimeframe] = useState<string | null>(null);
   const openIndicators = useCallback((timeframe: string) => setIndicatorsTimeframe(timeframe), []);
   const closeIndicators = useCallback(() => setIndicatorsTimeframe(null), []);
@@ -127,7 +149,8 @@ export function BacktestPage() {
   const [discardThen, setDiscardThen] = useState<(() => void) | null>(null);
 
   // Positions are resolved on M5 candles whatever the step, and priced at the M5 close of the instant.
-  const m5 = useReplayCandles(broker, symbol, 'M5', session?.id ?? 0, instant);
+  // Kept a few steps ahead, so a long step (a D1 candle is 288 of M5) does not wait for the network.
+  const m5 = useReplayCandles(broker, symbol, 'M5', session?.id ?? 0, instant, Math.max(M5_MARGIN, (TF_SECONDS[setup.step] / M5_SEC) * M5_STEPS_AHEAD));
   const bid = useMemo(() => {
     if (instant === null || !m5.loaded) return null;
     for (let i = m5.candles.length - 1; i >= 0; i--) {
@@ -223,15 +246,20 @@ export function BacktestPage() {
     const request = ++requestRef.current;
     setBusy(true);
     try {
-      const [first, last] = await Promise.all([
-        fetchCandles(broker, symbol, setup.step, 'limit=1&after=1'),
+      // A random date must have candles on every timeframe in use: the step, the charts shown
+      // and M5, which positions need. The shortest of those histories decides where it can start.
+      const timeframes = [...new Set([setup.step, setup.timeframe, ...(setup.split ? [setup.rightTimeframe] : []), 'M5'])];
+      const [last, ...firsts] = await Promise.all([
         fetchCandles(broker, symbol, setup.step, 'limit=1'),
+        ...timeframes.map(tf => fetchCandles(broker, symbol, tf, 'limit=1&after=1')),
       ]);
       if (request !== requestRef.current) return;
-      if (first.length === 0 || last.length === 0) {
-        setError(`No ${setup.step} history of ${symbol} on ${broker}.`);
+      const missing = timeframes.find((_, i) => firsts[i].length === 0);
+      if (missing !== undefined || last.length === 0) {
+        setError(`No ${missing ?? setup.step} history of ${symbol} on ${broker}.`);
         return;
       }
+      const first = [{ time: Math.max(...firsts.map(candles => candles[0].time)) }];
       for (let attempt = 0; attempt < RANDOM_ATTEMPTS; attempt++) {
         const candidate = randomDate(first[0].time, last[0].time);
         if (candidate === null) break;
@@ -250,7 +278,7 @@ export function BacktestPage() {
     } finally {
       if (request === requestRef.current) setBusy(false);
     }
-  }, [broker, symbol, setup.step, setup.startTime, startSession]);
+  }, [broker, symbol, setup.step, setup.startTime, setup.timeframe, setup.split, setup.rightTimeframe, startSession]);
 
   const toggleSplit = useCallback(() => setSetup(prev => ({ ...prev, split: !prev.split })), [setSetup]);
   const chartsRef = useRef<HTMLDivElement>(null);
@@ -408,6 +436,9 @@ export function BacktestPage() {
     onModifyPosition: modifyFromChart,
     onEditPosition: editFromChart,
     onClosePosition: closeFromChart,
+    loadDrawings,
+    saveDrawings,
+    trendlineAppearance,
   };
 
   return (

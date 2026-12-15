@@ -42,6 +42,7 @@ export function useReplayCandles(
   timeframe: string,
   sessionId: number,
   instant: number | null,
+  margin: number = MARGIN,
 ): ReplayCandles {
   const active = instant !== null && !!broker && !!symbol;
   const key = active ? `${broker}|${symbol}|${timeframe}|${sessionId}` : '';
@@ -106,9 +107,9 @@ export function useReplayCandles(
     const firstAhead = current.candles.findIndex(c => c.time >= instant);
     const behind = firstAhead < 0 ? current.candles.length : firstAhead;
     const ahead = current.candles.length - behind;
-    if (current.hasNewer && ahead < MARGIN) extend('newer');
-    if (current.hasOlder && behind < MARGIN) extend('older');
-  }, [current, instant, extend]);
+    if (current.hasNewer && ahead < margin) extend('newer');
+    if (current.hasOlder && behind < margin) extend('older');
+  }, [current, instant, extend, margin]);
 
   return {
     candles: current?.candles ?? EMPTY,
