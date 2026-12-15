@@ -112,7 +112,7 @@ interface PositionLabel {
 
 interface PositionLevel {
   id: string;
-  kind: 'sl' | 'tp';
+  kind: 'sl' | 'tp' | 'entry';
   ticket: number;
   broker: string;
   symbol: string;
@@ -289,6 +289,8 @@ interface LightweightChartExtendedProps extends LightweightChartProps {
   onModifyPosition?: (ticket: number, sl: number, tp: number) => boolean | void;
   // Writes the text of each position line; without it the chart shows lots and money.
   positionLabel?: (position: Position, line: PositionLine, price: number) => string;
+  // With it, the entry line of a pending order is dragged like its SL and TP; false rejects the move.
+  onMovePendingEntry?: (ticket: number, price: number) => boolean | void;
   initialDrawings?: PersistedDrawing[] | null;
   onDrawingsChange?: (items: PersistedDrawing[]) => void;
   trendlineAppearance?: TrendlineAppearance;
@@ -312,7 +314,7 @@ interface LightweightChartExtendedProps extends LightweightChartProps {
   endGapRatio?: number;
 }
 
-export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLoadMore, emas, drawMode, onDrawDone, positions, onEditPosition, onModifyPosition, initialDrawings, onDrawingsChange, trendlineAppearance, accountBalance, pnlMode = 'net', showSpread = false, alerts, onMoveAlert, onSelectAlert, onEditAlert, onClosePosition, locked = false, emaCrossTrades, onContextMenu, followEnd = false, positionLabel, endGapRatio }: LightweightChartExtendedProps) {
+export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLoadMore, emas, drawMode, onDrawDone, positions, onEditPosition, onModifyPosition, initialDrawings, onDrawingsChange, trendlineAppearance, accountBalance, pnlMode = 'net', showSpread = false, alerts, onMoveAlert, onSelectAlert, onEditAlert, onClosePosition, locked = false, emaCrossTrades, onContextMenu, followEnd = false, positionLabel, endGapRatio, onMovePendingEntry }: LightweightChartExtendedProps) {
   const navigate = useNavigate();
   const containerRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
@@ -405,6 +407,9 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
   useEffect(() => { onModifyRef.current = onModifyPosition; }, [onModifyPosition]);
   const positionsRef = useRef(positions);
   useEffect(() => { positionsRef.current = positions; }, [positions]);
+  const onMovePendingEntryRef = useRef(onMovePendingEntry);
+  useEffect(() => { onMovePendingEntryRef.current = onMovePendingEntry; }, [onMovePendingEntry]);
+  const canMoveEntry = onMovePendingEntry !== undefined;
   const positionLabelRef = useRef(positionLabel);
   useEffect(() => { positionLabelRef.current = positionLabel; }, [positionLabel]);
   const [rejectedDrags, setRejectedDrags] = useState(0);
@@ -1480,6 +1485,9 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
 
       const slId = `${p.ticket}-sl`;
       const tpId = `${p.ticket}-tp`;
+      const entryId = `${p.ticket}-entry`;
+      const entryDraggable = pending && canMoveEntry;
+      const entryShown = entryDraggable ? resolve(entryId, p.openPrice) : p.openPrice;
       const slPrice = resolve(slId, p.sl);
       const tpPrice = resolve(tpId, p.tp);
 
@@ -1489,12 +1497,12 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
 
       // Pending orders aren't in the market: show the order type, no P&L.
       const entryText = positionLabel
-        ? positionLabel(p, 'entry', p.openPrice)
+        ? positionLabel(p, 'entry', entryShown)
         : pending
         ? `${TYPE_LABEL[p.type].toUpperCase()} ${fmtLots(p.lots)} @ ${fmtPrice(p.openPrice, precision)}`
         : withPnl(`${isBuy ? 'BUY' : 'SELL'} ${fmtLots(p.lots)} @ ${fmtPrice(p.openPrice, precision)}`, formatEntryPnl(p, pnlMode, accountBalance));
 
-      addLine(`${p.ticket}-entry`, p.openPrice, entryColor, entryText);
+      addLine(entryId, entryShown, entryColor, entryText);
       // Pending orders aren't in the market: SL/TP show the price only, no P&L.
       const levelText = (line: 'sl' | 'tp', price: number) => {
         if (positionLabel) return positionLabel(p, line, price);
@@ -1505,7 +1513,8 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
       if (tpPrice) addLine(tpId, tpPrice, '#8fd9bd', levelText('tp', tpPrice));
 
       const base = { ticket: p.ticket, broker: p.broker ?? '', symbol: p.symbol, lots: p.lots, sl: slPrice, tp: tpPrice };
-      lines.push({ ticket: p.ticket, line: 'entry', price: p.openPrice });
+      lines.push({ ticket: p.ticket, line: 'entry', price: entryShown });
+      if (entryDraggable) draggable.push({ ...base, id: entryId, kind: 'entry', price: entryShown });
       if (slPrice) lines.push({ ticket: p.ticket, line: 'sl', price: slPrice });
       if (tpPrice) lines.push({ ticket: p.ticket, line: 'tp', price: tpPrice });
       if (slPrice) draggable.push({ ...base, id: slId, kind: 'sl', price: slPrice });
@@ -1551,7 +1560,7 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
     positionLinesRef.current = lines;
     positionLevelsRef.current = levels;
     repositionLabels();
-  }, [positions, candles, repositionLabels, accountBalance, pnlMode, positionLabel, rejectedDrags]);
+  }, [positions, candles, repositionLabels, accountBalance, pnlMode, positionLabel, rejectedDrags, canMoveEntry]);
 
   // drag SL/TP lines directly on the chart
   useEffect(() => {
@@ -1616,7 +1625,7 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
       const position = positionsRef.current?.find(p => p.ticket === ticket);
       const text = positionLabelRef.current && position
         ? positionLabelRef.current(position, kind, price)
-        : `${kind === 'sl' ? 'SL' : 'TP'} ${fmtPrice(price, precisionRef.current)}`;
+        : `${kind === 'entry' ? '@' : kind === 'sl' ? 'SL' : 'TP'} ${fmtPrice(price, precisionRef.current)}`;
       setPositionLabels(prev => prev.map(l => (l.id === drag.level.id ? { ...l, price, text } : l)));
       repositionLabelsRef.current();
     };
@@ -1702,6 +1711,14 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
           alertPriceOverrideRef.current.delete(alertId);
           drawRolloversRef.current();
         });
+        return;
+      }
+      if (level.kind === 'entry') {
+        pendingPriceRef.current.set(level.id, currentPrice);
+        if (onMovePendingEntryRef.current?.(level.ticket, currentPrice) === false) {
+          pendingPriceRef.current.delete(level.id);
+          setRejectedDrags(n => n + 1);
+        }
         return;
       }
       const sl = level.kind === 'sl' ? currentPrice : level.sl;
