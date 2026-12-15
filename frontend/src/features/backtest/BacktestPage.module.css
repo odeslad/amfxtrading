@@ -8,6 +8,7 @@
 }
 
 .workspace {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -64,4 +65,18 @@
 .divider:hover,
 .dividerActive {
   background: var(--border-bright);
+}
+
+/* The notebook lies over the charts instead of pushing them; the rest of the area stays usable. */
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+.overlay > * {
+  pointer-events: auto;
 }

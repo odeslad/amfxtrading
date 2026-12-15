@@ -72,3 +72,14 @@
 .spread {
   width: 64px;
 }
+
+.notebook,
+.notebookOn {
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.notebookOn {
+  color: var(--orange);
+  border-color: var(--orange);
+}

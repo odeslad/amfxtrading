@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { apiFetch } from '../../lib/api';
 import { useLocalStorage } from '../../lib/useLocalStorage';
+import { ConfirmDialog } from '../../shared/ui';
 import { useMaTemplates } from '../../lib/useMaTemplates';
 import { isBrokerVisible, isSymbolVisible, useVisibility } from '../../lib/visibility';
 import { DISPLAY_TIME_SHIFT_SEC, TF_SECONDS } from '../chart/candles';
@@ -8,13 +9,14 @@ import { IndicatorsPanel } from '../chart/IndicatorsPanel';
 import type { PositionLine } from '../chart/LightweightChart';
 import { useChartSymbols } from '../chart/useChartSymbols';
 import { pipSize, pricePrecision, type Position } from '../journal/utils/position';
-import { currentR, entryPrice, exitPrice, rAt, type BacktestPosition, type Side } from './backtestPositions';
+import { currentR, entryPrice, exitPrice, rAt, totalR, type BacktestPosition, type Side } from './backtestPositions';
 import { BacktestPositionForm } from './BacktestPositionForm';
 import { BacktestTieDialog } from './BacktestTieDialog';
 import { DRAFT_ID, fmtR, instantText, parseSl, parseTp, toChartPosition, type PositionFormState } from './positionForm';
 import { useBacktestPositions } from './useBacktestPositions';
 import { BacktestBar } from './BacktestBar';
 import { BacktestChart } from './BacktestChart';
+import { BacktestNotebook } from './BacktestNotebook';
 import { instantForDate, nextInstant, previousInstant, randomDate, steppable, type StepTimeframe } from './replayCandles';
 import { fetchCandles, useReplayCandles } from './useReplayCandles';
 import styles from './BacktestPage.module.css';
@@ -28,6 +30,7 @@ interface BacktestSetup {
   split: boolean;
   rightTimeframe: string;
   ratio: number;
+  notebookWidth: number;
 }
 
 interface Session {
@@ -36,7 +39,7 @@ interface Session {
 }
 
 const DEFAULT_SETUP: BacktestSetup = {
-  broker: '', symbol: '', startTime: '09:00', step: 'M5', timeframe: 'M5', split: false, rightTimeframe: 'H1', ratio: 0.5,
+  broker: '', symbol: '', startTime: '09:00', step: 'M5', timeframe: 'M5', split: false, rightTimeframe: 'H1', ratio: 0.5, notebookWidth: 360,
 };
 const DIVIDER_WIDTH = 6;
 const RATIO_MIN = 0.25;
@@ -118,6 +121,10 @@ export function BacktestPage() {
 
   const [form, setForm] = useState<PositionFormState | null>(null);
   const [positionError, setPositionError] = useState<string | null>(null);
+  const [notebookOpen, setNotebookOpen] = useState(false);
+  const [resetAsked, setResetAsked] = useState(false);
+  // What waits for the operator to accept losing the open positions.
+  const [discardThen, setDiscardThen] = useState<(() => void) | null>(null);
 
   // Positions are resolved on M5 candles whatever the step, and priced at the M5 close of the instant.
   const m5 = useReplayCandles(broker, symbol, 'M5', session?.id ?? 0, instant);
@@ -271,6 +278,24 @@ export function BacktestPage() {
     document.body.classList.add('chartDividerDragging');
     return () => document.body.classList.remove('chartDividerDragging');
   }, [dragging]);
+
+  // Another date or pair leaves the open positions behind: the operator confirms first.
+  const guarded = (action: () => void) => {
+    if (positions.open.length === 0) action();
+    else setDiscardThen(() => action);
+  };
+  const confirmDiscard = () => {
+    sealPositions();
+    setForm(null);
+    discardThen?.();
+    setDiscardThen(null);
+  };
+  const confirmReset = () => {
+    positions.reset();
+    setForm(null);
+    setPositionError(null);
+    setResetAsked(false);
+  };
 
   const changeBroker = (nextBroker: string) => {
     setSetup(prev => ({ ...prev, broker: nextBroker, symbol }));
@@ -451,6 +476,20 @@ export function BacktestPage() {
           onCancel={() => setForm(null)}
           onClosePosition={() => { if (editing) closeFromChart(editing.id); }}
         />
+        <div className={styles.overlay}>
+        <BacktestNotebook
+          width={setup.notebookWidth}
+          onWidthChange={notebookWidth => setSetup(prev => ({ ...prev, notebookWidth }))}
+          open={notebookOpen && !activeForm}
+          positions={positions.open}
+          closed={positions.closed}
+          bid={bid}
+          onEdit={editFromChart}
+          onClosePosition={closeFromChart}
+          onReset={() => setResetAsked(true)}
+          onClose={() => setNotebookOpen(false)}
+        />
+        </div>
         </div>
       ) : (
         <div className={styles.empty}>
@@ -465,11 +504,11 @@ export function BacktestPage() {
         symbols={symbols}
         broker={broker}
         symbol={symbol}
-        onBrokerChange={changeBroker}
-        onSymbolChange={changeSymbol}
+        onBrokerChange={nextBroker => guarded(() => changeBroker(nextBroker))}
+        onSymbolChange={nextSymbol => guarded(() => changeSymbol(nextSymbol))}
         date={date}
-        onDateChange={changeDate}
-        onRandom={() => { void loadRandom(); }}
+        onDateChange={nextDate => guarded(() => changeDate(nextDate))}
+        onRandom={() => guarded(() => { void loadRandom(); })}
         startTime={setup.startTime}
         onStartTimeChange={startTime => setSetup(prev => ({ ...prev, startTime }))}
         step={setup.step}
@@ -485,6 +524,9 @@ export function BacktestPage() {
         canTrade={bid !== null && !tied}
         tradeNotice={session && m5.loaded && bid === null ? `Positions need M5 candles: there is no M5 candle of ${symbol} on ${broker} at this instant. You can still replay this date.` : null}
         positionError={positionError}
+        notebookLabel={`${positions.closed.length} · ${fmtR(totalR(positions.closed))}`}
+        notebookOpen={notebookOpen}
+        onToggleNotebook={() => setNotebookOpen(prev => !prev)}
         busy={busy}
         instantLabel={instant === null ? null : instantLabelOf(instant)}
         error={error}
@@ -498,6 +540,22 @@ export function BacktestPage() {
           onAnswer={first => positions.answer(tiedPosition.id, first)}
         />
       )}
+      <ConfirmDialog
+        open={resetAsked}
+        title="Reset the notebook?"
+        description={`The ${positions.closed.length} closed ${positions.closed.length === 1 ? 'trade is' : 'trades are'} removed and the open positions are discarded. The replay stays where it is.`}
+        confirmLabel="Reset"
+        onConfirm={confirmReset}
+        onCancel={() => setResetAsked(false)}
+      />
+      <ConfirmDialog
+        open={discardThen !== null}
+        title="Discard the open positions?"
+        description={`${positions.open.length === 1 ? 'The open position is' : `The ${positions.open.length} open positions are`} discarded without a result. The closed trades stay in the notebook.`}
+        confirmLabel="Discard"
+        onConfirm={confirmDiscard}
+        onCancel={() => setDiscardThen(null)}
+      />
       <IndicatorsPanel
         open={indicatorsTimeframe !== null}
         onClose={closeIndicators}

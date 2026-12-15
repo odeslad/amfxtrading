@@ -17,6 +17,7 @@ export interface BacktestPositions {
   answer: (positionId: number, first: 'sl' | 'tp') => void;
   undo: (instant: number) => void;
   seal: () => void;
+  reset: () => void;
 }
 
 // The positions of the backtest session: they live in memory and never reach the backend.
@@ -37,7 +38,9 @@ export function useBacktestPositions(): BacktestPositions {
   const undo = useCallback((instant: number) => setBook(prev => undoTo(prev, instant)), []);
   const seal = useCallback(() => setBook(prev => (prev.state.open.length === 0 && prev.log.length === 0 ? prev : sealBook(prev))), []);
 
+  const reset = useCallback(() => setBook(EMPTY_BOOK), []);
+
   return useMemo(() => ({
-    open: book.state.open, closed: book.state.closed, ties: book.state.ties, openNew, modify, close, advance, answer, undo, seal,
-  }), [book, openNew, modify, close, advance, answer, undo, seal]);
+    open: book.state.open, closed: book.state.closed, ties: book.state.ties, openNew, modify, close, advance, answer, undo, seal, reset,
+  }), [book, openNew, modify, close, advance, answer, undo, seal, reset]);
 }

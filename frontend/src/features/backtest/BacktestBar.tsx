@@ -32,6 +32,9 @@ interface BacktestBarProps {
   // Why positions cannot be opened at this instant.
   tradeNotice: string | null;
   positionError: string | null;
+  notebookLabel: string;
+  notebookOpen: boolean;
+  onToggleNotebook: () => void;
 }
 
 const STEP_OPTIONS: SegmentOption<StepTimeframe>[] = STEP_TIMEFRAMES.map(tf => ({ value: tf, label: tf }));
@@ -40,6 +43,7 @@ export function BacktestBar({
   brokers, symbols, broker, symbol, onBrokerChange, onSymbolChange, date, onDateChange, onRandom,
   startTime, onStartTimeChange, step, onStepChange, onBack, onForward, canBack, canForward, busy, instantLabel, error,
   spread, onSpreadChange, onBuy, onSell, canTrade, tradeNotice, positionError,
+  notebookLabel, notebookOpen, onToggleNotebook,
 }: BacktestBarProps) {
   return (
     <div className={styles.bar}>
@@ -99,6 +103,11 @@ export function BacktestBar({
             <Button variant="buy" onClick={onBuy} disabled={!canTrade}>Buy</Button>
             <Button variant="sell" onClick={onSell} disabled={!canTrade}>Sell</Button>
           </div>
+        </Field>
+        <Field label="Notebook">
+          <Button variant="outlined" className={notebookOpen ? styles.notebookOn : styles.notebook} aria-pressed={notebookOpen} onClick={onToggleNotebook}>
+            {notebookLabel}
+          </Button>
         </Field>
         <div className={styles.instant}>
           <span className={styles.instantLabel}>Now showing</span>
