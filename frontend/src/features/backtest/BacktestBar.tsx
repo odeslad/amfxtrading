@@ -1,5 +1,6 @@
 import { Button, Field, Hint, IconButton, IsoDateInput, NumberInput, Segmented, Select, TextInput, type SegmentOption } from '../../shared/ui';
 import { IconRandom, IconStepBack, IconStepForward } from '../../shared/ui/icons';
+import { TF_SECONDS } from '../chart/candles';
 import { STEP_TIMEFRAMES, type StepTimeframe } from './replayCandles';
 import styles from './BacktestBar.module.css';
 
@@ -19,6 +20,8 @@ interface BacktestBarProps {
   onStartTimeChange: (time: string) => void;
   step: StepTimeframe;
   onStepChange: (step: StepTimeframe) => void;
+  // The smallest chart shown: no step below it.
+  minStep: string;
   onBack: () => void;
   onForward: () => void;
   canBack: boolean;
@@ -41,14 +44,15 @@ interface BacktestBarProps {
 }
 
 const TP_OPTIONS: SegmentOption<TpRatio>[] = [{ value: '1', label: '1R' }, { value: '2', label: '2R' }, { value: '3', label: '3R' }];
-const STEP_OPTIONS: SegmentOption<StepTimeframe>[] = STEP_TIMEFRAMES.map(tf => ({ value: tf, label: tf }));
 
 export function BacktestBar({
   brokers, symbols, broker, symbol, onBrokerChange, onSymbolChange, date, onDateChange, onRandom,
-  startTime, onStartTimeChange, step, onStepChange, onBack, onForward, canBack, canForward, busy, instantLabel, error,
+  startTime, onStartTimeChange, step, onStepChange, minStep, onBack, onForward, canBack, canForward, busy, instantLabel, error,
   spread, onSpreadChange, slPips, onSlPipsChange, tpRatio, onTpRatioChange, tradeNotice, positionError,
   notebookLabel, notebookOpen, onToggleNotebook,
 }: BacktestBarProps) {
+  const stepOptions: SegmentOption<StepTimeframe>[] = STEP_TIMEFRAMES.map(tf => ({ value: tf, label: tf, disabled: TF_SECONDS[tf] < TF_SECONDS[minStep] }));
+
   return (
     <div className={styles.bar}>
       <div className={styles.controls}>
@@ -84,7 +88,7 @@ export function BacktestBar({
           />
         </Field>
         <Field label="Step">
-          <Segmented options={STEP_OPTIONS} value={step} onChange={onStepChange} label="Step timeframe" />
+          <Segmented options={stepOptions} value={step} onChange={onStepChange} label="Step timeframe" />
         </Field>
         <Field label="Move · ← →">
           <div className={styles.group}>

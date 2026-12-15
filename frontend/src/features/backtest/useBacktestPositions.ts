@@ -19,7 +19,7 @@ export interface BacktestPositions {
   // Why the change was rejected, or null when it was applied.
   changeOrder: (id: number, bid: number, entry: number, sl: number, tp: number | null, instant: number) => string | null;
   cancel: (id: number, instant: number) => void;
-  advance: (m5Candles: Candle[], from: number, to: number) => void;
+  advance: (candles: Candle[], from: number, to: number, candleSec: number) => void;
   answer: (positionId: number, first: TieAnswer) => void;
   undo: (instant: number) => void;
   seal: () => void;
@@ -39,7 +39,7 @@ export function useBacktestPositions(): BacktestPositions {
     return reason;
   }, [book]);
   const close = useCallback((id: number, bid: number, instant: number) => setBook(prev => closeManually(prev, id, bid, instant)), []);
-  const advance = useCallback((m5Candles: Candle[], from: number, to: number) => setBook(prev => resolve(prev, m5Candles, from, to)), []);
+  const advance = useCallback((candles: Candle[], from: number, to: number, candleSec: number) => setBook(prev => resolve(prev, candles, from, to, candleSec)), []);
   const place = useCallback((order: NewOrder) => setBook(prev => placeOrder(prev, order)), []);
   const changeOrder = useCallback((id: number, bid: number, entry: number, sl: number, tp: number | null, instant: number) => {
     const order = book.state.pending.find(p => p.id === id);

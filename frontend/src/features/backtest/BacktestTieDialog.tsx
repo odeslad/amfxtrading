@@ -15,7 +15,7 @@ interface BacktestTieDialogProps {
   onAnswer: (answer: TieAnswer) => void;
 }
 
-// One M5 candle cannot say what happened first: only the operator knows.
+// One candle cannot say what happened first: only the operator knows.
 export function BacktestTieDialog({ title, description, choices, onAnswer }: BacktestTieDialogProps) {
   return (
     <div className={styles.backdrop}>

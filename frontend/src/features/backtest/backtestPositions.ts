@@ -28,7 +28,7 @@ export interface ClosedTrade extends BacktestPosition {
   r: number;
 }
 
-// A position an M5 candle cannot decide: it touched the SL and the TP, or it executed the order
+// A position one candle cannot decide: it touched the SL and the TP, or it executed the order
 // and touched a level. The operator says what happened, among the answers allowed.
 export interface Tie {
   positionId: number;
@@ -69,8 +69,6 @@ export interface NewPosition {
 export interface NewOrder extends NewPosition {
   entry: number;
 }
-
-const M5_SEC = 300;
 
 export const EMPTY_BOOK: Book = { state: { open: [], pending: [], closed: [], ties: [], nextId: 1 }, log: [] };
 
@@ -235,13 +233,13 @@ const touches = (position: BacktestPosition, candle: Candle): { sl: boolean; tp:
     : { sl: high >= position.sl, tp: position.tp !== null && low <= position.tp };
 };
 
-// Moves the orders and the open positions through the M5 candles that closed after `from` and
+// Moves the orders and the open positions through the candles of the deciding timeframe that closed after `from` and
 // up to `to`: an order whose entry is reached becomes a position; a level touched closes its
 // position at that level; what one candle cannot decide is left as a tie.
-export const resolve = (book: Book, m5Candles: Candle[], from: number, to: number): Book => {
+export const resolve = (book: Book, candles: Candle[], from: number, to: number, candleSec: number): Book => {
   let next = book;
-  for (const candle of m5Candles) {
-    const close = candle.time + M5_SEC;
+  for (const candle of candles) {
+    const close = candle.time + candleSec;
     if (close <= from || close > to) continue;
     for (const order of next.state.pending) {
       if (order.openInstant >= close || !executes(order, candle)) continue;

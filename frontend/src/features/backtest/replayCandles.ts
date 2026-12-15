@@ -1,6 +1,6 @@
 import { DISPLAY_TIME_SHIFT_SEC, TF_SECONDS, isHiddenWeekendBar, type Candle } from '../chart/candles';
 
-export const STEP_TIMEFRAMES = ['M5', 'M15', 'H1', 'H4', 'D1'] as const;
+export const STEP_TIMEFRAMES = ['M5', 'M15', 'H1', 'H4', 'D1', 'W1'] as const;
 export type StepTimeframe = (typeof STEP_TIMEFRAMES)[number];
 
 const RANDOM_DATE_ATTEMPTS = 50;

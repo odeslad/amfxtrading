@@ -18,7 +18,7 @@ import { useBacktestPositions } from './useBacktestPositions';
 import { BacktestBar, type TpRatio } from './BacktestBar';
 import { BacktestChart } from './BacktestChart';
 import { BacktestNotebook } from './BacktestNotebook';
-import { instantForDate, nextInstant, previousInstant, randomDate, steppable, type StepTimeframe } from './replayCandles';
+import { STEP_TIMEFRAMES, instantForDate, nextInstant, previousInstant, randomDate, steppable, type StepTimeframe } from './replayCandles';
 import { fetchCandles, useReplayCandles } from './useReplayCandles';
 import styles from './BacktestPage.module.css';
 
@@ -50,9 +50,8 @@ const RATIO_MAX = 0.75;
 const RANDOM_ATTEMPTS = 6;
 const NO_DRAWINGS: PersistedDrawing[] = [];
 const DEFAULT_TRENDLINE: TrendlineAppearance = { color: '#8c8c8c', style: 'dashed', width: 1 };
-const M5_SEC = 300;
-const M5_MARGIN = 300;
-const M5_STEPS_AHEAD = 4;
+const DECIDING_MARGIN = 300;
+const STEPS_AHEAD = 4;
 // The SL of a new position when the bar gives no distance.
 const FALLBACK_SL_PIPS = 10;
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -127,16 +126,22 @@ export function BacktestPage() {
   const openIndicators = useCallback((timeframe: string) => setIndicatorsTimeframe(timeframe), []);
   const closeIndicators = useCallback(() => setIndicatorsTimeframe(null), []);
 
+  // The smallest chart shown rules the session: no step below it, and its candles price and
+  // decide the positions and the orders.
+  const baseTimeframe = setup.split && TF_SECONDS[setup.rightTimeframe] < TF_SECONDS[setup.timeframe] ? setup.rightTimeframe : setup.timeframe;
+  const baseSec = TF_SECONDS[baseTimeframe];
+  const step: StepTimeframe = TF_SECONDS[setup.step] >= baseSec ? setup.step : STEP_TIMEFRAMES.find(tf => tf === baseTimeframe) ?? setup.step;
+
   const instant = session?.instant ?? null;
-  const stepStored = useReplayCandles(broker, symbol, setup.step, session?.id ?? 0, instant);
-  const stepCandles = useMemo(() => steppable(stepStored.candles, setup.step), [stepStored.candles, setup.step]);
+  const stepStored = useReplayCandles(broker, symbol, step, session?.id ?? 0, instant);
+  const stepCandles = useMemo(() => steppable(stepStored.candles, step), [stepStored.candles, step]);
 
   // A larger step can leave the instant inside one of its candles: it goes back to that
   // candle's start, so nothing later is shown.
   if (session && stepStored.loaded && stepCandles.length > 0) {
-    const stepSec = TF_SECONDS[setup.step];
+    const stepSec = TF_SECONDS[step];
     const aligned = stepCandles.some(c => c.time + stepSec === session.instant);
-    const before = aligned ? null : previousInstant(stepCandles, setup.step, session.instant);
+    const before = aligned ? null : previousInstant(stepCandles, step, session.instant);
     if (before !== null) {
       setSession({ ...session, instant: before });
       undoPositions(before);
@@ -150,18 +155,18 @@ export function BacktestPage() {
   // What waits for the operator to accept losing the open positions.
   const [discardThen, setDiscardThen] = useState<(() => void) | null>(null);
 
-  // Positions are resolved on M5 candles whatever the step, and priced at the M5 close of the instant.
-  // Kept a few steps ahead, so a long step (a D1 candle is 288 of M5) does not wait for the network.
-  const m5 = useReplayCandles(broker, symbol, 'M5', session?.id ?? 0, instant, Math.max(M5_MARGIN, (TF_SECONDS[setup.step] / M5_SEC) * M5_STEPS_AHEAD));
+  // Positions are resolved on the candles of the smallest chart, and priced at the close of the
+  // one ending at the instant. Kept a few steps ahead, so a long step does not wait for the network.
+  const deciding = useReplayCandles(broker, symbol, baseTimeframe, session?.id ?? 0, instant, Math.max(DECIDING_MARGIN, (TF_SECONDS[step] / baseSec) * STEPS_AHEAD));
   const bid = useMemo(() => {
-    if (instant === null || !m5.loaded) return null;
-    for (let i = m5.candles.length - 1; i >= 0; i--) {
-      const end = m5.candles[i].time + M5_SEC;
-      if (end === instant) return m5.candles[i].close;
+    if (instant === null || !deciding.loaded) return null;
+    for (let i = deciding.candles.length - 1; i >= 0; i--) {
+      const end = deciding.candles[i].time + baseSec;
+      if (end === instant) return deciding.candles[i].close;
       if (end < instant) break;
     }
     return null;
-  }, [m5.candles, m5.loaded, instant]);
+  }, [deciding.candles, deciding.loaded, instant, baseSec]);
 
   const [spreads, setSpreads] = useLocalStorage<Record<string, string>>('backtest.spreads', {});
   const pairKey = `${broker}|${symbol}`;
@@ -180,24 +185,24 @@ export function BacktestPage() {
     return () => ac.abort();
   }, [broker, symbol, setSpreads]);
 
-  const next = instant === null || !stepStored.loaded ? null : nextInstant(stepCandles, setup.step, instant);
-  const previous = instant === null || !stepStored.loaded ? null : previousInstant(stepCandles, setup.step, instant);
+  const next = instant === null || !stepStored.loaded ? null : nextInstant(stepCandles, step, instant);
+  const previous = instant === null || !stepStored.loaded ? null : previousInstant(stepCandles, step, instant);
 
   const tied = positions.ties.length > 0;
-  const lastM5End = m5.candles.length > 0 ? m5.candles[m5.candles.length - 1].time + M5_SEC : 0;
-  // With open positions the step waits for the M5 candles that decide them.
+  const lastDecidingEnd = deciding.candles.length > 0 ? deciding.candles[deciding.candles.length - 1].time + baseSec : 0;
+  // With open positions the step waits for the candles that decide them.
   const waitingCount = positions.open.length + positions.pending.length;
-  const m5Ready = waitingCount === 0 || (m5.loaded && (!m5.hasNewer || (next !== null && lastM5End >= next)));
-  const canForward = next !== null && !tied && m5Ready;
+  const decidingReady = waitingCount === 0 || (deciding.loaded && (!deciding.hasNewer || (next !== null && lastDecidingEnd >= next)));
+  const canForward = next !== null && !tied && decidingReady;
   const canBack = previous !== null && !tied;
 
   const { advance } = positions;
   const forward = useCallback(() => {
     if (!canForward || next === null || instant === null) return;
-    advance(m5.candles, instant, next);
+    advance(deciding.candles, instant, next, baseSec);
     setPositionError(null);
     setSession(prev => (prev ? { ...prev, instant: next } : prev));
-  }, [canForward, next, instant, advance, m5.candles]);
+  }, [canForward, next, instant, advance, deciding.candles, baseSec]);
   const back = useCallback(() => {
     if (!canBack || previous === null) return;
     undoPositions(previous);
@@ -249,26 +254,26 @@ export function BacktestPage() {
     const request = ++requestRef.current;
     setBusy(true);
     try {
-      // A random date must have candles on every timeframe in use: the step, the charts shown
-      // and M5, which positions need. The shortest of those histories decides where it can start.
-      const timeframes = [...new Set([setup.step, setup.timeframe, ...(setup.split ? [setup.rightTimeframe] : []), 'M5'])];
+      // A random date must have candles on every timeframe in use: the step and the charts shown.
+      // The shortest of those histories decides where it can start.
+      const timeframes = [...new Set([step, setup.timeframe, ...(setup.split ? [setup.rightTimeframe] : [])])];
       const [last, ...firsts] = await Promise.all([
-        fetchCandles(broker, symbol, setup.step, 'limit=1'),
+        fetchCandles(broker, symbol, step, 'limit=1'),
         ...timeframes.map(tf => fetchCandles(broker, symbol, tf, 'limit=1&after=1')),
       ]);
       if (request !== requestRef.current) return;
       const missing = timeframes.find((_, i) => firsts[i].length === 0);
       if (missing !== undefined || last.length === 0) {
-        setError(`No ${missing ?? setup.step} history of ${symbol} on ${broker}.`);
+        setError(`No ${missing ?? step} history of ${symbol} on ${broker}.`);
         return;
       }
       const first = [{ time: Math.max(...firsts.map(candles => candles[0].time)) }];
       for (let attempt = 0; attempt < RANDOM_ATTEMPTS; attempt++) {
         const candidate = randomDate(first[0].time, last[0].time);
         if (candidate === null) break;
-        const candles = steppable(await candlesFromStart(broker, symbol, setup.step, candidate, setup.startTime), setup.step);
+        const candles = steppable(await candlesFromStart(broker, symbol, step, candidate, setup.startTime), step);
         if (request !== requestRef.current) return;
-        const at = instantForDate(candidate, setup.startTime, candles, setup.step);
+        const at = instantForDate(candidate, setup.startTime, candles, step);
         if (at !== null) {
           setDate(candidate);
           startSession(at);
@@ -281,7 +286,7 @@ export function BacktestPage() {
     } finally {
       if (request === requestRef.current) setBusy(false);
     }
-  }, [broker, symbol, setup.step, setup.startTime, setup.timeframe, setup.split, setup.rightTimeframe, startSession]);
+  }, [broker, symbol, step, setup.startTime, setup.timeframe, setup.split, setup.rightTimeframe, startSession]);
 
   const toggleSplit = useCallback(() => setSetup(prev => ({ ...prev, split: !prev.split })), [setSetup]);
   const chartsRef = useRef<HTMLDivElement>(null);
@@ -333,16 +338,16 @@ export function BacktestPage() {
     setSession(null);
     sealPositions();
     setForm(null);
-    void loadDate(date, { broker: nextBroker, symbol }, setup.step, setup.startTime);
+    void loadDate(date, { broker: nextBroker, symbol }, step, setup.startTime);
   };
   const changeSymbol = (nextSymbol: string) => {
     setSetup(prev => ({ ...prev, broker, symbol: nextSymbol }));
     sealPositions();
     setForm(null);
-    void loadDate(date, { broker, symbol: nextSymbol }, setup.step, setup.startTime);
+    void loadDate(date, { broker, symbol: nextSymbol }, step, setup.startTime);
   };
   const changeDate = (nextDate: string) => {
-    void loadDate(nextDate, { broker, symbol }, setup.step, setup.startTime);
+    void loadDate(nextDate, { broker, symbol }, step, setup.startTime);
   };
 
   const precision = pricePrecision(symbol);
@@ -486,8 +491,8 @@ export function BacktestPage() {
     return { value: option, label: `${name} ${executed ? 'after the entry' : 'first'} · ${fmtR(rAt(tiedPosition, level))}`, variant: option === 'sl' ? 'sell' : 'buy' };
   });
   const tieText = !tie || !tiedPosition ? '' : executed
-    ? `The M5 candle that closed at ${instantText(tie.instant)} executed the ${tiedPosition.side} at ${tiedPosition.entry.toFixed(precision)} and also touched its ${tie.options.includes('sl') ? 'stop loss' : 'take profit'}${tie.options.length > 2 ? ' and its take profit' : ''}. The candle does not say whether that was before or after the entry.`
-    : `The M5 candle that closed at ${instantText(tie.instant)} touched the stop loss and the take profit of the ${tiedPosition.side} opened at ${tiedPosition.entry.toFixed(precision)}. The candle does not say which one was first.`;
+    ? `The ${baseTimeframe} candle that closed at ${instantText(tie.instant)} executed the ${tiedPosition.side} at ${tiedPosition.entry.toFixed(precision)} and also touched its ${tie.options.includes('sl') ? 'stop loss' : 'take profit'}${tie.options.length > 2 ? ' and its take profit' : ''}. The candle does not say whether that was before or after the entry.`
+    : `The ${baseTimeframe} candle that closed at ${instantText(tie.instant)} touched the stop loss and the take profit of the ${tiedPosition.side} opened at ${tiedPosition.entry.toFixed(precision)}. The candle does not say which one was first.`;
 
   const positionProps = {
     positions: chartPositions,
@@ -520,7 +525,7 @@ export function BacktestPage() {
             sessionId={session.id}
             instant={session.instant}
             stepCandles={stepCandles}
-            stepTimeframe={setup.step}
+            stepTimeframe={step}
             averages={maTemplates.averagesFor(broker, setup.timeframe)}
             onIndicators={openIndicators}
             splitOn={setup.split}
@@ -547,7 +552,7 @@ export function BacktestPage() {
                 sessionId={session.id}
                 instant={session.instant}
                 stepCandles={stepCandles}
-                stepTimeframe={setup.step}
+                stepTimeframe={step}
                 averages={maTemplates.averagesFor(broker, setup.rightTimeframe)}
                 onIndicators={openIndicators}
                 splitOn
@@ -605,7 +610,8 @@ export function BacktestPage() {
         onRandom={() => guarded(() => { void loadRandom(); })}
         startTime={setup.startTime}
         onStartTimeChange={startTime => setSetup(prev => ({ ...prev, startTime }))}
-        step={setup.step}
+        step={step}
+        minStep={baseTimeframe}
         onStepChange={step => setSetup(prev => ({ ...prev, step }))}
         onBack={back}
         onForward={forward}
@@ -617,7 +623,7 @@ export function BacktestPage() {
         onSlPipsChange={slPips => setSetup(prev => ({ ...prev, slPips }))}
         tpRatio={setup.tpRatio}
         onTpRatioChange={tpRatio => setSetup(prev => ({ ...prev, tpRatio }))}
-        tradeNotice={session && m5.loaded && bid === null ? `Positions need M5 candles: there is no M5 candle of ${symbol} on ${broker} at this instant. You can still replay this date.` : null}
+        tradeNotice={session && deciding.loaded && bid === null ? `There is no ${baseTimeframe} candle of ${symbol} on ${broker} ending at this instant: positions cannot be opened here.` : null}
         positionError={positionError}
         notebookLabel={`${positions.closed.length} · ${fmtR(totalR(positions.closed))}`}
         notebookOpen={notebookOpen}

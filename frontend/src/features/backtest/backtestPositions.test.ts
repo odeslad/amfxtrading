@@ -86,39 +86,39 @@ describe('closeManually', () => {
 
 describe('resolve', () => {
   it('closes a buy at its SL when the low reaches it: -1 R', () => {
-    const book = resolve(buy(), [m5(1, 1.1005, 1.0995), m5(2, 1.1, 1.0989)], T0, at(2));
+    const book = resolve(buy(), [m5(1, 1.1005, 1.0995), m5(2, 1.1, 1.0989)], T0, at(2), 300);
     expect(book.state.open).toEqual([]);
     expect(book.state.closed[0]).toMatchObject({ exit: 1.099, exitInstant: at(2), reason: 'sl' });
     expect(book.state.closed[0].r).toBeCloseTo(-1, 6);
   });
 
   it('closes a buy at its TP when the high reaches it', () => {
-    const trade = resolve(buy(), [m5(1, 1.1021, 1.0995)], T0, at(1)).state.closed[0];
+    const trade = resolve(buy(), [m5(1, 1.1021, 1.0995)], T0, at(1), 300).state.closed[0];
     expect(trade).toMatchObject({ exit: 1.1021, reason: 'tp' });
     expect(trade.r).toBeCloseTo(1.8182, 3);
   });
 
   it('checks a sell with the spread added to the high and the low', () => {
     // High 1.1010 + spread reaches the SL at 1.1011.
-    expect(resolve(sell(), [m5(1, 1.101, 1.0995)], T0, at(1)).state.closed[0]).toMatchObject({ exit: 1.1011, reason: 'sl' });
+    expect(resolve(sell(), [m5(1, 1.101, 1.0995)], T0, at(1), 300).state.closed[0]).toMatchObject({ exit: 1.1011, reason: 'sl' });
     // Low 1.0980 + spread stays above the TP at 1.0980.
-    expect(resolve(sell(), [m5(1, 1.1005, 1.098)], T0, at(1)).state.open).toHaveLength(1);
-    expect(resolve(sell(), [m5(1, 1.1005, 1.0979)], T0, at(1)).state.closed[0]).toMatchObject({ exit: 1.098, reason: 'tp' });
+    expect(resolve(sell(), [m5(1, 1.1005, 1.098)], T0, at(1), 300).state.open).toHaveLength(1);
+    expect(resolve(sell(), [m5(1, 1.1005, 1.0979)], T0, at(1), 300).state.closed[0]).toMatchObject({ exit: 1.098, reason: 'tp' });
   });
 
   it('walks the candles in order: what is touched first wins', () => {
     const candles = [m5(1, 1.1005, 1.0995), m5(2, 1.1022, 1.1), m5(3, 1.1, 1.098)];
-    expect(resolve(buy(), candles, T0, at(3)).state.closed[0]).toMatchObject({ reason: 'tp', exitInstant: at(2) });
+    expect(resolve(buy(), candles, T0, at(3), 300).state.closed[0]).toMatchObject({ reason: 'tp', exitInstant: at(2) });
   });
 
   it('only looks at the candles that closed after the start and up to the end', () => {
     const candles = [m5(0, 1.2, 1), m5(1, 1.1005, 1.0995), m5(2, 1.2, 1)];
-    expect(resolve(buy(), candles, T0, at(1)).state.open).toHaveLength(1);
+    expect(resolve(buy(), candles, T0, at(1), 300).state.open).toHaveLength(1);
   });
 
   it('uses the level the position has at that moment, not the initial one', () => {
     const moved = modifyPosition(buy(), 1, 1.1005, 1.1002, 1.1021, at(1));
-    const trade = resolve(moved, [m5(2, 1.1006, 1.1001)], at(1), at(2)).state.closed[0];
+    const trade = resolve(moved, [m5(2, 1.1006, 1.1001)], at(1), at(2), 300).state.closed[0];
     expect(trade).toMatchObject({ exit: 1.1002, reason: 'sl' });
     // Entry 1.1001, exit 1.1002, risk 0.0011 against the initial SL.
     expect(trade.r).toBeCloseTo(0.0909, 3);
@@ -126,21 +126,21 @@ describe('resolve', () => {
 
   it('leaves a tie when one candle touches the SL and the TP, and goes on with the others', () => {
     const two = openPosition(buy(), order({ sl: 1.09, tp: null }));
-    const book = resolve(two, [m5(1, 1.1025, 1.0985), m5(2, 1.1, 1.0895)], T0, at(2));
+    const book = resolve(two, [m5(1, 1.1025, 1.0985), m5(2, 1.1, 1.0895)], T0, at(2), 300);
     expect(book.state.ties).toEqual([{ positionId: 1, instant: at(1), options: ['sl', 'tp'] }]);
     expect(book.state.open.map(p => p.id)).toEqual([1]);
     expect(book.state.closed[0]).toMatchObject({ id: 2, reason: 'sl', exitInstant: at(2) });
   });
 
   it('does not check again a position that waits for its tie', () => {
-    const book = resolve(buy(), [m5(1, 1.1025, 1.0985), m5(2, 1.1, 1.09)], T0, at(2));
+    const book = resolve(buy(), [m5(1, 1.1025, 1.0985), m5(2, 1.1, 1.09)], T0, at(2), 300);
     expect(book.state.open).toHaveLength(1);
     expect(book.state.ties).toHaveLength(1);
   });
 });
 
 describe('answerTie', () => {
-  const tied = resolve(buy(), [m5(1, 1.1025, 1.0985)], T0, at(1));
+  const tied = resolve(buy(), [m5(1, 1.1025, 1.0985)], T0, at(1), 300);
 
   it('closes at the SL or at the TP, at the candle of the tie', () => {
     expect(answerTie(tied, 1, 'sl').state.closed[0]).toMatchObject({ exit: 1.099, reason: 'sl', exitInstant: at(1) });
@@ -155,7 +155,7 @@ describe('answerTie', () => {
 
 describe('undoTo', () => {
   it('reopens a position closed after the instant', () => {
-    const closed = resolve(buy(), [m5(1, 1.1005, 1.0995), m5(2, 1.1, 1.0989)], T0, at(2));
+    const closed = resolve(buy(), [m5(1, 1.1005, 1.0995), m5(2, 1.1, 1.0989)], T0, at(2), 300);
     const back = undoTo(closed, at(1));
     expect(back.state.closed).toEqual([]);
     expect(back.state.open).toHaveLength(1);
@@ -174,7 +174,7 @@ describe('undoTo', () => {
   });
 
   it('removes a tie and its answer', () => {
-    const answered = answerTie(resolve(buy(), [m5(1, 1.1025, 1.0985)], T0, at(1)), 1, 'tp');
+    const answered = answerTie(resolve(buy(), [m5(1, 1.1025, 1.0985)], T0, at(1), 300), 1, 'tp');
     const back = undoTo(answered, T0);
     expect(back.state).toMatchObject({ ties: [], closed: [] });
     expect(back.state.open).toHaveLength(1);
@@ -253,8 +253,8 @@ describe('pending orders', () => {
 
   it('executes a buy limit when the price plus the spread comes down to its entry', () => {
     // Low 1.0990 + spread stays above 1.0990.
-    expect(resolve(placed(), [m5(1, 1.1, 1.099)], T0, at(1)).state.pending).toHaveLength(1);
-    const book = resolve(placed(), [m5(1, 1.1, 1.0989)], T0, at(1));
+    expect(resolve(placed(), [m5(1, 1.1, 1.099)], T0, at(1), 300).state.pending).toHaveLength(1);
+    const book = resolve(placed(), [m5(1, 1.1, 1.0989)], T0, at(1), 300);
     expect(book.state.pending).toEqual([]);
     expect(book.state.open[0]).toMatchObject({ id: 1, entry: 1.099, openInstant: at(1), initialSl: 1.098 });
     expect(book.state.open[0].kind).toBeUndefined();
@@ -263,33 +263,33 @@ describe('pending orders', () => {
   it('executes a buy stop when the price plus the spread goes up to its entry', () => {
     const stop = placed({ entry: 1.102, sl: 1.101, tp: 1.104 });
     expect(stop.state.pending[0].kind).toBe('stop');
-    expect(resolve(stop, [m5(1, 1.1018, 1.1)], T0, at(1)).state.pending).toHaveLength(1);
-    expect(resolve(stop, [m5(1, 1.1019, 1.1)], T0, at(1)).state.open).toHaveLength(1);
+    expect(resolve(stop, [m5(1, 1.1018, 1.1)], T0, at(1), 300).state.pending).toHaveLength(1);
+    expect(resolve(stop, [m5(1, 1.1019, 1.1)], T0, at(1), 300).state.open).toHaveLength(1);
   });
 
   it('executes a sell limit when the price goes up to its entry and a sell stop when it comes down', () => {
     const limit = placed({ side: 'sell', entry: 1.102, sl: 1.103, tp: 1.1 });
-    expect(resolve(limit, [m5(1, 1.1019, 1.1)], T0, at(1)).state.pending).toHaveLength(1);
-    expect(resolve(limit, [m5(1, 1.102, 1.1005)], T0, at(1)).state.open[0]).toMatchObject({ entry: 1.102 });
+    expect(resolve(limit, [m5(1, 1.1019, 1.1)], T0, at(1), 300).state.pending).toHaveLength(1);
+    expect(resolve(limit, [m5(1, 1.102, 1.1005)], T0, at(1), 300).state.open[0]).toMatchObject({ entry: 1.102 });
     const stop = placed({ side: 'sell', entry: 1.099, sl: 1.1, tp: 1.097 });
     expect(stop.state.pending[0].kind).toBe('stop');
-    expect(resolve(stop, [m5(1, 1.0998, 1.0991)], T0, at(1)).state.pending).toHaveLength(1);
-    expect(resolve(stop, [m5(1, 1.0998, 1.099)], T0, at(1)).state.open).toHaveLength(1);
+    expect(resolve(stop, [m5(1, 1.0998, 1.0991)], T0, at(1), 300).state.pending).toHaveLength(1);
+    expect(resolve(stop, [m5(1, 1.0998, 1.099)], T0, at(1), 300).state.open).toHaveLength(1);
   });
 
   it('checks the levels of an executed order from the next candle on', () => {
-    const book = resolve(placed(), [m5(1, 1.1, 1.0985), m5(2, 1.099, 1.0979)], T0, at(2));
+    const book = resolve(placed(), [m5(1, 1.1, 1.0985), m5(2, 1.099, 1.0979)], T0, at(2), 300);
     expect(book.state.closed[0]).toMatchObject({ reason: 'sl', exit: 1.098, exitInstant: at(2) });
     expect(book.state.closed[0].r).toBeCloseTo(-1, 6);
   });
 
   it('does not look at candles that closed before the order was placed', () => {
     const late = placed({ instant: at(1) });
-    expect(resolve(late, [m5(1, 1.1, 1.0985)], T0, at(1)).state.pending).toHaveLength(1);
+    expect(resolve(late, [m5(1, 1.1, 1.0985)], T0, at(1), 300).state.pending).toHaveLength(1);
   });
 
   it('asks when the candle that executes also touches a level', () => {
-    const book = resolve(placed(), [m5(1, 1.1, 1.0975), m5(2, 1.0985, 1.0979)], T0, at(2));
+    const book = resolve(placed(), [m5(1, 1.1, 1.0975), m5(2, 1.0985, 1.0979)], T0, at(2), 300);
     expect(book.state.ties).toEqual([{ positionId: 1, instant: at(1), options: ['sl', 'open'] }]);
     // The position waits: the next candle does not close it.
     expect(book.state.open).toHaveLength(1);
@@ -304,7 +304,7 @@ describe('pending orders', () => {
     const moved = modifyOrder(placed(), 1, 1.1, 1.0985, 1.098, 1.1, at(1));
     expect(moved.state.pending[0]).toMatchObject({ entry: 1.0985, sl: 1.098, initialSl: 1.098 });
     expect(modifyOrder(placed(), 1, 1.1, 1.099, 1.0995, null, at(1)).state.pending[0].sl).toBe(1.098);
-    const closed = resolve(moved, [m5(2, 1.0995, 1.0983), m5(3, 1.1001, 1.0985)], at(1), at(3)).state.closed[0];
+    const closed = resolve(moved, [m5(2, 1.0995, 1.0983), m5(3, 1.1001, 1.0985)], at(1), at(3), 300).state.closed[0];
     expect(closed).toMatchObject({ reason: 'tp', exit: 1.1 });
     expect(closed.r).toBeCloseTo(3, 6);
   });
@@ -323,7 +323,7 @@ describe('pending orders', () => {
     expect(undoTo(placed(), T0 - 300).state.pending).toEqual([]);
     expect(undoTo(modifyOrder(placed(), 1, 1.1, 1.0985, 1.098, null, at(2)), at(1)).state.pending[0].entry).toBe(1.099);
     expect(undoTo(cancelOrder(placed(), 1, at(2)), at(1)).state.pending).toHaveLength(1);
-    const executed = resolve(placed(), [m5(1, 1.1, 1.0985)], T0, at(1));
+    const executed = resolve(placed(), [m5(1, 1.1, 1.0985)], T0, at(1), 300);
     const back = undoTo(executed, T0);
     expect(back.state.open).toEqual([]);
     expect(back.state.pending).toHaveLength(1);
