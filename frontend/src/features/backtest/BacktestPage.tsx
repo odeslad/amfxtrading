@@ -5,7 +5,14 @@ import { useMaTemplates } from '../../lib/useMaTemplates';
 import { isBrokerVisible, isSymbolVisible, useVisibility } from '../../lib/visibility';
 import { DISPLAY_TIME_SHIFT_SEC, TF_SECONDS } from '../chart/candles';
 import { IndicatorsPanel } from '../chart/IndicatorsPanel';
+import type { PositionLine } from '../chart/LightweightChart';
 import { useChartSymbols } from '../chart/useChartSymbols';
+import { pipSize, pricePrecision, type Position } from '../journal/utils/position';
+import { currentR, entryPrice, exitPrice, rAt, type BacktestPosition, type Side } from './backtestPositions';
+import { BacktestPositionForm } from './BacktestPositionForm';
+import { BacktestTieDialog } from './BacktestTieDialog';
+import { DRAFT_ID, fmtR, instantText, parseSl, parseTp, toChartPosition, type PositionFormState } from './positionForm';
+import { useBacktestPositions } from './useBacktestPositions';
 import { BacktestBar } from './BacktestBar';
 import { BacktestChart } from './BacktestChart';
 import { instantForDate, nextInstant, previousInstant, randomDate, steppable, type StepTimeframe } from './replayCandles';
@@ -35,6 +42,9 @@ const DIVIDER_WIDTH = 6;
 const RATIO_MIN = 0.25;
 const RATIO_MAX = 0.75;
 const RANDOM_ATTEMPTS = 6;
+const M5_SEC = 300;
+// Where the form places the SL of a new position, for the operator to drag.
+const DRAFT_SL_PIPS = 10;
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -83,6 +93,8 @@ export function BacktestPage() {
   const [busy, setBusy] = useState(false);
   const requestRef = useRef(0);
   const sessionIdRef = useRef(0);
+  const positions = useBacktestPositions();
+  const { undo: undoPositions, seal: sealPositions } = positions;
 
   const [indicatorsTimeframe, setIndicatorsTimeframe] = useState<string | null>(null);
   const openIndicators = useCallback((timeframe: string) => setIndicatorsTimeframe(timeframe), []);
@@ -98,18 +110,67 @@ export function BacktestPage() {
     const stepSec = TF_SECONDS[setup.step];
     const aligned = stepCandles.some(c => c.time + stepSec === session.instant);
     const before = aligned ? null : previousInstant(stepCandles, setup.step, session.instant);
-    if (before !== null) setSession({ ...session, instant: before });
+    if (before !== null) {
+      setSession({ ...session, instant: before });
+      undoPositions(before);
+    }
   }
+
+  const [form, setForm] = useState<PositionFormState | null>(null);
+  const [positionError, setPositionError] = useState<string | null>(null);
+
+  // Positions are resolved on M5 candles whatever the step, and priced at the M5 close of the instant.
+  const m5 = useReplayCandles(broker, symbol, 'M5', session?.id ?? 0, instant);
+  const bid = useMemo(() => {
+    if (instant === null || !m5.loaded) return null;
+    for (let i = m5.candles.length - 1; i >= 0; i--) {
+      const end = m5.candles[i].time + M5_SEC;
+      if (end === instant) return m5.candles[i].close;
+      if (end < instant) break;
+    }
+    return null;
+  }, [m5.candles, m5.loaded, instant]);
+
+  const [spreads, setSpreads] = useLocalStorage<Record<string, string>>('backtest.spreads', {});
+  const pairKey = `${broker}|${symbol}`;
+  const spreadText = spreads[pairKey] ?? '';
+  const spread = Math.max(0, Number.parseFloat(spreadText) || 0) * pipSize(symbol);
+  useEffect(() => {
+    if (!broker || !symbol) return;
+    const ac = new AbortController();
+    apiFetch<{ spread: number | null }>(`/symbols/spread?broker=${encodeURIComponent(broker)}&symbol=${encodeURIComponent(symbol)}`, { signal: ac.signal })
+      .then(data => {
+        if (data.spread === null) return;
+        const pips = (data.spread / pipSize(symbol)).toFixed(1);
+        setSpreads(prev => ({ ...prev, [`${broker}|${symbol}`]: pips }));
+      })
+      .catch(() => {});
+    return () => ac.abort();
+  }, [broker, symbol, setSpreads]);
 
   const next = instant === null || !stepStored.loaded ? null : nextInstant(stepCandles, setup.step, instant);
   const previous = instant === null || !stepStored.loaded ? null : previousInstant(stepCandles, setup.step, instant);
 
+  const tied = positions.ties.length > 0;
+  const lastM5End = m5.candles.length > 0 ? m5.candles[m5.candles.length - 1].time + M5_SEC : 0;
+  // With open positions the step waits for the M5 candles that decide them.
+  const m5Ready = positions.open.length === 0 || (m5.loaded && (!m5.hasNewer || (next !== null && lastM5End >= next)));
+  const canForward = next !== null && !tied && m5Ready;
+  const canBack = previous !== null && !tied;
+
+  const { advance } = positions;
   const forward = useCallback(() => {
-    if (next !== null) setSession(prev => (prev ? { ...prev, instant: next } : prev));
-  }, [next]);
+    if (!canForward || next === null || instant === null) return;
+    advance(m5.candles, instant, next);
+    setPositionError(null);
+    setSession(prev => (prev ? { ...prev, instant: next } : prev));
+  }, [canForward, next, instant, advance, m5.candles]);
   const back = useCallback(() => {
-    if (previous !== null) setSession(prev => (prev ? { ...prev, instant: previous } : prev));
-  }, [previous]);
+    if (!canBack || previous === null) return;
+    undoPositions(previous);
+    setPositionError(null);
+    setSession(prev => (prev ? { ...prev, instant: previous } : prev));
+  }, [canBack, previous, undoPositions]);
 
   const moveRef = useRef({ forward, back });
   useEffect(() => { moveRef.current = { forward, back }; }, [forward, back]);
@@ -127,7 +188,10 @@ export function BacktestPage() {
     sessionIdRef.current += 1;
     setSession({ id: sessionIdRef.current, instant: at });
     setError(null);
-  }, []);
+    sealPositions();
+    setForm(null);
+    setPositionError(null);
+  }, [sealPositions]);
 
   const loadDate = useCallback(async (nextDate: string, pair: { broker: string; symbol: string }, step: StepTimeframe, startTime: string) => {
     setDate(nextDate);
@@ -211,19 +275,120 @@ export function BacktestPage() {
   const changeBroker = (nextBroker: string) => {
     setSetup(prev => ({ ...prev, broker: nextBroker, symbol }));
     setSession(null);
+    sealPositions();
+    setForm(null);
     void loadDate(date, { broker: nextBroker, symbol }, setup.step, setup.startTime);
   };
   const changeSymbol = (nextSymbol: string) => {
     setSetup(prev => ({ ...prev, broker, symbol: nextSymbol }));
+    sealPositions();
+    setForm(null);
     void loadDate(date, { broker, symbol: nextSymbol }, setup.step, setup.startTime);
   };
   const changeDate = (nextDate: string) => {
     void loadDate(nextDate, { broker, symbol }, setup.step, setup.startTime);
   };
 
+  const precision = pricePrecision(symbol);
+  const editing = form?.mode === 'edit' ? positions.open.find(p => p.id === form.id) ?? null : null;
+  // A position that closed while its form was open takes the form with it.
+  const activeForm = form?.mode === 'edit' && !editing ? null : form;
+
+  const draft = useMemo((): BacktestPosition | null => {
+    if (activeForm?.mode !== 'new' || bid === null || instant === null) return null;
+    const sl = parseSl(activeForm.sl);
+    if (sl === 0) return null;
+    return {
+      id: DRAFT_ID, broker, symbol, side: activeForm.side, openInstant: instant,
+      entry: entryPrice(activeForm.side, bid, spread), initialSl: sl, sl, tp: parseTp(activeForm.tp), spread,
+    };
+  }, [activeForm, bid, instant, broker, symbol, spread]);
+
+  const chartPositions = useMemo(
+    () => [...positions.open.map(p => toChartPosition(p)), ...(draft ? [toChartPosition(draft, true)] : [])],
+    [positions.open, draft],
+  );
+
+  const positionLabel = useCallback((shown: Position, line: PositionLine, price: number): string => {
+    const isDraft = shown.ticket === DRAFT_ID;
+    const own = isDraft ? draft : positions.open.find(p => p.id === shown.ticket);
+    if (!own) return '';
+    const digits = pricePrecision(own.symbol);
+    if (line === 'entry') {
+      const head = `${own.side === 'buy' ? 'BUY' : 'SELL'} @ ${own.entry.toFixed(digits)}`;
+      if (isDraft) return `${head}  NEW`;
+      return bid === null ? head : `${head}  ${fmtR(currentR(own, bid))}`;
+    }
+    // The SL of a draft is its own measure of risk, also while it is dragged.
+    const measured = isDraft && line === 'sl' ? { ...own, initialSl: price } : own;
+    return `${line === 'sl' ? 'SL' : 'TP'} ${price.toFixed(digits)}  ${fmtR(rAt(measured, price))}`;
+  }, [draft, positions.open, bid]);
+
+  const startTrade = (side: Side) => {
+    if (bid === null) return;
+    const entry = entryPrice(side, bid, spread);
+    const distance = DRAFT_SL_PIPS * pipSize(symbol);
+    const sl = side === 'buy' ? exitPrice(side, bid, spread) - distance : exitPrice(side, bid, spread) + distance;
+    setForm({ mode: 'new', side, sl: sl.toFixed(precision), tp: (entry + (entry - sl)).toFixed(precision) });
+    setPositionError(null);
+  };
+
+  const { modify, close: closePosition, openNew } = positions;
+  const modifyFromChart = useCallback((ticket: number, sl: number, tp: number): boolean => {
+    const digits = pricePrecision(symbol);
+    const levels = { sl: sl.toFixed(digits), tp: tp > 0 ? tp.toFixed(digits) : '' };
+    if (ticket === DRAFT_ID) {
+      setForm(prev => (prev?.mode === 'new' ? { ...prev, ...levels } : prev));
+      return true;
+    }
+    if (bid === null || instant === null) return false;
+    const reason = modify(ticket, bid, sl, tp > 0 ? tp : null, instant);
+    setPositionError(reason);
+    if (reason !== null) return false;
+    setForm(prev => (prev?.mode === 'edit' && prev.id === ticket ? { ...prev, ...levels } : prev));
+    return true;
+  }, [symbol, bid, instant, modify]);
+
+  const editFromChart = useCallback((ticket: number) => {
+    const position = positions.open.find(p => p.id === ticket);
+    if (!position) return;
+    const digits = pricePrecision(position.symbol);
+    setForm({ mode: 'edit', id: ticket, sl: position.sl.toFixed(digits), tp: position.tp === null ? '' : position.tp.toFixed(digits) });
+    setPositionError(null);
+  }, [positions.open]);
+
+  const closeFromChart = useCallback((ticket: number) => {
+    if (ticket === DRAFT_ID) { setForm(null); return; }
+    if (bid === null || instant === null) return;
+    closePosition(ticket, bid, instant);
+    setPositionError(null);
+  }, [bid, instant, closePosition]);
+
+  const submitForm = () => {
+    if (!activeForm || bid === null || instant === null) return;
+    const sl = parseSl(activeForm.sl);
+    const tp = parseTp(activeForm.tp);
+    if (activeForm.mode === 'new') openNew({ broker, symbol, side: activeForm.side, bid, spread, sl, tp, instant });
+    else if (modify(activeForm.id, bid, sl, tp, instant) !== null) return;
+    setForm(null);
+    setPositionError(null);
+  };
+
+  const tie = positions.ties[0] ?? null;
+  const tiedPosition = tie ? positions.open.find(p => p.id === tie.positionId) ?? null : null;
+
+  const positionProps = {
+    positions: chartPositions,
+    positionLabel,
+    onModifyPosition: modifyFromChart,
+    onEditPosition: editFromChart,
+    onClosePosition: closeFromChart,
+  };
+
   return (
     <div className={styles.page}>
       {session ? (
+        <div className={styles.workspace}>
         <div
           ref={chartsRef}
           className={setup.split ? styles.chartsSplit : styles.charts}
@@ -242,6 +407,7 @@ export function BacktestPage() {
             onIndicators={openIndicators}
             splitOn={setup.split}
             onToggleSplit={toggleSplit}
+            {...positionProps}
           />
           {setup.split && (
             <>
@@ -268,9 +434,23 @@ export function BacktestPage() {
                 onIndicators={openIndicators}
                 splitOn
                 onToggleSplit={toggleSplit}
+                {...positionProps}
               />
             </>
           )}
+        </div>
+        <BacktestPositionForm
+          form={activeForm}
+          symbol={symbol}
+          bid={bid}
+          spread={spread}
+          position={editing}
+          onChange={setForm}
+          onSideChange={startTrade}
+          onSubmit={submitForm}
+          onCancel={() => setForm(null)}
+          onClosePosition={() => { if (editing) closeFromChart(editing.id); }}
+        />
         </div>
       ) : (
         <div className={styles.empty}>
@@ -296,12 +476,28 @@ export function BacktestPage() {
         onStepChange={step => setSetup(prev => ({ ...prev, step }))}
         onBack={back}
         onForward={forward}
-        canBack={previous !== null}
-        canForward={next !== null}
+        canBack={canBack}
+        canForward={canForward}
+        spread={spreadText}
+        onSpreadChange={value => setSpreads(prev => ({ ...prev, [pairKey]: value }))}
+        onBuy={() => startTrade('buy')}
+        onSell={() => startTrade('sell')}
+        canTrade={bid !== null && !tied}
+        tradeNotice={session && m5.loaded && bid === null ? `Positions need M5 candles: there is no M5 candle of ${symbol} on ${broker} at this instant. You can still replay this date.` : null}
+        positionError={positionError}
         busy={busy}
         instantLabel={instant === null ? null : instantLabelOf(instant)}
         error={error}
       />
+      {tie && tiedPosition && (
+        <BacktestTieDialog
+          title="Which came first?"
+          description={`The M5 candle that closed at ${instantText(tie.instant)} touched the stop loss and the take profit of the ${tiedPosition.side} opened at ${tiedPosition.entry.toFixed(precision)}. The candle does not say which one was first.`}
+          slLabel={`SL first · ${fmtR(rAt(tiedPosition, tiedPosition.sl))}`}
+          tpLabel={`TP first · ${fmtR(rAt(tiedPosition, tiedPosition.tp ?? tiedPosition.sl))}`}
+          onAnswer={first => positions.answer(tiedPosition.id, first)}
+        />
+      )}
       <IndicatorsPanel
         open={indicatorsTimeframe !== null}
         onClose={closeIndicators}

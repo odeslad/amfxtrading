@@ -68,3 +68,7 @@
 .instantNone {
   color: var(--muted);
 }
+
+.spread {
+  width: 64px;
+}

@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
 import { EmptyState, IconButton, Loading, Segmented, type SegmentOption } from '../../shared/ui';
 import { IconIndicators, IconSplit } from '../../shared/ui/icons';
-import { LightweightChart } from '../chart/LightweightChart';
+import { LightweightChart, type PositionLine } from '../chart/LightweightChart';
 import { ChartErrorBoundary } from '../chart/ChartErrorBoundary';
 import type { Candle } from '../chart/candles';
 import type { MovingAverage } from '../chart/chart.types';
+import type { Position } from '../journal/utils/position';
 import { candlesAtInstant } from './replayCandles';
 import { useReplayCandles } from './useReplayCandles';
 import styles from './BacktestChart.module.css';
@@ -22,6 +23,11 @@ interface BacktestChartProps {
   onIndicators: (timeframe: string) => void;
   splitOn: boolean;
   onToggleSplit: () => void;
+  positions: Position[];
+  positionLabel: (position: Position, line: PositionLine, price: number) => string;
+  onModifyPosition: (ticket: number, sl: number, tp: number) => boolean;
+  onEditPosition: (ticket: number) => void;
+  onClosePosition: (ticket: number) => void;
 }
 
 const CHART_TIMEFRAMES = ['M5', 'M15', 'H1', 'H4', 'D1', 'W1'];
@@ -29,6 +35,7 @@ const TIMEFRAME_OPTIONS: SegmentOption<string>[] = CHART_TIMEFRAMES.map(tf => ({
 
 export function BacktestChart({
   broker, symbol, timeframe, onTimeframeChange, sessionId, instant, stepCandles, stepTimeframe, averages, onIndicators, splitOn, onToggleSplit,
+  positions, positionLabel, onModifyPosition, onEditPosition, onClosePosition,
 }: BacktestChartProps) {
   const stored = useReplayCandles(broker, symbol, timeframe, sessionId, instant);
   const shown = useMemo(
@@ -67,6 +74,11 @@ export function BacktestChart({
               onLoadMore={stored.hasOlder ? stored.loadOlder : undefined}
               emas={averages}
               followEnd
+              positions={positions}
+              positionLabel={positionLabel}
+              onModifyPosition={onModifyPosition}
+              onEditPosition={onEditPosition}
+              onClosePosition={onClosePosition}
             />
           </ChartErrorBoundary>
         )}

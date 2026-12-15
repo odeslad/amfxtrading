@@ -1,0 +1,51 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.readout {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.readoutLabel {
+  font-family: var(--font-sans);
+  font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.readoutValue,
+.readoutGain,
+.readoutLoss {
+  font-family: var(--font-mono);
+  font-size: var(--text-lg);
+  color: var(--text);
+}
+
+.readoutGain {
+  color: var(--green);
+}
+
+.readoutLoss {
+  color: var(--red);
+}
+
+.note {
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.footer {
+  display: flex;
+  gap: 8px;
+}
+
+.footer > * {
+  flex: 1;
+}

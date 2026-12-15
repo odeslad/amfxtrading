@@ -1,4 +1,4 @@
-import { Button, Field, Hint, IsoDateInput, Segmented, Select, TextInput, type SegmentOption } from '../../shared/ui';
+import { Button, Field, Hint, IsoDateInput, NumberInput, Segmented, Select, TextInput, type SegmentOption } from '../../shared/ui';
 import { IconStepBack, IconStepForward } from '../../shared/ui/icons';
 import { STEP_TIMEFRAMES, type StepTimeframe } from './replayCandles';
 import styles from './BacktestBar.module.css';
@@ -24,6 +24,14 @@ interface BacktestBarProps {
   busy: boolean;
   instantLabel: string | null;
   error: string | null;
+  spread: string;
+  onSpreadChange: (spread: string) => void;
+  onBuy: () => void;
+  onSell: () => void;
+  canTrade: boolean;
+  // Why positions cannot be opened at this instant.
+  tradeNotice: string | null;
+  positionError: string | null;
 }
 
 const STEP_OPTIONS: SegmentOption<StepTimeframe>[] = STEP_TIMEFRAMES.map(tf => ({ value: tf, label: tf }));
@@ -31,6 +39,7 @@ const STEP_OPTIONS: SegmentOption<StepTimeframe>[] = STEP_TIMEFRAMES.map(tf => (
 export function BacktestBar({
   brokers, symbols, broker, symbol, onBrokerChange, onSymbolChange, date, onDateChange, onRandom,
   startTime, onStartTimeChange, step, onStepChange, onBack, onForward, canBack, canForward, busy, instantLabel, error,
+  spread, onSpreadChange, onBuy, onSell, canTrade, tradeNotice, positionError,
 }: BacktestBarProps) {
   return (
     <div className={styles.bar}>
@@ -74,12 +83,31 @@ export function BacktestBar({
             </Button>
           </div>
         </Field>
+        <Field label="Spread" htmlFor="backtest-spread">
+          <NumberInput
+            id="backtest-spread"
+            className={styles.spread}
+            unit="pips"
+            min={0}
+            step={0.1}
+            value={spread}
+            onChange={e => onSpreadChange(e.target.value)}
+          />
+        </Field>
+        <Field label="Position">
+          <div className={styles.group}>
+            <Button variant="buy" onClick={onBuy} disabled={!canTrade}>Buy</Button>
+            <Button variant="sell" onClick={onSell} disabled={!canTrade}>Sell</Button>
+          </div>
+        </Field>
         <div className={styles.instant}>
           <span className={styles.instantLabel}>Now showing</span>
           <span className={instantLabel ? styles.instantValue : styles.instantNone}>{instantLabel ?? '—'}</span>
         </div>
       </div>
       {error && <Hint tone="error">{error}</Hint>}
+      {positionError && <Hint tone="error">{positionError}</Hint>}
+      {tradeNotice && <Hint tone="warning">{tradeNotice}</Hint>}
     </div>
   );
 }
