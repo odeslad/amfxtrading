@@ -7,6 +7,7 @@ import { AppErrorBoundary } from './AppErrorBoundary';
 import { AppLayout } from './layout/AppLayout';
 import { JournalPage } from '../features/journal/JournalPage';
 import { ChartPage } from '../features/chart/ChartPage';
+import { BacktestPage } from '../features/backtest/BacktestPage';
 import { StatsPage } from '../features/stats/StatsPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { WatchlistPage } from '../features/watchlist/WatchlistPage';
@@ -48,6 +49,7 @@ export function Router() {
               <Route index element={<Navigate to="/journal" replace />} />
               <Route path="/journal" element={<JournalPage />} />
               <Route path="/chart" element={<ChartPage />} />
+              <Route path="/backtest" element={<BacktestPage />} />
               <Route path="/desk" element={<DeskPage />}>
                 <Route index element={<DeskIndex />} />
                 <Route path="watchlist" element={<WatchlistPage />} />

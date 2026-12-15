@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../features/auth/useAuth';
-import { IconJournal, IconChart, IconDesk, IconSettings, IconSignOut } from '../../shared/ui/icons';
+import { IconJournal, IconChart, IconBacktest, IconDesk, IconSettings, IconSignOut } from '../../shared/ui/icons';
 import { Toaster } from '../../shared/ui/Toast/Toaster';
 import { AlertNotices } from '../../shared/ui/AlertNotices/AlertNotices';
 import { addAlertNotice, alertNoticeLink, closeAlertNotice, crossAlertNotice, priceAlertNotice, useAlertNotices } from '../../lib/alertNotices';
@@ -22,9 +22,11 @@ const DESKTOP_QUERY = '(min-width: 769px)';
 const NAV = [
   { label: 'Journal', to: '/journal', icon: <IconJournal /> },
   { label: 'Chart', to: '/chart', icon: <IconChart /> },
+  { label: 'Backtest', to: '/backtest', icon: <IconBacktest />, desktopOnly: true },
   { label: 'Desk', to: '/desk', icon: <IconDesk /> },
   { label: 'Settings', to: '/settings', icon: <IconSettings /> },
 ];
+const MOBILE_NAV = NAV.filter(item => !item.desktopOnly);
 
 export function AppLayout() {
   const { user, logout } = useAuth();
@@ -138,7 +140,7 @@ export function AppLayout() {
 
       {/* Mobile bottom nav */}
       <nav className={styles.bottomNav}>
-        {NAV.map(({ label, to, icon }) => (
+        {MOBILE_NAV.map(({ label, to, icon }) => (
           <NavLink
             key={to}
             to={to}

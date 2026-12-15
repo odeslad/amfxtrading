@@ -1,0 +1,41 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  /* break out of AppLayout .main padding (20px top/bottom, 24px sides) */
+  margin: -20px -24px;
+  height: calc(100% + 40px);
+  overflow: hidden;
+}
+
+.charts {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+}
+
+.emptyTitle {
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.emptyText {
+  max-width: 360px;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.5;
+  color: var(--muted);
+}
