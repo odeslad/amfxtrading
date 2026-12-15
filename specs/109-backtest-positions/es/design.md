@@ -38,6 +38,25 @@ Cuando el instante avanza de `A` a `B`, las velas de M5 que cerraron en `(A, B]`
 
 Esto cambia la redacción del AC 13: la reproducción no se detiene a mitad de paso en la vela de M5, termina el paso y pregunta antes de seguir. Detenerse a mitad dejaría el instante fuera de la rejilla del avance, que la spec 108 evita.
 
+### Órdenes pendientes
+
+Una orden pendiente es una posición que todavía no está en el mercado: los mismos datos, guardados en su propia lista, con `entry` como el precio que espera. Se coloca desde el menú de clic derecho del gráfico.
+
+| Orden | Se ejecuta cuando (vela M5) |
+|---|---|
+| Buy limit (entrada por debajo del precio) | mínimo + spread ≤ entrada |
+| Buy stop (entrada por encima) | máximo + spread ≥ entrada |
+| Sell limit (entrada por encima del precio) | máximo ≥ entrada |
+| Sell stop (entrada por debajo) | mínimo ≤ entrada |
+
+- En cada vela M5 del tramo se comprueban primero las órdenes y después las posiciones; una orden colocada en el instante `T` se comprueba desde la primera vela que cierra después de `T`.
+- Una orden ejecutada pasa a ser una posición abierta a su entrada, con `initialSl` = el SL que tiene en ese momento; su SL y su TP se comprueban desde la vela siguiente.
+- Si la vela que ejecuta toca además el SL o el TP, la posición espera como en un empate: el diálogo ofrece cada nivel tocado y «Sigue abierta». Reutiliza el estado del empate con la lista de respuestas permitidas.
+- La validación de los niveles es la de una posición nueva medida desde la entrada en lugar del precio actual. Una entrada igual al precio actual se rechaza: eso es una orden a mercado.
+- Colocar, cambiar, cancelar y ejecutar se registran, así que retroceder los deshace.
+
+El gráfico dibuja una orden pendiente con los tipos pendientes que ya conoce (limit y stop, con la línea de entrada en su propio color); con `positionLabel` el texto es el de la sección. Una opción más permite arrastrar la línea de entrada de una orden pendiente, como su SL y su TP: Charts mueve las pendientes desde su panel, no arrastrando, y no la activa.
+
 ### Histórico de M5
 
 - La sección carga una ventana de M5 alrededor del instante con el mismo hook que usan los gráficos.
@@ -121,6 +140,8 @@ https://claude.ai/artifact/MPqzPHp9Zc91D4JSd99SwQ
 | 3 · Same candle touched SL and TP | La pregunta |
 | 4 · Reset confirmation | La confirmación |
 | 5 · Date without M5 — positions disabled | Buy y Sell desactivados y el aviso |
+| 6 · Right-click menu on the chart | Buy, Sell, Buy at y Sell at al precio bajo el puntero |
+| 7 · Pending order — form and lines | El formulario con el precio de entrada y las líneas de la orden en los gráficos |
 
 Solo escritorio, como la sección.
 

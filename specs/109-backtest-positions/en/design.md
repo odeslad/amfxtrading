@@ -38,6 +38,25 @@ When the instant moves forward from `A` to `B`, the M5 candles that closed in `(
 
 This changes the wording of AC 13: the replay does not stop mid-step on the M5 candle, it finishes the step and asks before going on. Stopping mid-step would leave the instant off the step grid, which spec 108 avoids.
 
+### Pending orders
+
+A pending order is a position that is not in the market yet: the same data, kept in its own list, with `entry` as the price it waits for. It is placed from the chart's right-click menu.
+
+| Order | Executes when (M5 candle) |
+|---|---|
+| Buy limit (entry below the price) | low + spread ≤ entry |
+| Buy stop (entry above) | high + spread ≥ entry |
+| Sell limit (entry above the price) | high ≥ entry |
+| Sell stop (entry below) | low ≤ entry |
+
+- On each M5 candle of the stretch, orders are checked first and positions after; an order placed at instant `T` is checked from the first candle that closes after `T`.
+- An executed order becomes an open position at its entry, with `initialSl` = the SL it has at that moment; its SL and TP are checked from the next candle on.
+- If the executing candle also touches the SL or the TP, the position waits like a tie: the dialog offers each level touched and "Still open". This reuses the tie state with the list of answers allowed.
+- Validation of the levels is the one of a new position measured from the entry instead of the current price. An entry equal to the current price is rejected: that is a market order.
+- Placing, changing, cancelling and executing are logged, so going back undoes them.
+
+The chart draws a pending order through the pending types it already knows (limit and stop, with the entry line in its own colour); with `positionLabel` the text is the section's. One more opt-in lets the entry line of a pending order be dragged, as its SL and TP: Charts moves pending orders from its panel, not by dragging, and does not set it.
+
 ### M5 history
 
 - The section loads an M5 window around the instant with the same hook the charts use.
@@ -121,6 +140,8 @@ https://claude.ai/artifact/MPqzPHp9Zc91D4JSd99SwQ
 | 3 · Same candle touched SL and TP | The question |
 | 4 · Reset confirmation | The confirmation |
 | 5 · Date without M5 — positions disabled | Buy and Sell disabled and the notice |
+| 6 · Right-click menu on the chart | Buy, Sell, Buy at and Sell at the price under the pointer |
+| 7 · Pending order — form and lines | The form with the entry price and the order lines on the charts |
 
 Desktop only, as the section.
 

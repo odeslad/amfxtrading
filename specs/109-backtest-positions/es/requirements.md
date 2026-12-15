@@ -56,10 +56,19 @@ La spec 108 entregó la sección Backtest: el operador coloca los gráficos en u
 - AC 21. Un dibujo pertenece a la sesión, a su par y a la temporalidad en la que se dibujó, como en Charts: se vuelve a mostrar cuando ese gráfico regresa a ese par y temporalidad, también en otra fecha. No se muestra en el gráfico real, y los dibujos del gráfico real no se muestran aquí.
 - AC 22. CUANDO la ventana mide 1440 px de ancho o más ENTONCES toda la barra cabe en una línea; en una ventana más estrecha se parte.
 
+### Órdenes pendientes
+- AC 23. CUANDO el operador hace clic derecho en un gráfico de la sección ENTONCES un menú ofrece Buy y Sell al precio actual (lo mismo que los botones de la barra) y Buy at y Sell at al precio bajo el puntero. Sin histórico de M5 en el instante, los cuatro no aparecen.
+- AC 24. Buy at y Sell at abren el formulario de posición con ese precio de entrada: una orden pendiente con entrada, SL (obligatorio) y TP (opcional), cada uno escrito o arrastrado en el gráfico. El SL y el TP se comprueban contra la entrada, como en el AC 2.
+- AC 25. El tipo de orden sale de su precio: una compra por debajo del precio actual o una venta por encima es limitada; una compra por encima o una venta por debajo es stop. La orden conserva el spread que tenía la barra al colocarla.
+- AC 26. CUANDO la reproducción avanza ENTONCES cada orden pendiente se comprueba contra las velas M5 del tramo, en orden: una compra se ejecuta cuando el precio más el spread llega a su entrada, una venta cuando el precio llega a ella. Se ejecuta a su entrada y es una posición abierta desde esa vela.
+- AC 27. CUANDO la vela M5 que ejecuta una orden toca además su SL o su TP ENTONCES la reproducción termina el paso y pregunta qué pasó: el nivel tocado fue después de la entrada, o la posición sigue abierta.
+- AC 28. Una orden pendiente se ve en todos los gráficos y aparece aparte en la libreta. Se puede editar (entrada, SL, TP) y cancelar; una orden cancelada no deja fila. La R de la posición se mide contra el SL que tenía la orden al ejecutarse.
+- AC 29. Retroceder deshace una colocación, un cambio, una cancelación y una ejecución (AC 15). Reset, otra fecha, Random y otro broker o par tratan las órdenes pendientes como posiciones abiertas (AC 18 y 19).
+
 ## Fuera de alcance
 - Guardar y reabrir sesiones: salir de la sección o recargar la página pierde las posiciones, la libreta y los dibujos (siguiente spec de la épica).
 - Las demás herramientas de dibujo de Charts (Fibonacci, regla, marcadores, marcas, texto).
-- Órdenes pendientes (limit y stop), cierres parciales, lotes, dinero y balance ficticio.
+- Caducidad de las órdenes pendientes, cierres parciales, lotes, dinero y balance ficticio.
 - Marcas de las operaciones cerradas en el gráfico.
 - Estadísticas más allá del número y el total en R.
 - Texto o capturas por operación.

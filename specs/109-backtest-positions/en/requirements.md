@@ -56,10 +56,19 @@ Spec 108 delivered the Backtest section: the operator places the charts on a pas
 - AC 21. A drawing belongs to the session, to its pair and to the timeframe it was drawn on, as in Charts: it is shown again when that chart returns to that pair and timeframe, also on another date. It is not shown on the live chart, and the drawings of the live chart are not shown here.
 - AC 22. WHEN the window is 1440 px wide or more THEN the whole bar fits on one line; on a narrower window it wraps.
 
+### Pending orders
+- AC 23. WHEN the operator right-clicks a chart of the section THEN a menu offers Buy and Sell at the current price (the same as the buttons of the bar) and Buy at and Sell at the price under the pointer. Without M5 history at the instant the four are left out.
+- AC 24. Buy at and Sell at open the position form with that entry price: a pending order with an entry, an SL (required) and a TP (optional), each typed or dragged on the chart. The SL and the TP are checked against the entry, as in AC 2.
+- AC 25. The kind of order follows from its price: a buy below the current price or a sell above it is a limit; a buy above or a sell below is a stop. The order keeps the spread the bar had when it was placed.
+- AC 26. WHEN the replay moves forward THEN every pending order is checked against the M5 candles of the stretch, in order: a buy executes when the price plus the spread reaches its entry, a sell when the price reaches it. It executes at its entry and is an open position from that candle on.
+- AC 27. WHEN the M5 candle that executes an order also touches its SL or its TP THEN the replay finishes the step and asks what happened: the level touched came after the entry, or the position is still open.
+- AC 28. A pending order is shown on every chart and listed apart in the notebook. It can be edited (entry, SL, TP) and cancelled; a cancelled order leaves no row. The R of the position is measured against the SL the order had when it executed.
+- AC 29. Going back undoes a placement, a change, a cancellation and an execution (AC 15). Reset, another date, Random and another broker or pair treat pending orders as open positions (AC 18 and 19).
+
 ## Out of scope
 - Saving and reopening sessions: leaving the section or reloading the page loses the positions, the notebook and the drawings (next spec of the epic).
 - The other drawing tools of Charts (Fibonacci, ruler, markers, marks, text).
-- Pending orders (limit and stop), partial closes, lots, money and a fictitious balance.
+- Expiry of pending orders, partial closes, lots, money and a fictitious balance.
 - Marks of the closed trades on the chart.
 - Statistics beyond the count and the total in R.
 - Text or screenshots per trade.
