@@ -2,6 +2,8 @@ import type { Candle } from '../chart/candles';
 
 export type Side = 'buy' | 'sell';
 export type CloseReason = 'sl' | 'tp' | 'manual';
+export type OrderKind = 'limit' | 'stop';
+export type TieAnswer = 'sl' | 'tp' | 'open';
 
 export interface BacktestPosition {
   id: number;
@@ -15,6 +17,8 @@ export interface BacktestPosition {
   sl: number;
   tp: number | null;
   spread: number;
+  // Only on a pending order: how its entry is reached.
+  kind?: OrderKind;
 }
 
 export interface ClosedTrade extends BacktestPosition {
@@ -24,14 +28,18 @@ export interface ClosedTrade extends BacktestPosition {
   r: number;
 }
 
-// A position whose SL and TP were touched by the same M5 candle: the operator says which came first.
+// A position an M5 candle cannot decide: it touched the SL and the TP, or it executed the order
+// and touched a level. The operator says what happened, among the answers allowed.
 export interface Tie {
   positionId: number;
   instant: number;
+  options: TieAnswer[];
 }
 
 export interface PositionsState {
   open: BacktestPosition[];
+  // Orders that wait for their entry price; `entry` is that price.
+  pending: BacktestPosition[];
   closed: ClosedTrade[];
   ties: Tie[];
   nextId: number;
@@ -58,9 +66,13 @@ export interface NewPosition {
   instant: number;
 }
 
+export interface NewOrder extends NewPosition {
+  entry: number;
+}
+
 const M5_SEC = 300;
 
-export const EMPTY_BOOK: Book = { state: { open: [], closed: [], ties: [], nextId: 1 }, log: [] };
+export const EMPTY_BOOK: Book = { state: { open: [], pending: [], closed: [], ties: [], nextId: 1 }, log: [] };
 
 // A buy enters at the ask and leaves at the bid; a sell enters at the bid and leaves at the ask.
 export const entryPrice = (side: Side, bid: number, spread: number): number => (side === 'buy' ? bid + spread : bid);
@@ -103,6 +115,27 @@ export const modifyError = (position: BacktestPosition, bid: number, sl: number,
   } else {
     if (sl <= exit) return 'That stop loss would close the sell at once.';
     if (tp !== null && tp >= exit) return 'That take profit would close the sell at once.';
+  }
+  return null;
+};
+
+// A buy waits for the ask and a sell for the bid: below it a buy is a limit, above it a stop.
+export const orderKind = (side: Side, entry: number, bid: number, spread: number): OrderKind =>
+  (side === 'buy' ? entry < bid + spread : entry > bid) ? 'limit' : 'stop';
+
+// Why a pending order cannot be placed (or changed) with these levels; null when it can.
+export const orderError = (side: Side, entry: number, bid: number, spread: number, sl: number, tp: number | null): string | null => {
+  if (!(entry > 0)) return 'An entry price is required.';
+  if (entry === entryPrice(side, bid, spread)) return 'That entry is the current price: open it at market.';
+  if (!(sl > 0)) return 'A stop loss is required.';
+  // Where the position could leave right after entering.
+  const exit = side === 'buy' ? entry - spread : entry + spread;
+  if (side === 'buy') {
+    if (sl >= exit) return 'The stop loss of a buy must be below its entry.';
+    if (tp !== null && tp <= entry) return 'The take profit of a buy must be above its entry.';
+  } else {
+    if (sl <= exit) return 'The stop loss of a sell must be above its entry plus the spread.';
+    if (tp !== null && tp >= entry) return 'The take profit of a sell must be below its entry.';
   }
   return null;
 };
@@ -153,6 +186,45 @@ export const closeManually = (book: Book, id: number, bid: number, instant: numb
   return logged(book, instant, closeIn(book.state, id, exitPrice(position.side, bid, position.spread), instant, 'manual'));
 };
 
+export const placeOrder = (book: Book, order: NewOrder): Book => {
+  if (orderError(order.side, order.entry, order.bid, order.spread, order.sl, order.tp) !== null) return book;
+  const pending: BacktestPosition = {
+    id: book.state.nextId,
+    broker: order.broker,
+    symbol: order.symbol,
+    side: order.side,
+    openInstant: order.instant,
+    entry: order.entry,
+    initialSl: order.sl,
+    sl: order.sl,
+    tp: order.tp,
+    spread: order.spread,
+    kind: orderKind(order.side, order.entry, order.bid, order.spread),
+  };
+  return logged(book, order.instant, { ...book.state, pending: [...book.state.pending, pending], nextId: pending.id + 1 });
+};
+
+export const modifyOrder = (book: Book, id: number, bid: number, entry: number, sl: number, tp: number | null, instant: number): Book => {
+  const order = book.state.pending.find(p => p.id === id);
+  if (!order || orderError(order.side, entry, bid, order.spread, sl, tp) !== null) return book;
+  if (order.entry === entry && order.sl === sl && order.tp === tp) return book;
+  const changed = { ...order, entry, sl, initialSl: sl, tp, kind: orderKind(order.side, entry, bid, order.spread) };
+  return logged(book, instant, { ...book.state, pending: book.state.pending.map(p => (p.id === id ? changed : p)) });
+};
+
+// A cancelled order leaves no row.
+export const cancelOrder = (book: Book, id: number, instant: number): Book => {
+  if (!book.state.pending.some(p => p.id === id)) return book;
+  return logged(book, instant, { ...book.state, pending: book.state.pending.filter(p => p.id !== id) });
+};
+
+const executes = (order: BacktestPosition, candle: Candle): boolean => {
+  // A buy enters at the ask: the bid candle is compared with the spread added.
+  const shift = order.side === 'buy' ? order.spread : 0;
+  const limit = order.kind !== 'stop';
+  return (order.side === 'buy') === limit ? candle.low + shift <= order.entry : candle.high + shift >= order.entry;
+};
+
 const touches = (position: BacktestPosition, candle: Candle): { sl: boolean; tp: boolean } => {
   // The candles are bids: a sell leaves at the ask, so its levels are compared with the spread added.
   const shift = position.side === 'buy' ? 0 : position.spread;
@@ -163,19 +235,38 @@ const touches = (position: BacktestPosition, candle: Candle): { sl: boolean; tp:
     : { sl: high >= position.sl, tp: position.tp !== null && low <= position.tp };
 };
 
-// Moves the open positions through the M5 candles that closed after `from` and up to `to`:
-// a level touched closes its position at that level; SL and TP in the same candle leave a tie.
+// Moves the orders and the open positions through the M5 candles that closed after `from` and
+// up to `to`: an order whose entry is reached becomes a position; a level touched closes its
+// position at that level; what one candle cannot decide is left as a tie.
 export const resolve = (book: Book, m5Candles: Candle[], from: number, to: number): Book => {
   let next = book;
   for (const candle of m5Candles) {
     const close = candle.time + M5_SEC;
     if (close <= from || close > to) continue;
+    for (const order of next.state.pending) {
+      if (order.openInstant >= close || !executes(order, candle)) continue;
+      const position: BacktestPosition = {
+        id: order.id, broker: order.broker, symbol: order.symbol, side: order.side, openInstant: close,
+        entry: order.entry, initialSl: order.sl, sl: order.sl, tp: order.tp, spread: order.spread,
+      };
+      next = logged(next, close, {
+        ...next.state,
+        pending: next.state.pending.filter(p => p.id !== order.id),
+        open: [...next.state.open, position],
+      });
+      // The same candle may have reached a level before or after the entry: the operator knows.
+      const hit = touches(position, candle);
+      const options: TieAnswer[] = [...(hit.sl ? ['sl' as const] : []), ...(hit.tp ? ['tp' as const] : []), 'open'];
+      if (options.length > 1) {
+        next = logged(next, close, { ...next.state, ties: [...next.state.ties, { positionId: position.id, instant: close, options }] });
+      }
+    }
     for (const position of next.state.open) {
       if (next.state.ties.some(t => t.positionId === position.id)) continue;
       if (position.openInstant >= close) continue;
       const hit = touches(position, candle);
       if (hit.sl && hit.tp && position.tp !== null) {
-        next = logged(next, close, { ...next.state, ties: [...next.state.ties, { positionId: position.id, instant: close }] });
+        next = logged(next, close, { ...next.state, ties: [...next.state.ties, { positionId: position.id, instant: close, options: ['sl', 'tp'] }] });
       } else if (hit.sl) {
         next = logged(next, close, closeIn(next.state, position.id, position.sl, close, 'sl'));
       } else if (hit.tp && position.tp !== null) {
@@ -186,10 +277,13 @@ export const resolve = (book: Book, m5Candles: Candle[], from: number, to: numbe
   return next;
 };
 
-export const answerTie = (book: Book, positionId: number, first: 'sl' | 'tp'): Book => {
+export const answerTie = (book: Book, positionId: number, first: TieAnswer): Book => {
   const tie = book.state.ties.find(t => t.positionId === positionId);
   const position = book.state.open.find(p => p.id === positionId);
-  if (!tie || !position) return book;
+  if (!tie || !position || !tie.options.includes(first)) return book;
+  if (first === 'open') {
+    return logged(book, tie.instant, { ...book.state, ties: book.state.ties.filter(t => t.positionId !== positionId) });
+  }
   const exit = first === 'sl' ? position.sl : position.tp ?? position.sl;
   return logged(book, tie.instant, closeIn(book.state, positionId, exit, tie.instant, first));
 };
@@ -202,4 +296,4 @@ export const undoTo = (book: Book, instant: number): Book => {
 };
 
 // Another date or pair: what happened so far stays, and can no longer be undone.
-export const sealBook = (book: Book): Book => ({ state: { ...book.state, open: [], ties: [] }, log: [] });
+export const sealBook = (book: Book): Book => ({ state: { ...book.state, open: [], pending: [], ties: [] }, log: [] });
