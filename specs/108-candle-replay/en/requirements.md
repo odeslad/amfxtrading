@@ -35,7 +35,7 @@ The operator wants to review past market days as they happened: see the chart at
 - AC 11. WHEN the instant moves THEN a chart in the step timeframe adds or removes one candle; a chart in a lower timeframe adds or removes the candles of that period; a chart in a higher timeframe keeps its candle in progress, which grows or shrinks to what had happened up to the instant.
 - AC 12. WHEN the focus is not on a field THEN the right and left arrow keys do the same as forward and back.
 - AC 13. WHEN the instant reaches the last closed candle of the history THEN forward is disabled; WHEN it reaches the first one THEN back is disabled.
-- AC 14. WHEN the user changes the date, presses random, or changes broker or pair THEN the replay restarts at the new place. Changing the step timeframe keeps the instant.
+- AC 14. WHEN the user changes the date, presses random, or changes broker or pair THEN the replay restarts at the new place. Changing the step timeframe keeps the instant; when the new step is larger and the instant falls inside one of its candles, the instant moves back to the start of that candle, so nothing later is ever shown.
 
 ### Charts
 - AC 15. The section shows one chart or two side by side (split), as in Charts; each chart has its own timeframe and all share the instant.

@@ -33,6 +33,7 @@ function drawModeToKind(mode: DrawMode): { kind: DrawingKind; direction: MarkerD
   return { kind: 'line', direction: 'buy', variant: 'cross' };
 }
 import { forgetBarSpacing, readBarSpacing, readPriceHeight, saveBarSpacing, savePriceHeight } from './zoomMemory';
+import { DISPLAY_TIME_SHIFT_SEC, TF_SECONDS, isHiddenWeekendBar } from './candles';
 import styles from './LightweightChart.module.css';
 
 interface Candle {
@@ -47,7 +48,6 @@ const ROLLOVER_TIMEFRAMES = new Set(['M5', 'M15', 'H1', 'H4', 'D1', 'W1']);
 // Minimum gap between two live-tick applications to the chart (spec 042).
 const LIVE_MIN_INTERVAL_MS = 250;
 const DEFAULT_BAR_SPACING = 6;
-const TF_SECONDS: Record<string, number> = { M5: 300, M15: 900, H1: 3600, H4: 14400, D1: 86400, W1: 604800 };
 // EMA cross trades overlay (spec 039)
 const EMA_TRADE_ENTRY_COLOR = '#c8a840';
 // Pending orders are not in the market yet: their entry line is pastel yellow, apart from positions.
@@ -64,16 +64,6 @@ const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'S
 const WEEKLY_ONLY_TIMEFRAMES = new Set(['H4']);
 // timeframes that show month-start lines
 const MONTH_START_TIMEFRAMES = new Set(['H4', 'D1']);
-
-// Spec 091: MT4's weekly bar opens on Sunday, so W1 keeps its weekend times.
-const isHiddenWeekendBar = (timeSec: number, timeframe: string): boolean => {
-  if (timeframe === 'W1') return false;
-  const d = new Date(timeSec * 1000).getUTCDay();
-  return d === 0 || d === 6;
-};
-
-// Candle times come 1h ahead of broker time; shift only the displayed labels.
-const DISPLAY_TIME_SHIFT_SEC = 3600;
 
 const LINE_STYLE: Record<string, LineStyle> = {
   solid: LineStyle.Solid,

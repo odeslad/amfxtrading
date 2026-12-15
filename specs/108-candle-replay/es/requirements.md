@@ -35,7 +35,7 @@ El operador quiere repasar días pasados del mercado tal como ocurrieron: ver el
 - AC 11. CUANDO el instante se mueve ENTONCES un gráfico en la temporalidad de avance añade o quita una vela; un gráfico en una temporalidad menor añade o quita las velas de ese periodo; un gráfico en una temporalidad mayor mantiene su vela en curso, que crece o encoge hasta lo ocurrido en ese instante.
 - AC 12. CUANDO el foco no está en un campo ENTONCES las flechas derecha e izquierda del teclado hacen lo mismo que adelante y atrás.
 - AC 13. CUANDO el instante llega a la última vela cerrada del histórico ENTONCES adelante se desactiva; CUANDO llega a la primera ENTONCES atrás se desactiva.
-- AC 14. CUANDO el usuario cambia la fecha, pulsa fecha aleatoria, o cambia de broker o de par ENTONCES la reproducción empieza de nuevo en el sitio nuevo. Cambiar la temporalidad de avance conserva el instante.
+- AC 14. CUANDO el usuario cambia la fecha, pulsa fecha aleatoria, o cambia de broker o de par ENTONCES la reproducción empieza de nuevo en el sitio nuevo. Cambiar la temporalidad de avance conserva el instante; cuando el avance nuevo es mayor y el instante cae dentro de una de sus velas, el instante retrocede al inicio de esa vela, así nunca se enseña nada posterior.
 
 ### Gráficos
 - AC 15. La sección muestra un gráfico o dos lado a lado (split), como en Charts; cada gráfico tiene su temporalidad y todos comparten el instante.

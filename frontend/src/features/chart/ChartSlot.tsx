@@ -27,6 +27,7 @@ import { useChartToolState, type ChartSide } from './useChartToolState';
 import { isBuySide, type PnlMode, type Position } from '../journal/utils/position';
 import { DrawingStylePanel } from './DrawingStylePanel';
 import type { DrawingStyle, DrawingStyleTarget } from './DrawingTools';
+import { parseCandles, type Candle, type RawCandle } from './candles';
 import styles from './ChartSlot.module.css';
 
 interface StyleEdit {
@@ -90,22 +91,6 @@ interface ChartSlotProps {
   symbolUnavailable?: boolean;
 }
 
-interface RawCandle {
-  openTime: string | number;
-  open: number;
-  high: number;
-  low: number;
-  close: number;
-}
-
-interface Candle {
-  time: number;
-  open: number;
-  high: number;
-  low: number;
-  close: number;
-}
-
 const POSITIONS_MODE_CYCLE: Record<PositionsMode, PositionsMode> = {
   none: 'all',
   all: 'buys',
@@ -123,18 +108,6 @@ const TF_KEYS: Record<string, { time: string; open: string; high: string; low: s
 };
 
 const RESYNC_LIMIT = 500;
-
-const parseCandles = (data: RawCandle[]): Candle[] => {
-  const parsed = data.map(c => ({
-    time: Math.floor(new Date(c.openTime).getTime() / 1000),
-    open: c.open,
-    high: c.high,
-    low: c.low,
-    close: c.close,
-  }));
-  parsed.sort((a, b) => a.time - b.time);
-  return parsed;
-};
 
 const sameCandle = (a: Candle, b: Candle): boolean =>
   a.time === b.time && a.open === b.open && a.high === b.high && a.low === b.low && a.close === b.close;
