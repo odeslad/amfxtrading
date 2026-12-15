@@ -89,6 +89,18 @@ La barra se aprieta: huecos menores, sin separadores, Random como botón de icon
 - Backend: `store/spreads.ts` guarda, por broker y par, la suma y el número de `ask − bid` en tramos de un minuto de los últimos 10 minutos, alimentado donde ya se guardan los ticks. `GET /symbols/spread?broker=&symbol=` responde `{ spread }` en unidades de precio, o `null` si no hubo ticks en ese tiempo.
 - Frontend: lo pasa a pips, rellena el campo al cambiar de broker o de par, y recuerda el último valor por par en `localStorage` (`backtest.spreads`).
 
+### Tal como quedó
+
+Acordado con el usuario durante la implementación (AC 30–35); donde difiera de las secciones anteriores, esto es lo que hace el código.
+
+- **Temporalidad base**: el gráfico visible de menor temporalidad. Sus velas sustituyen a M5 en todo lo anterior: el precio del instante es el cierre de la vela base que termina en él, y `resolve` recorre velas base (recibe la duración de la vela). El paso nunca es menor: las opciones menores se deshabilitan, un paso guardado menor se sube, y W1 es un paso. Un cambio de temporalidad de un gráfico que deje el instante dentro de una vela base retrocede al inicio de esa vela y deshace lo posterior. Una fecha y Random miran solo los gráficos visibles y el paso.
+- **Apertura**: solo desde el menú de clic derecho. La barra no tiene Buy y Sell; tiene «SL · pips» y un selector 1R / 2R / 3R, guardados en `backtest.setup`, que dan a una entrada nueva su SL y su TP de partida.
+- **Teclas**: Espacio y Retroceso avanzan y retroceden como las flechas derecha e izquierda.
+- **Regla**: un tercer botón de herramienta en la barra de cada gráfico; la medida es la temporal de Charts.
+- **Libreta**: un `SidePanel` acoplado dentro de una capa sobre los gráficos, que conservan su ancho; el ancho se arrastra (agarre visible en el borde) y se guarda en `backtest.setup`; las operaciones cerradas son filas de rejilla en vez de la `Table` compartida, para evitar el scroll horizontal.
+- **Gráfico**: más props opcionales en `LightweightChart`, ninguna usada por Charts: `followEnd`, `endGapRatio` (la última vela a un tercio del borde derecho al cargar) y `onMovePendingEntry`. Cada gráfico recibe las 1500 velas más recientes y pide más al desplazarse hacia atrás.
+- **Maqueta**: los lienzos 1, 2, 5 y 7 aún muestran los botones Buy y Sell, la libreta acoplada y el aviso de M5; no se redibujaron.
+
 ## Cambios por capa
 
 ### backend

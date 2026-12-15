@@ -89,6 +89,18 @@ The bar is tightened: smaller gaps, no dividers, Random as an icon button, short
 - Backend: `store/spreads.ts` keeps, per broker and pair, the sum and count of `ask − bid` in one-minute buckets for the last 10 minutes, fed where ticks are already stored. `GET /symbols/spread?broker=&symbol=` answers `{ spread }` in price units, or `null` when there was no tick in that time.
 - Frontend: converts to pips, fills the field when the broker or pair changes, and remembers the last value per pair in `localStorage` (`backtest.spreads`).
 
+### As built
+
+Agreed with the user during implementation (AC 30–35); where this differs from the sections above, this is what the code does.
+
+- **Base timeframe**: the smallest chart shown. Its candles replace M5 everywhere above: the price of the instant is the close of the base candle ending at it, and `resolve` walks base candles (it takes the candle length). The step is never below it: smaller options are disabled, a smaller stored step is raised, and W1 is a step. A change of chart timeframe that leaves the instant inside a base candle goes back to that candle's start and undoes what came later. A date and Random look only at the charts shown and the step.
+- **Opening**: from the right-click menu only. The bar has no Buy and Sell; it has "SL · pips" and a 1R / 2R / 3R selector, kept in `backtest.setup`, that give a new entry its starting SL and TP.
+- **Keys**: Space and Backspace step like the right and left arrows.
+- **Ruler**: a third tool button in each chart toolbar; the measure is the temporary one of Charts.
+- **Notebook**: a docked `SidePanel` inside an overlay over the charts, so they keep their width; the width is dragged (visible grip on the edge) and kept in `backtest.setup`; closed trades are grid rows instead of the shared `Table`, to avoid a horizontal scroll.
+- **Chart**: more opt-in props in `LightweightChart`, none set by Charts: `followEnd`, `endGapRatio` (the last candle at a third from the right edge on load) and `onMovePendingEntry`. Each chart is given the most recent 1500 candles and asks for more when scrolled back.
+- **Mockup**: artboards 1, 2, 5 and 7 still show the Buy and Sell buttons, the docked notebook and the M5 notice; they were not redrawn.
+
 ## Changes by layer
 
 ### backend

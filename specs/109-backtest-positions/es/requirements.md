@@ -65,9 +65,18 @@ La spec 108 entregó la sección Backtest: el operador coloca los gráficos en u
 - AC 28. Una orden pendiente se ve en todos los gráficos y aparece aparte en la libreta. Se puede editar (entrada, SL, TP) y cancelar; una orden cancelada no deja fila. La R de la posición se mide contra el SL que tenía la orden al ejecutarse.
 - AC 29. Retroceder deshace una colocación, un cambio, una cancelación y una ejecución (AC 15). Reset, otra fecha, Random y otro broker o par tratan las órdenes pendientes como posiciones abiertas (AC 18 y 19).
 
+### Cambios acordados durante la implementación
+Sustituyen a la redacción de los criterios anteriores donde difieran.
+- AC 30. El gráfico visible de menor temporalidad es la temporalidad base de la sesión. Los pasos menores se deshabilitan (los pasos van de M5 a W1) y un paso menor elegido antes sube hasta ella. Una fecha y Random solo necesitan velas de los gráficos visibles y del paso.
+- AC 31. Las posiciones y las órdenes se valoran al cierre de la vela de la temporalidad base que termina en el instante, y el SL, el TP y las ejecuciones se comprueban en las velas de la temporalidad base, en orden. Sustituye a M5 en los AC 5, 11, 13, 23, 26 y 27. Sin una vela base que termine en el instante, el menú no ofrece las entradas y la barra dice por qué.
+- AC 32. Las posiciones y las órdenes se abren solo desde el menú de clic derecho; la barra no tiene botones Buy y Sell (AC 1 y 23). La barra tiene la distancia del SL en pips y el TP a 1R, 2R o 3R con los que empieza una entrada nueva; los dos se pueden cambiar en el formulario y en el gráfico.
+- AC 33. Espacio avanza y Retroceso retrocede, igual que las flechas, salvo al escribir en un campo.
+- AC 34. Cada gráfico tiene también la regla de pips de Charts; una medida es temporal y no se conserva.
+- AC 35. La libreta se abre sobre los gráficos sin desplazarlos, no tiene scroll horizontal, y su ancho se arrastra y se recuerda en el dispositivo.
+
 ## Fuera de alcance
 - Guardar y reabrir sesiones: salir de la sección o recargar la página pierde las posiciones, la libreta y los dibujos (siguiente spec de la épica).
-- Las demás herramientas de dibujo de Charts (Fibonacci, regla, marcadores, marcas, texto).
+- Las demás herramientas de dibujo de Charts (Fibonacci, marcadores, marcas, texto).
 - Caducidad de las órdenes pendientes, cierres parciales, lotes, dinero y balance ficticio.
 - Marcas de las operaciones cerradas en el gráfico.
 - Estadísticas más allá del número y el total en R.

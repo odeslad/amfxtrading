@@ -65,9 +65,18 @@ Spec 108 delivered the Backtest section: the operator places the charts on a pas
 - AC 28. A pending order is shown on every chart and listed apart in the notebook. It can be edited (entry, SL, TP) and cancelled; a cancelled order leaves no row. The R of the position is measured against the SL the order had when it executed.
 - AC 29. Going back undoes a placement, a change, a cancellation and an execution (AC 15). Reset, another date, Random and another broker or pair treat pending orders as open positions (AC 18 and 19).
 
+### Changes agreed during implementation
+These replace the wording of the criteria above where they differ.
+- AC 30. The smallest chart shown is the base timeframe of the session. The steps below it are disabled (the steps go from M5 to W1) and a smaller step chosen before moves up to it. A date and Random need candles of the charts shown and of the step only.
+- AC 31. Positions and orders are priced at the close of the base-timeframe candle that ends at the instant, and SL, TP and executions are checked on the candles of the base timeframe, in order. This replaces M5 in AC 5, 11, 13, 23, 26 and 27. Without a base candle ending at the instant, the menu leaves the entries out and the bar says why.
+- AC 32. Positions and orders are opened from the right-click menu only; the bar has no Buy and Sell buttons (AC 1 and 23). The bar has the SL distance in pips and the TP at 1R, 2R or 3R that a new entry starts with; both can be changed in the form and on the chart.
+- AC 33. Space moves forward and Backspace back, like the arrows, except while typing in a field.
+- AC 34. Each chart also has the pip ruler of Charts; a measure is temporary and is not kept.
+- AC 35. The notebook opens over the charts without moving them, has no horizontal scroll, and its width is dragged and remembered on the device.
+
 ## Out of scope
 - Saving and reopening sessions: leaving the section or reloading the page loses the positions, the notebook and the drawings (next spec of the epic).
-- The other drawing tools of Charts (Fibonacci, ruler, markers, marks, text).
+- The other drawing tools of Charts (Fibonacci, markers, marks, text).
 - Expiry of pending orders, partial closes, lots, money and a fictitious balance.
 - Marks of the closed trades on the chart.
 - Statistics beyond the count and the total in R.
