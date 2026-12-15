@@ -307,9 +307,12 @@ interface LightweightChartExtendedProps extends LightweightChartProps {
   // Candle replay (spec 108): while the last candle is in view, the view follows it when
   // candles are added or removed at the end.
   followEnd?: boolean;
+  // Share of the chart left empty to the right of the last candle when it is first shown
+  // (0.3 is the margin of Charts; 0.5 puts that candle in the middle). Without it the chart keeps its usual margin.
+  endGapRatio?: number;
 }
 
-export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLoadMore, emas, drawMode, onDrawDone, positions, onEditPosition, onModifyPosition, initialDrawings, onDrawingsChange, trendlineAppearance, accountBalance, pnlMode = 'net', showSpread = false, alerts, onMoveAlert, onSelectAlert, onEditAlert, onClosePosition, locked = false, emaCrossTrades, onContextMenu, followEnd = false, positionLabel }: LightweightChartExtendedProps) {
+export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLoadMore, emas, drawMode, onDrawDone, positions, onEditPosition, onModifyPosition, initialDrawings, onDrawingsChange, trendlineAppearance, accountBalance, pnlMode = 'net', showSpread = false, alerts, onMoveAlert, onSelectAlert, onEditAlert, onClosePosition, locked = false, emaCrossTrades, onContextMenu, followEnd = false, positionLabel, endGapRatio }: LightweightChartExtendedProps) {
   const navigate = useNavigate();
   const containerRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
@@ -435,6 +438,9 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
   useEffect(() => { onLoadMoreRef.current = onLoadMore; }, [onLoadMore]);
   const followEndRef = useRef(followEnd);
   useEffect(() => { followEndRef.current = followEnd; }, [followEnd]);
+  const endGapRatioRef = useRef(endGapRatio);
+  useEffect(() => { endGapRatioRef.current = endGapRatio; }, [endGapRatio]);
+  const dataLengthRef = useRef(0);
 
   const trendlineAppearanceRef = useRef(trendlineAppearance);
   useEffect(() => {
@@ -1182,6 +1188,7 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
       }));
     if (data.length === 0) return;
     seriesRef.current.setData(data);
+    dataLengthRef.current = data.length;
 
     if (preserve && chartRef.current) {
       const newFromIdx = anchorTime === null ? -1 : data.findIndex(d => (d.time as number) >= anchorTime!);
@@ -1213,6 +1220,19 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
       chartRef.current.timeScale().applyOptions({ barSpacing });
       const visibleBars = Math.floor(containerRef.current.clientWidth / barSpacing);
       chartRef.current.timeScale().scrollToPosition(Math.floor(visibleBars * 0.3), false);
+      const ratio = endGapRatioRef.current;
+      if (ratio !== undefined) {
+        // Placed once the chart has its final width, so the share is of what is really seen.
+        const placeEnd = () => {
+          const timeScale = chartRef.current?.timeScale();
+          if (!timeScale || timeScale.width() <= 0) return;
+          const bars = timeScale.width() / barSpacing;
+          const to = dataLengthRef.current - 1 + bars * ratio;
+          timeScale.setVisibleLogicalRange({ from: to - bars, to });
+        };
+        placeEnd();
+        requestAnimationFrame(placeEnd);
+      }
     }
 
     const manager = trendlineManagerRef.current;
