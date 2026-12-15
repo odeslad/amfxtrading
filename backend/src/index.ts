@@ -14,6 +14,7 @@ import { syncBalanceOperations, BALANCE_OPERATION_TYPES } from './services/balan
 import { saveDailyBalances } from './services/account';
 import { setPositions } from './store/positions';
 import { setTick } from './store/ticks';
+import { recordSpread } from './store/spreads';
 import { setAccount } from './store/accounts';
 import { syncColors } from './store/positionColors';
 import { entryGroups } from './store/entry-groups';
@@ -63,7 +64,10 @@ function startBroker(brokerName: string, bridgePath: string, wss: Wss) {
 
   pipe?.on('ticks', (batch) => {
     if (batch.length > 0) brokerOffset = batch[0].broker_offset ?? brokerOffset;
-    for (const tick of batch) setTick(brokerName, tick.symbol, tick.bid, tick.ask);
+    for (const tick of batch) {
+      setTick(brokerName, tick.symbol, tick.bid, tick.ask);
+      recordSpread(brokerName, tick.symbol, tick.bid, tick.ask);
+    }
     if (features.wsBroadcast) wss.broadcastTicks(brokerName, batch);
     // A closed candle is stored and announced at the rollover, a poll before the EA's file (spec 025).
     for (const candle of trackCandleCloses(candleCloses, brokerName, batch)) {

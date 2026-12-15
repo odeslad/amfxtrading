@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { db } from '../db/client';
 import { asyncRoute } from '../middleware/asyncRoute';
 import { singleQuery } from '../middleware/parse';
+import { averageSpread } from '../store/spreads';
 
 const router = Router();
 
@@ -12,5 +13,16 @@ router.get('/', asyncRoute(async (req, res) => {
   const rows = await db.candle.groupBy({ by: ['symbol'], where: broker ? { broker } : {} });
   res.json(rows.map((r) => r.symbol).sort());
 }));
+
+// Spec 109: the average spread of the last 10 minutes, in price units; null without recent ticks.
+router.get('/spread', (req, res) => {
+  const broker = singleQuery(req.query, 'broker');
+  const symbol = singleQuery(req.query, 'symbol');
+  if (!broker || !symbol) {
+    res.status(400).json({ error: 'broker and symbol are required' });
+    return;
+  }
+  res.json({ spread: averageSpread(broker, symbol) });
+});
 
 export default router;
