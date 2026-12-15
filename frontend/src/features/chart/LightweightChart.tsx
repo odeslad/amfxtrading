@@ -299,9 +299,12 @@ interface LightweightChartExtendedProps extends LightweightChartProps {
   // EMA cross trades overlay (spec 039), painted on the overlay canvas; never a drawing.
   emaCrossTrades?: EmaCrossTrade[];
   onContextMenu?: (request: ChartContextRequest) => void;
+  // Candle replay (spec 108): while the last candle is in view, the view follows it when
+  // candles are added or removed at the end.
+  followEnd?: boolean;
 }
 
-export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLoadMore, emas, drawMode, onDrawDone, positions, onEditPosition, onModifyPosition, initialDrawings, onDrawingsChange, trendlineAppearance, accountBalance, pnlMode = 'net', showSpread = false, alerts, onMoveAlert, onSelectAlert, onEditAlert, onClosePosition, locked = false, emaCrossTrades, onContextMenu }: LightweightChartExtendedProps) {
+export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLoadMore, emas, drawMode, onDrawDone, positions, onEditPosition, onModifyPosition, initialDrawings, onDrawingsChange, trendlineAppearance, accountBalance, pnlMode = 'net', showSpread = false, alerts, onMoveAlert, onSelectAlert, onEditAlert, onClosePosition, locked = false, emaCrossTrades, onContextMenu, followEnd = false }: LightweightChartExtendedProps) {
   const navigate = useNavigate();
   const containerRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
@@ -420,6 +423,8 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
   }, [drawMode]);
 
   useEffect(() => { onLoadMoreRef.current = onLoadMore; }, [onLoadMore]);
+  const followEndRef = useRef(followEnd);
+  useEffect(() => { followEndRef.current = followEnd; }, [followEnd]);
 
   const trendlineAppearanceRef = useRef(trendlineAppearance);
   useEffect(() => {
@@ -1125,8 +1130,15 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
     // shift the view.
     let anchorTime: number | null = null;
     let anchorOffset = 0;
+    // Distance from the last candle to the right edge, kept while that candle is in view.
+    let endGap: number | null = null;
     if (preserve && chartRef.current) {
       const vr = chartRef.current.timeScale().getVisibleLogicalRange();
+      if (vr && followEndRef.current) {
+        const oldLastIdx = filterWeekend(oldCandles).length - 1;
+        anchorOffset = vr.to - vr.from;
+        if (vr.to >= oldLastIdx) endGap = vr.to - oldLastIdx;
+      }
       // A view scrolled past the first candle has no anchor: the range is left untouched.
       if (vr && vr.from >= 0) {
         const oldFiltered = filterWeekend(oldCandles);
@@ -1162,8 +1174,14 @@ export function LightweightChart({ candles, broker, symbol, timeframe, ref, onLo
     seriesRef.current.setData(data);
 
     if (preserve && chartRef.current) {
-      if (anchorTime !== null) {
-        const newFromIdx = data.findIndex(d => (d.time as number) >= anchorTime!);
+      const newFromIdx = anchorTime === null ? -1 : data.findIndex(d => (d.time as number) >= anchorTime!);
+      // Replay: the view follows the last candle while it is in sight, and goes back to it
+      // when the candles the view was on are gone.
+      const followGap = endGap ?? (followEndRef.current && anchorTime !== null && newFromIdx < 0 ? anchorOffset * 0.3 : null);
+      if (followGap !== null) {
+        const to = data.length - 1 + followGap;
+        chartRef.current.timeScale().setVisibleLogicalRange({ from: to - anchorOffset, to });
+      } else if (anchorTime !== null) {
         if (newFromIdx >= 0) {
           chartRef.current.timeScale().setVisibleLogicalRange({
             from: newFromIdx,
