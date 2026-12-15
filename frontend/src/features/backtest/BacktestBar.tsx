@@ -3,6 +3,8 @@ import { IconRandom, IconStepBack, IconStepForward } from '../../shared/ui/icons
 import { STEP_TIMEFRAMES, type StepTimeframe } from './replayCandles';
 import styles from './BacktestBar.module.css';
 
+export type TpRatio = '1' | '2' | '3';
+
 interface BacktestBarProps {
   brokers: string[];
   symbols: string[];
@@ -26,9 +28,10 @@ interface BacktestBarProps {
   error: string | null;
   spread: string;
   onSpreadChange: (spread: string) => void;
-  onBuy: () => void;
-  onSell: () => void;
-  canTrade: boolean;
+  slPips: string;
+  onSlPipsChange: (pips: string) => void;
+  tpRatio: TpRatio;
+  onTpRatioChange: (ratio: TpRatio) => void;
   // Why positions cannot be opened at this instant.
   tradeNotice: string | null;
   positionError: string | null;
@@ -37,12 +40,13 @@ interface BacktestBarProps {
   onToggleNotebook: () => void;
 }
 
+const TP_OPTIONS: SegmentOption<TpRatio>[] = [{ value: '1', label: '1R' }, { value: '2', label: '2R' }, { value: '3', label: '3R' }];
 const STEP_OPTIONS: SegmentOption<StepTimeframe>[] = STEP_TIMEFRAMES.map(tf => ({ value: tf, label: tf }));
 
 export function BacktestBar({
   brokers, symbols, broker, symbol, onBrokerChange, onSymbolChange, date, onDateChange, onRandom,
   startTime, onStartTimeChange, step, onStepChange, onBack, onForward, canBack, canForward, busy, instantLabel, error,
-  spread, onSpreadChange, onBuy, onSell, canTrade, tradeNotice, positionError,
+  spread, onSpreadChange, slPips, onSlPipsChange, tpRatio, onTpRatioChange, tradeNotice, positionError,
   notebookLabel, notebookOpen, onToggleNotebook,
 }: BacktestBarProps) {
   return (
@@ -102,11 +106,18 @@ export function BacktestBar({
             onChange={e => onSpreadChange(e.target.value)}
           />
         </Field>
-        <Field label="Position">
-          <div className={styles.group}>
-            <Button variant="buy" className={styles.trade} onClick={onBuy} disabled={!canTrade}>Buy</Button>
-            <Button variant="sell" className={styles.trade} onClick={onSell} disabled={!canTrade}>Sell</Button>
-          </div>
+        <Field label="SL · pips" htmlFor="backtest-sl">
+          <NumberInput
+            id="backtest-sl"
+            className={styles.spread}
+            min={0}
+            step={1}
+            value={slPips}
+            onChange={e => onSlPipsChange(e.target.value)}
+          />
+        </Field>
+        <Field label="TP">
+          <Segmented options={TP_OPTIONS} value={tpRatio} onChange={onTpRatioChange} label="Take profit in R" />
         </Field>
         <Field label="Notebook">
           <Button variant="outlined" className={notebookOpen ? styles.notebookOn : styles.notebook} aria-pressed={notebookOpen} onClick={onToggleNotebook}>

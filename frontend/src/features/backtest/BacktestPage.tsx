@@ -10,12 +10,12 @@ import { IndicatorsPanel } from '../chart/IndicatorsPanel';
 import type { PositionLine } from '../chart/LightweightChart';
 import { useChartSymbols } from '../chart/useChartSymbols';
 import { pipSize, pricePrecision, type Position } from '../journal/utils/position';
-import { currentR, entryPrice, exitPrice, rAt, totalR, type BacktestPosition, type Side } from './backtestPositions';
+import { currentR, entryPrice, exitPrice, orderKind, rAt, totalR, type BacktestPosition, type Side } from './backtestPositions';
 import { BacktestPositionForm } from './BacktestPositionForm';
-import { BacktestTieDialog } from './BacktestTieDialog';
-import { DRAFT_ID, fmtR, instantText, parseSl, parseTp, toChartPosition, type PositionFormState } from './positionForm';
+import { BacktestTieDialog, type TieChoice } from './BacktestTieDialog';
+import { DRAFT_ID, fmtR, instantText, parseSl, parseTp, sideLabel, toChartPosition, type PositionFormState } from './positionForm';
 import { useBacktestPositions } from './useBacktestPositions';
-import { BacktestBar } from './BacktestBar';
+import { BacktestBar, type TpRatio } from './BacktestBar';
 import { BacktestChart } from './BacktestChart';
 import { BacktestNotebook } from './BacktestNotebook';
 import { instantForDate, nextInstant, previousInstant, randomDate, steppable, type StepTimeframe } from './replayCandles';
@@ -32,6 +32,8 @@ interface BacktestSetup {
   rightTimeframe: string;
   ratio: number;
   notebookWidth: number;
+  slPips: string;
+  tpRatio: TpRatio;
 }
 
 interface Session {
@@ -40,7 +42,7 @@ interface Session {
 }
 
 const DEFAULT_SETUP: BacktestSetup = {
-  broker: '', symbol: '', startTime: '09:00', step: 'M5', timeframe: 'M5', split: false, rightTimeframe: 'H1', ratio: 0.5, notebookWidth: 360,
+  broker: '', symbol: '', startTime: '09:00', step: 'M5', timeframe: 'M5', split: false, rightTimeframe: 'H1', ratio: 0.5, notebookWidth: 360, slPips: '10', tpRatio: '1',
 };
 const DIVIDER_WIDTH = 6;
 const RATIO_MIN = 0.25;
@@ -51,8 +53,8 @@ const DEFAULT_TRENDLINE: TrendlineAppearance = { color: '#8c8c8c', style: 'dashe
 const M5_SEC = 300;
 const M5_MARGIN = 300;
 const M5_STEPS_AHEAD = 4;
-// Where the form places the SL of a new position, for the operator to drag.
-const DRAFT_SL_PIPS = 10;
+// The SL of a new position when the bar gives no distance.
+const FALLBACK_SL_PIPS = 10;
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -184,7 +186,8 @@ export function BacktestPage() {
   const tied = positions.ties.length > 0;
   const lastM5End = m5.candles.length > 0 ? m5.candles[m5.candles.length - 1].time + M5_SEC : 0;
   // With open positions the step waits for the M5 candles that decide them.
-  const m5Ready = positions.open.length === 0 || (m5.loaded && (!m5.hasNewer || (next !== null && lastM5End >= next)));
+  const waitingCount = positions.open.length + positions.pending.length;
+  const m5Ready = waitingCount === 0 || (m5.loaded && (!m5.hasNewer || (next !== null && lastM5End >= next)));
   const canForward = next !== null && !tied && m5Ready;
   const canBack = previous !== null && !tied;
 
@@ -207,8 +210,8 @@ export function BacktestPage() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.altKey || e.ctrlKey || e.metaKey || isTyping(e.target)) return;
-      if (e.key === 'ArrowRight') { e.preventDefault(); moveRef.current.forward(); }
-      if (e.key === 'ArrowLeft') { e.preventDefault(); moveRef.current.back(); }
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); moveRef.current.forward(); }
+      if (e.key === 'ArrowLeft' || e.key === 'Backspace') { e.preventDefault(); moveRef.current.back(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -309,7 +312,7 @@ export function BacktestPage() {
 
   // Another date or pair leaves the open positions behind: the operator confirms first.
   const guarded = (action: () => void) => {
-    if (positions.open.length === 0) action();
+    if (waitingCount === 0) action();
     else setDiscardThen(() => action);
   };
   const confirmDiscard = () => {
@@ -343,50 +346,67 @@ export function BacktestPage() {
   };
 
   const precision = pricePrecision(symbol);
-  const editing = form?.mode === 'edit' ? positions.open.find(p => p.id === form.id) ?? null : null;
-  // A position that closed while its form was open takes the form with it.
-  const activeForm = form?.mode === 'edit' && !editing ? null : form;
+  const editing = form?.mode === 'edit'
+    ? positions.open.find(p => p.id === form.id) ?? positions.pending.find(p => p.id === form.id) ?? null
+    : null;
+  // A position that closed, or an order that executed, while its form was open takes the form with it.
+  const activeForm = form?.mode === 'edit' && (!editing || (form.entry !== null) !== (editing.kind !== undefined)) ? null : form;
 
   const draft = useMemo((): BacktestPosition | null => {
     if (activeForm?.mode !== 'new' || bid === null || instant === null) return null;
     const sl = parseSl(activeForm.sl);
     if (sl === 0) return null;
-    return {
-      id: DRAFT_ID, broker, symbol, side: activeForm.side, openInstant: instant,
-      entry: entryPrice(activeForm.side, bid, spread), initialSl: sl, sl, tp: parseTp(activeForm.tp), spread,
-    };
+    const { side } = activeForm;
+    const base = { id: DRAFT_ID, broker, symbol, side, openInstant: instant, initialSl: sl, sl, tp: parseTp(activeForm.tp), spread };
+    if (activeForm.entry === null) return { ...base, entry: entryPrice(side, bid, spread) };
+    const entry = parseSl(activeForm.entry);
+    return entry === 0 ? null : { ...base, entry, kind: orderKind(side, entry, bid, spread) };
   }, [activeForm, bid, instant, broker, symbol, spread]);
 
   const chartPositions = useMemo(
-    () => [...positions.open.map(p => toChartPosition(p)), ...(draft ? [toChartPosition(draft, true)] : [])],
-    [positions.open, draft],
+    () => [...positions.open, ...positions.pending].map(p => toChartPosition(p)).concat(draft ? [toChartPosition(draft, true)] : []),
+    [positions.open, positions.pending, draft],
   );
 
   const positionLabel = useCallback((shown: Position, line: PositionLine, price: number): string => {
     const isDraft = shown.ticket === DRAFT_ID;
-    const own = isDraft ? draft : positions.open.find(p => p.id === shown.ticket);
+    const own = isDraft ? draft : positions.open.find(p => p.id === shown.ticket) ?? positions.pending.find(p => p.id === shown.ticket);
     if (!own) return '';
     const digits = pricePrecision(own.symbol);
+    const waiting = own.kind !== undefined;
     if (line === 'entry') {
-      const head = `${own.side === 'buy' ? 'BUY' : 'SELL'} @ ${own.entry.toFixed(digits)}`;
+      // The entry of an order follows the pointer while it is dragged.
+      const head = `${sideLabel(own).toUpperCase()} @ ${(waiting ? price : own.entry).toFixed(digits)}`;
       if (isDraft) return `${head}  NEW`;
-      return bid === null ? head : `${head}  ${fmtR(currentR(own, bid))}`;
+      return waiting || bid === null ? head : `${head}  ${fmtR(currentR(own, bid))}`;
     }
-    // The SL of a draft is its own measure of risk, also while it is dragged.
-    const measured = isDraft && line === 'sl' ? { ...own, initialSl: price } : own;
+    // A draft and an order are measured against the SL they have now, also while it is dragged.
+    const measured = isDraft || waiting ? { ...own, initialSl: line === 'sl' ? price : own.sl } : own;
     return `${line === 'sl' ? 'SL' : 'TP'} ${price.toFixed(digits)}  ${fmtR(rAt(measured, price))}`;
-  }, [draft, positions.open, bid]);
+  }, [draft, positions.open, positions.pending, bid]);
 
-  const startTrade = (side: Side) => {
+  // At the current price, or as a pending order at the entry given.
+  const startTrade = useCallback((side: Side, orderEntry?: number) => {
     if (bid === null) return;
-    const entry = entryPrice(side, bid, spread);
-    const distance = DRAFT_SL_PIPS * pipSize(symbol);
-    const sl = side === 'buy' ? exitPrice(side, bid, spread) - distance : exitPrice(side, bid, spread) + distance;
-    setForm({ mode: 'new', side, sl: sl.toFixed(precision), tp: (entry + (entry - sl)).toFixed(precision) });
+    const digits = pricePrecision(symbol);
+    const entry = orderEntry ?? entryPrice(side, bid, spread);
+    // Where the position leaves right after entering: the SL starts a few pips beyond it.
+    const leaves = orderEntry === undefined ? exitPrice(side, bid, spread) : side === 'buy' ? entry - spread : entry + spread;
+    const pips = Number(setup.slPips);
+    const distance = (pips > 0 ? pips : FALLBACK_SL_PIPS) * pipSize(symbol);
+    const sl = side === 'buy' ? leaves - distance : leaves + distance;
+    setForm({
+      mode: 'new', side, entry: orderEntry === undefined ? null : orderEntry.toFixed(digits),
+      sl: sl.toFixed(digits), tp: (entry + (entry - sl) * Number(setup.tpRatio)).toFixed(digits),
+    });
     setPositionError(null);
+  }, [bid, spread, symbol, setup.slPips, setup.tpRatio]);
+  const changeSide = (side: Side) => {
+    const entry = activeForm?.entry ? parseSl(activeForm.entry) : 0;
+    startTrade(side, entry > 0 ? entry : undefined);
   };
 
-  const { modify, close: closePosition, openNew } = positions;
+  const { modify, close: closePosition, openNew, place, changeOrder, cancel: cancelPending } = positions;
   const modifyFromChart = useCallback((ticket: number, sl: number, tp: number): boolean => {
     const digits = pricePrecision(symbol);
     const levels = { sl: sl.toFixed(digits), tp: tp > 0 ? tp.toFixed(digits) : '' };
@@ -395,40 +415,79 @@ export function BacktestPage() {
       return true;
     }
     if (bid === null || instant === null) return false;
-    const reason = modify(ticket, bid, sl, tp > 0 ? tp : null, instant);
+    const order = positions.pending.find(p => p.id === ticket);
+    const reason = order
+      ? changeOrder(ticket, bid, order.entry, sl, tp > 0 ? tp : null, instant)
+      : modify(ticket, bid, sl, tp > 0 ? tp : null, instant);
     setPositionError(reason);
     if (reason !== null) return false;
     setForm(prev => (prev?.mode === 'edit' && prev.id === ticket ? { ...prev, ...levels } : prev));
     return true;
-  }, [symbol, bid, instant, modify]);
+  }, [symbol, bid, instant, modify, changeOrder, positions.pending]);
+
+  const moveEntryFromChart = useCallback((ticket: number, price: number): boolean => {
+    const entry = price.toFixed(pricePrecision(symbol));
+    if (ticket === DRAFT_ID) {
+      setForm(prev => (prev?.mode === 'new' && prev.entry !== null ? { ...prev, entry } : prev));
+      return true;
+    }
+    const order = positions.pending.find(p => p.id === ticket);
+    if (!order || bid === null || instant === null) return false;
+    const reason = changeOrder(ticket, bid, price, order.sl, order.tp, instant);
+    setPositionError(reason);
+    if (reason !== null) return false;
+    setForm(prev => (prev?.mode === 'edit' && prev.id === ticket ? { ...prev, entry } : prev));
+    return true;
+  }, [symbol, bid, instant, changeOrder, positions.pending]);
 
   const editFromChart = useCallback((ticket: number) => {
-    const position = positions.open.find(p => p.id === ticket);
+    const position = positions.open.find(p => p.id === ticket) ?? positions.pending.find(p => p.id === ticket);
     if (!position) return;
     const digits = pricePrecision(position.symbol);
-    setForm({ mode: 'edit', id: ticket, sl: position.sl.toFixed(digits), tp: position.tp === null ? '' : position.tp.toFixed(digits) });
+    setForm({
+      mode: 'edit', id: ticket, entry: position.kind === undefined ? null : position.entry.toFixed(digits),
+      sl: position.sl.toFixed(digits), tp: position.tp === null ? '' : position.tp.toFixed(digits),
+    });
     setPositionError(null);
-  }, [positions.open]);
+  }, [positions.open, positions.pending]);
 
   const closeFromChart = useCallback((ticket: number) => {
     if (ticket === DRAFT_ID) { setForm(null); return; }
     if (bid === null || instant === null) return;
-    closePosition(ticket, bid, instant);
+    if (positions.pending.some(p => p.id === ticket)) cancelPending(ticket, instant);
+    else closePosition(ticket, bid, instant);
     setPositionError(null);
-  }, [bid, instant, closePosition]);
+  }, [bid, instant, closePosition, cancelPending, positions.pending]);
 
   const submitForm = () => {
     if (!activeForm || bid === null || instant === null) return;
     const sl = parseSl(activeForm.sl);
     const tp = parseTp(activeForm.tp);
-    if (activeForm.mode === 'new') openNew({ broker, symbol, side: activeForm.side, bid, spread, sl, tp, instant });
-    else if (modify(activeForm.id, bid, sl, tp, instant) !== null) return;
+    const entry = activeForm.entry === null ? null : parseSl(activeForm.entry);
+    if (activeForm.mode === 'new') {
+      const order = { broker, symbol, side: activeForm.side, bid, spread, sl, tp, instant };
+      if (entry === null) openNew(order);
+      else place({ ...order, entry });
+    } else if ((entry === null ? modify(activeForm.id, bid, sl, tp, instant) : changeOrder(activeForm.id, bid, entry, sl, tp, instant)) !== null) {
+      return;
+    }
     setForm(null);
     setPositionError(null);
   };
 
   const tie = positions.ties[0] ?? null;
   const tiedPosition = tie ? positions.open.find(p => p.id === tie.positionId) ?? null : null;
+  // An answer of "still open" means the candle executed an order and touched one of its levels.
+  const executed = tie?.options.includes('open') ?? false;
+  const tieChoices: TieChoice[] = !tie || !tiedPosition ? [] : tie.options.map(option => {
+    if (option === 'open') return { value: option, label: 'Still open', variant: 'outlined' };
+    const level = option === 'sl' ? tiedPosition.sl : tiedPosition.tp ?? tiedPosition.sl;
+    const name = option === 'sl' ? 'SL' : 'TP';
+    return { value: option, label: `${name} ${executed ? 'after the entry' : 'first'} · ${fmtR(rAt(tiedPosition, level))}`, variant: option === 'sl' ? 'sell' : 'buy' };
+  });
+  const tieText = !tie || !tiedPosition ? '' : executed
+    ? `The M5 candle that closed at ${instantText(tie.instant)} executed the ${tiedPosition.side} at ${tiedPosition.entry.toFixed(precision)} and also touched its ${tie.options.includes('sl') ? 'stop loss' : 'take profit'}${tie.options.length > 2 ? ' and its take profit' : ''}. The candle does not say whether that was before or after the entry.`
+    : `The M5 candle that closed at ${instantText(tie.instant)} touched the stop loss and the take profit of the ${tiedPosition.side} opened at ${tiedPosition.entry.toFixed(precision)}. The candle does not say which one was first.`;
 
   const positionProps = {
     positions: chartPositions,
@@ -436,6 +495,9 @@ export function BacktestPage() {
     onModifyPosition: modifyFromChart,
     onEditPosition: editFromChart,
     onClosePosition: closeFromChart,
+    onMovePendingEntry: moveEntryFromChart,
+    quote: bid !== null && !tied ? { bid, spread } : null,
+    onTrade: startTrade,
     loadDrawings,
     saveDrawings,
     trendlineAppearance,
@@ -502,10 +564,10 @@ export function BacktestPage() {
           spread={spread}
           position={editing}
           onChange={setForm}
-          onSideChange={startTrade}
+          onSideChange={changeSide}
           onSubmit={submitForm}
           onCancel={() => setForm(null)}
-          onClosePosition={() => { if (editing) closeFromChart(editing.id); }}
+          onRemove={() => { if (editing) closeFromChart(editing.id); }}
         />
         <div className={styles.overlay}>
         <BacktestNotebook
@@ -513,6 +575,7 @@ export function BacktestPage() {
           onWidthChange={notebookWidth => setSetup(prev => ({ ...prev, notebookWidth }))}
           open={notebookOpen && !activeForm}
           positions={positions.open}
+          pending={positions.pending}
           closed={positions.closed}
           bid={bid}
           onEdit={editFromChart}
@@ -550,9 +613,10 @@ export function BacktestPage() {
         canForward={canForward}
         spread={spreadText}
         onSpreadChange={value => setSpreads(prev => ({ ...prev, [pairKey]: value }))}
-        onBuy={() => startTrade('buy')}
-        onSell={() => startTrade('sell')}
-        canTrade={bid !== null && !tied}
+        slPips={setup.slPips}
+        onSlPipsChange={slPips => setSetup(prev => ({ ...prev, slPips }))}
+        tpRatio={setup.tpRatio}
+        onTpRatioChange={tpRatio => setSetup(prev => ({ ...prev, tpRatio }))}
         tradeNotice={session && m5.loaded && bid === null ? `Positions need M5 candles: there is no M5 candle of ${symbol} on ${broker} at this instant. You can still replay this date.` : null}
         positionError={positionError}
         notebookLabel={`${positions.closed.length} · ${fmtR(totalR(positions.closed))}`}
@@ -564,25 +628,24 @@ export function BacktestPage() {
       />
       {tie && tiedPosition && (
         <BacktestTieDialog
-          title="Which came first?"
-          description={`The M5 candle that closed at ${instantText(tie.instant)} touched the stop loss and the take profit of the ${tiedPosition.side} opened at ${tiedPosition.entry.toFixed(precision)}. The candle does not say which one was first.`}
-          slLabel={`SL first · ${fmtR(rAt(tiedPosition, tiedPosition.sl))}`}
-          tpLabel={`TP first · ${fmtR(rAt(tiedPosition, tiedPosition.tp ?? tiedPosition.sl))}`}
+          title={executed ? 'What happened after the entry?' : 'Which came first?'}
+          description={tieText}
+          choices={tieChoices}
           onAnswer={first => positions.answer(tiedPosition.id, first)}
         />
       )}
       <ConfirmDialog
         open={resetAsked}
         title="Reset the notebook?"
-        description={`The ${positions.closed.length} closed ${positions.closed.length === 1 ? 'trade is' : 'trades are'} removed and the open positions are discarded. The replay stays where it is.`}
+        description={`The ${positions.closed.length} closed ${positions.closed.length === 1 ? 'trade is' : 'trades are'} removed and the open positions and pending orders are discarded. The replay stays where it is.`}
         confirmLabel="Reset"
         onConfirm={confirmReset}
         onCancel={() => setResetAsked(false)}
       />
       <ConfirmDialog
         open={discardThen !== null}
-        title="Discard the open positions?"
-        description={`${positions.open.length === 1 ? 'The open position is' : `The ${positions.open.length} open positions are`} discarded without a result. The closed trades stay in the notebook.`}
+        title="Discard what is open?"
+        description={`${positions.open.length} open ${positions.open.length === 1 ? 'position' : 'positions'} and ${positions.pending.length} pending ${positions.pending.length === 1 ? 'order' : 'orders'} are discarded without a result. The closed trades stay in the notebook.`}
         confirmLabel="Discard"
         onConfirm={confirmDiscard}
         onCancel={() => setDiscardThen(null)}

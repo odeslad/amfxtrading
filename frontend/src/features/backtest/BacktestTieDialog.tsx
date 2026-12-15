@@ -1,24 +1,31 @@
-import { Button } from '../../shared/ui';
+import { Button, type ButtonProps } from '../../shared/ui';
+import type { TieAnswer } from './backtestPositions';
 import styles from './BacktestTieDialog.module.css';
+
+export interface TieChoice {
+  value: TieAnswer;
+  label: string;
+  variant: ButtonProps['variant'];
+}
 
 interface BacktestTieDialogProps {
   title: string;
   description: string;
-  slLabel: string;
-  tpLabel: string;
-  onAnswer: (first: 'sl' | 'tp') => void;
+  choices: TieChoice[];
+  onAnswer: (answer: TieAnswer) => void;
 }
 
-// One M5 candle touched the SL and the TP: only the operator knows which came first.
-export function BacktestTieDialog({ title, description, slLabel, tpLabel, onAnswer }: BacktestTieDialogProps) {
+// One M5 candle cannot say what happened first: only the operator knows.
+export function BacktestTieDialog({ title, description, choices, onAnswer }: BacktestTieDialogProps) {
   return (
     <div className={styles.backdrop}>
       <div className={styles.dialog} role="dialog" aria-modal="true" aria-label={title}>
         <h2 className={styles.title}>{title}</h2>
         <p className={styles.description}>{description}</p>
         <div className={styles.actions}>
-          <Button variant="sell" onClick={() => onAnswer('sl')}>{slLabel}</Button>
-          <Button variant="buy" onClick={() => onAnswer('tp')}>{tpLabel}</Button>
+          {choices.map(choice => (
+            <Button key={choice.value} variant={choice.variant} onClick={() => onAnswer(choice.value)}>{choice.label}</Button>
+          ))}
         </div>
       </div>
     </div>

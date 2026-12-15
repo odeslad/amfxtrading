@@ -1,17 +1,19 @@
 import { Button, SidePanel, StatStrip, StatTile } from '../../shared/ui';
 import { pricePrecision } from '../journal/utils/position';
 import { currentR, totalR, type BacktestPosition, type ClosedTrade } from './backtestPositions';
-import { fmtR, instantText } from './positionForm';
+import { fmtR, instantText, sideLabel } from './positionForm';
 import styles from './BacktestNotebook.module.css';
 
 interface BacktestNotebookProps {
   open: boolean;
   positions: BacktestPosition[];
+  pending: BacktestPosition[];
   closed: ClosedTrade[];
   bid: number | null;
   width: number;
   onWidthChange: (width: number) => void;
   onEdit: (id: number) => void;
+  // Closes a position at the current price, or cancels a pending order.
   onClosePosition: (id: number) => void;
   onReset: () => void;
   onClose: () => void;
@@ -23,7 +25,7 @@ const price = (value: number, symbol: string): string => value.toFixed(pricePrec
 const sideClass = (side: BacktestPosition['side']): string => (side === 'buy' ? styles.gain : styles.loss);
 const rClass = (r: number): string => (r >= 0 ? styles.gain : styles.loss);
 
-export function BacktestNotebook({ open, positions, closed, bid, width, onWidthChange, onEdit, onClosePosition, onReset, onClose }: BacktestNotebookProps) {
+export function BacktestNotebook({ open, positions, pending, closed, bid, width, onWidthChange, onEdit, onClosePosition, onReset, onClose }: BacktestNotebookProps) {
   const total = totalR(closed);
   const newestFirst = [...closed].reverse();
 
@@ -36,7 +38,7 @@ export function BacktestNotebook({ open, positions, closed, bid, width, onWidthC
       dockedWidth={width}
       onDockedWidthChange={onWidthChange}
       footer={
-        <Button variant="danger" className={styles.reset} onClick={onReset} disabled={closed.length === 0 && positions.length === 0}>
+        <Button variant="danger" className={styles.reset} onClick={onReset} disabled={closed.length === 0 && positions.length === 0 && pending.length === 0}>
           Reset notebook
         </Button>
       }
@@ -62,6 +64,26 @@ export function BacktestNotebook({ open, positions, closed, bid, width, onWidthC
                 <div className={styles.actions}>
                   <Button size="sm" variant="outlined" onClick={() => onEdit(p.id)}>Edit</Button>
                   <Button size="sm" variant="danger" onClick={() => onClosePosition(p.id)} disabled={bid === null}>Close</Button>
+                </div>
+              </div>
+            ))}
+          </section>
+        )}
+        {pending.length > 0 && (
+          <section className={styles.block}>
+            <h3 className={styles.heading}>Pending · {pending.length}</h3>
+            {pending.map(p => (
+              <div key={p.id} className={styles.card}>
+                <div className={styles.line}>
+                  <span><span className={sideClass(p.side)}>{sideLabel(p).toUpperCase()}</span> {p.symbol} @ {price(p.entry, p.symbol)}</span>
+                </div>
+                <div className={`${styles.line} ${styles.sub}`}>
+                  <span>SL {price(p.sl, p.symbol)}</span>
+                  <span>{p.tp === null ? 'No TP' : `TP ${price(p.tp, p.symbol)}`}</span>
+                </div>
+                <div className={styles.actions}>
+                  <Button size="sm" variant="outlined" onClick={() => onEdit(p.id)}>Edit</Button>
+                  <Button size="sm" variant="danger" onClick={() => onClosePosition(p.id)}>Cancel</Button>
                 </div>
               </div>
             ))}
