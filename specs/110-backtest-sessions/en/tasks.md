@@ -1,0 +1,15 @@
+# 110 — Backtest saved sessions · Tasks
+
+Each task is one conventional commit. The project must build after every task. Tasks of different layers never share a commit. Deploy order: db + backend first (alone), then the frontend when the user asks. No EA change.
+
+- [ ] 1. [db] Model `BacktestSession` and the hand-written migration `backtest_sessions` (unique name per user, index on `userId`) · **Verify:** `prisma generate` + `prisma migrate diff` against the schema comes out empty + `npm run build` · **Est:** 0.5 SP
+- [ ] 2. [backend] Router `/backtest-sessions` (list, get, create, replace, rename, delete) with validation, 100 sessions per user, `closedCount` and `totalR` computed from the data, its own 2 MB JSON parser; `docs/architecture.md` · **Verify:** `npm run build` + `npm run lint` + `npm run typecheck` + `npm test` (new tests: validation, name conflict, another user's session is 404, limit, body over 2 MB) · **Est:** 2 SP
+- [ ] 3. [infra] Push `master` with tasks 1 and 2 (backend deploy alone) and check on production that the migration ran and the route answers · **Verify:** manual: pipeline green, `/health` ok, `GET /backtest-sessions` answers `[]` for the user · **Est:** 0.25 SP
+- [ ] 4. [frontend] Saved data: `backtestSessions.ts` builds it from the book, the setup and the drawings and reads it back (version number, log trimmed to 300, unreadable data rejected); `load(book)` in `useBacktestPositions` · **Verify:** `npm run build` + `npm run lint` + `npx vitest run` (new tests: round trip, trimmed log, wrong version) · **Est:** 1 SP
+- [ ] 5. [frontend] Save and autosave: `useBacktestSession`, `BacktestSaveDialog`, the session strip in the notebook (name, status, Save, Retry, New), autosave 1.5 s after a change and on leaving the tab, New session, Reset and changes of date on a saved session · **Verify:** `npm run build` + `npm run lint` + local run: AC 1–5 and 14–16 against artboards 1–4 · **Est:** 2.5 SP
+- [ ] 6. [frontend] Sessions list and reopening: `BacktestSessionsPanel` (open, rename, delete with confirmation, empty state, a session that cannot be opened), applying a saved session to the page, the question with unsaved work · **Verify:** `npm run build` + `npm run lint` + local run: AC 6–13 against artboards 5–8 · **Est:** 2.5 SP
+- [ ] 7. [specs] `.claude/CLAUDE.md`: saved sessions in the Backtest section, the new router and model · **Verify:** manual (read against the code) · **Est:** 0.25 SP
+- [ ] 8. [infra] Push `master` and, when the user asks, deploy the frontend; **validate on production** in Backtest: save a session with an open position, a pending order, closed trades and drawings; reload and reopen it, everything is back and going back undoes; it saves itself after a change; open it on another device; rename and delete; New session; another date keeps the same session; Reset saves it empty · **Verify:** manual (user validation) · **Est:** 0.5 SP
+- [ ] 9. [specs] Record Est vs Actual in `verification.md` (both languages), mark the spec closed and archive it under `archive/YYYY-MM/` · **Verify:** manual · **Est:** 0.25 SP
+
+**Total estimate**: 9.75 SP
