@@ -15,6 +15,9 @@ import { BacktestPositionForm } from './BacktestPositionForm';
 import { BacktestTieDialog, type TieChoice } from './BacktestTieDialog';
 import { DRAFT_ID, fmtR, instantText, parseSl, parseTp, sideLabel, toChartPosition, type PositionFormState } from './positionForm';
 import { useBacktestPositions } from './useBacktestPositions';
+import { buildSessionData } from './backtestSessions';
+import { BacktestSaveDialog } from './BacktestSaveDialog';
+import { useBacktestSession, type SessionPayload } from './useBacktestSession';
 import { BacktestBar, type TpRatio } from './BacktestBar';
 import { BacktestChart } from './BacktestChart';
 import { BacktestNotebook } from './BacktestNotebook';
@@ -108,7 +111,13 @@ export function BacktestPage() {
   // Drawings of the session, by pair and timeframe: in memory only, apart from the ones of Charts.
   const drawingsRef = useRef(new Map<string, PersistedDrawing[]>());
   const loadDrawings = useCallback((key: string) => drawingsRef.current.get(key) ?? NO_DRAWINGS, []);
-  const saveDrawings = useCallback((key: string, items: PersistedDrawing[]) => { drawingsRef.current.set(key, items); }, []);
+  // The charts read the drawings from the ref; this copy is what a saved session keeps.
+  const [drawings, setDrawings] = useState<ReadonlyMap<string, PersistedDrawing[]>>(() => new Map());
+  const saveDrawings = useCallback((key: string, items: PersistedDrawing[]) => {
+    if (drawingsRef.current.get(key) === items) return;
+    drawingsRef.current.set(key, items);
+    setDrawings(new Map(drawingsRef.current));
+  }, []);
   const [trendlineAppearance, setTrendlineAppearance] = useState(DEFAULT_TRENDLINE);
   useEffect(() => {
     const ac = new AbortController();
@@ -314,6 +323,30 @@ export function BacktestPage() {
     document.body.classList.add('chartDividerDragging');
     return () => document.body.classList.remove('chartDividerDragging');
   }, [dragging]);
+
+  // What a saved session keeps: it is saved again by itself when any of this changes.
+  const sessionPayload = useMemo((): SessionPayload | null => {
+    if (instant === null || !broker || !symbol) return null;
+    return {
+      broker, symbol, instant,
+      data: buildSessionData(
+        { step: setup.step, timeframe: setup.timeframe, split: setup.split, rightTimeframe: setup.rightTimeframe, spread: spreadText },
+        positions.book, drawings,
+      ),
+    };
+  }, [instant, broker, symbol, setup.step, setup.timeframe, setup.split, setup.rightTimeframe, spreadText, positions.book, drawings]);
+  const saved = useBacktestSession(sessionPayload);
+  const [saveAsked, setSaveAsked] = useState(false);
+  // Leaves the saved session as it is and starts an empty one at the same place.
+  const newSession = () => {
+    saved.detach();
+    positions.reset();
+    drawingsRef.current = new Map();
+    setDrawings(new Map());
+    setForm(null);
+    setPositionError(null);
+    if (instant !== null) startSession(instant);
+  };
 
   // Another date or pair leaves the open positions behind: the operator confirms first.
   const guarded = (action: () => void) => {
@@ -587,6 +620,14 @@ export function BacktestPage() {
           onClosePosition={closeFromChart}
           onReset={() => setResetAsked(true)}
           onClose={() => setNotebookOpen(false)}
+          session={{
+            name: saved.saved?.name ?? null,
+            status: saved.status,
+            error: saved.error,
+            onSave: () => setSaveAsked(true),
+            onRetry: saved.retry,
+            onNew: () => guarded(newSession),
+          }}
         />
         </div>
         </div>
@@ -638,6 +679,16 @@ export function BacktestPage() {
           description={tieText}
           choices={tieChoices}
           onAnswer={first => positions.answer(tiedPosition.id, first)}
+        />
+      )}
+      {saveAsked && instant !== null && (
+        <BacktestSaveDialog
+          title="Save the session"
+          note="From now on the session saves itself with every change."
+          confirmLabel="Save"
+          initialName={`${symbol} · ${dayLabel(new Date((instant - DISPLAY_TIME_SHIFT_SEC) * 1000)).slice(4)}`}
+          onSubmit={saved.saveAs}
+          onClose={() => setSaveAsked(false)}
         />
       )}
       <ConfirmDialog

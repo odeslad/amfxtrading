@@ -1,8 +1,18 @@
-import { Button, SidePanel, StatStrip, StatTile } from '../../shared/ui';
+import { Button, SaveStatus, SidePanel, StatStrip, StatTile, type SaveStatusState } from '../../shared/ui';
 import { pricePrecision } from '../journal/utils/position';
 import { currentR, totalR, type BacktestPosition, type ClosedTrade } from './backtestPositions';
 import { fmtR, instantText, sideLabel } from './positionForm';
 import styles from './BacktestNotebook.module.css';
+
+export interface NotebookSession {
+  // The name of the saved session; null while the session is not saved.
+  name: string | null;
+  status: SaveStatusState;
+  error: string | null;
+  onSave: () => void;
+  onRetry: () => void;
+  onNew: () => void;
+}
 
 interface BacktestNotebookProps {
   open: boolean;
@@ -17,6 +27,7 @@ interface BacktestNotebookProps {
   onClosePosition: (id: number) => void;
   onReset: () => void;
   onClose: () => void;
+  session: NotebookSession;
 }
 
 const REASON_LABEL: Record<ClosedTrade['reason'], string> = { sl: 'SL', tp: 'TP', manual: 'Manual' };
@@ -25,7 +36,7 @@ const price = (value: number, symbol: string): string => value.toFixed(pricePrec
 const sideClass = (side: BacktestPosition['side']): string => (side === 'buy' ? styles.gain : styles.loss);
 const rClass = (r: number): string => (r >= 0 ? styles.gain : styles.loss);
 
-export function BacktestNotebook({ open, positions, pending, closed, bid, width, onWidthChange, onEdit, onClosePosition, onReset, onClose }: BacktestNotebookProps) {
+export function BacktestNotebook({ open, positions, pending, closed, bid, width, onWidthChange, onEdit, onClosePosition, onReset, onClose, session }: BacktestNotebookProps) {
   const total = totalR(closed);
   const newestFirst = [...closed].reverse();
 
@@ -44,6 +55,18 @@ export function BacktestNotebook({ open, positions, pending, closed, bid, width,
       }
     >
       <div className={styles.notebook}>
+        <section className={styles.session} aria-label="Session">
+          <div className={styles.sessionRow}>
+            <div className={styles.sessionName}>
+              <span className={styles.heading}>Session</span>
+              <span className={session.name === null ? styles.unsaved : styles.name} title={session.name ?? undefined}>{session.name ?? 'Not saved'}</span>
+            </div>
+            {session.name === null
+              ? <Button size="sm" variant="primary" onClick={session.onSave}>Save</Button>
+              : <Button size="sm" variant="outlined" onClick={session.onNew}>New</Button>}
+          </div>
+          {session.name !== null && <SaveStatus state={session.status} error={session.error} onRetry={session.onRetry} />}
+        </section>
         <StatStrip>
           <StatTile label="Trades" value={closed.length} big />
           <StatTile label="Total" value={fmtR(total)} tone={closed.length === 0 ? 'neutral' : total >= 0 ? 'green' : 'red'} big />
