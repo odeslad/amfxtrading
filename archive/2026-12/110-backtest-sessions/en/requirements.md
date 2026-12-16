@@ -1,6 +1,6 @@
 # 110 — Backtest saved sessions
 
-> Status: **draft**
+> Status: **closed**
 > Epic: [manual-backtesting](../../../epics/manual-backtesting/concept.md), candidate spec 3
 > Follows: [109-backtest-positions](../../../archive/2026-12/109-backtest-positions/en/requirements.md)
 

@@ -1,6 +1,6 @@
 # 110 — Sesiones guardadas de Backtest
 
-> Status: **draft**
+> Status: **closed**
 > Épica: [manual-backtesting](../../../epics/manual-backtesting/es/concept.md), spec candidata 3
 > Sigue a: [109-backtest-positions](../../../archive/2026-12/109-backtest-positions/es/requirements.md)
 
