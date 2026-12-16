@@ -3,10 +3,12 @@ import type { Candle } from '../chart/candles';
 import {
   EMPTY_BOOK, answerTie, cancelOrder, closeManually, modifyError, modifyOrder, modifyPosition, openPosition, orderError, placeOrder,
   resolve, sealBook, undoTo,
-  type BacktestPosition, type ClosedTrade, type NewOrder, type NewPosition, type Tie, type TieAnswer,
+  type BacktestPosition, type Book, type ClosedTrade, type NewOrder, type NewPosition, type Tie, type TieAnswer,
 } from './backtestPositions';
 
 export interface BacktestPositions {
+  // The whole session, as it is saved.
+  book: Book;
   open: BacktestPosition[];
   pending: BacktestPosition[];
   closed: ClosedTrade[];
@@ -24,9 +26,11 @@ export interface BacktestPositions {
   undo: (instant: number) => void;
   seal: () => void;
   reset: () => void;
+  // Puts a saved session in place.
+  load: (book: Book) => void;
 }
 
-// The positions of the backtest session: they live in memory and never reach the backend.
+// The positions of the backtest session: they live in memory; a saved session is loaded into it.
 export function useBacktestPositions(): BacktestPositions {
   const [book, setBook] = useState(EMPTY_BOOK);
 
@@ -55,8 +59,11 @@ export function useBacktestPositions(): BacktestPositions {
 
   const reset = useCallback(() => setBook(EMPTY_BOOK), []);
 
+  const load = useCallback((saved: Book) => setBook(saved), []);
+
   return useMemo(() => ({
+    book,
     open: book.state.open, pending: book.state.pending, closed: book.state.closed, ties: book.state.ties,
-    openNew, modify, close, place, changeOrder, cancel, advance, answer, undo, seal, reset,
-  }), [book, openNew, modify, close, place, changeOrder, cancel, advance, answer, undo, seal, reset]);
+    openNew, modify, close, place, changeOrder, cancel, advance, answer, undo, seal, reset, load,
+  }), [book, openNew, modify, close, place, changeOrder, cancel, advance, answer, undo, seal, reset, load]);
 }
