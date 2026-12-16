@@ -12,6 +12,7 @@ export interface NotebookSession {
   onSave: () => void;
   onRetry: () => void;
   onNew: () => void;
+  onSessions: () => void;
 }
 
 interface BacktestNotebookProps {
@@ -61,9 +62,12 @@ export function BacktestNotebook({ open, positions, pending, closed, bid, width,
               <span className={styles.heading}>Session</span>
               <span className={session.name === null ? styles.unsaved : styles.name} title={session.name ?? undefined}>{session.name ?? 'Not saved'}</span>
             </div>
-            {session.name === null
-              ? <Button size="sm" variant="primary" onClick={session.onSave}>Save</Button>
-              : <Button size="sm" variant="outlined" onClick={session.onNew}>New</Button>}
+            <div className={styles.sessionActions}>
+              {session.name === null
+                ? <Button size="sm" variant="primary" onClick={session.onSave}>Save</Button>
+                : <Button size="sm" variant="outlined" onClick={session.onNew}>New</Button>}
+              <Button size="sm" variant="outlined" onClick={session.onSessions}>Sessions</Button>
+            </div>
           </div>
           {session.name !== null && <SaveStatus state={session.status} error={session.error} onRetry={session.onRetry} />}
         </section>

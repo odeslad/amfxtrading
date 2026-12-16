@@ -29,6 +29,8 @@ export interface BacktestSessionControl {
   detach: () => void;
   // Takes a session that is already saved as the one being worked on.
   attach: (session: SavedSession, payload: SessionPayload) => void;
+  // The saved session was renamed in the list.
+  rename: (name: string) => void;
 }
 
 const AUTOSAVE_DELAY_MS = 1500;
@@ -139,5 +141,7 @@ export function useBacktestSession(payload: SessionPayload | null): BacktestSess
     setStatus('saved');
   }, [send]);
 
-  return { saved, status, error, saveAs, retry, flush, detach, attach };
+  const rename = useCallback((name: string) => setSaved(prev => (prev ? { ...prev, name } : prev)), []);
+
+  return { saved, status, error, saveAs, retry, flush, detach, attach, rename };
 }

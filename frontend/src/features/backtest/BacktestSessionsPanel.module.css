@@ -1,0 +1,99 @@
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.row,
+.rowOpen {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+
+.rowOpen {
+  background: var(--tint-selected);
+  border-color: var(--orange);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  text-align: left;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: color 0.12s ease;
+}
+
+.name:hover:not(:disabled) {
+  color: var(--orange);
+}
+
+.name:disabled {
+  cursor: default;
+}
+
+.row .name:disabled {
+  color: var(--muted);
+}
+
+.name:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.where {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.result {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.flat {
+  color: var(--muted);
+}
+
+.gain {
+  color: var(--green);
+}
+
+.loss {
+  color: var(--red);
+}
+
+.wide {
+  width: 100%;
+}
+
+.emptyTitle {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--text);
+}

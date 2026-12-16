@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
-import { apiFetch } from '../../lib/api';
+import { apiFetch, errorMessage } from '../../lib/api';
 import { useLocalStorage } from '../../lib/useLocalStorage';
-import { ConfirmDialog } from '../../shared/ui';
+import { Button, ConfirmDialog } from '../../shared/ui';
 import { useMaTemplates } from '../../lib/useMaTemplates';
 import { isBrokerVisible, isSymbolVisible, useVisibility } from '../../lib/visibility';
 import { DISPLAY_TIME_SHIFT_SEC, TF_SECONDS } from '../chart/candles';
@@ -15,13 +15,14 @@ import { BacktestPositionForm } from './BacktestPositionForm';
 import { BacktestTieDialog, type TieChoice } from './BacktestTieDialog';
 import { DRAFT_ID, fmtR, instantText, parseSl, parseTp, sideLabel, toChartPosition, type PositionFormState } from './positionForm';
 import { useBacktestPositions } from './useBacktestPositions';
-import { buildSessionData } from './backtestSessions';
+import { buildSessionData, readSessionData } from './backtestSessions';
+import { BacktestSessionsPanel, type SessionSummary } from './BacktestSessionsPanel';
 import { BacktestSaveDialog } from './BacktestSaveDialog';
 import { useBacktestSession, type SessionPayload } from './useBacktestSession';
 import { BacktestBar, type TpRatio } from './BacktestBar';
 import { BacktestChart } from './BacktestChart';
 import { BacktestNotebook } from './BacktestNotebook';
-import { STEP_TIMEFRAMES, instantForDate, nextInstant, previousInstant, randomDate, steppable, type StepTimeframe } from './replayCandles';
+import { STEP_TIMEFRAMES, displayDate, instantForDate, nextInstant, previousInstant, randomDate, steppable, type StepTimeframe } from './replayCandles';
 import { fetchCandles, useReplayCandles } from './useReplayCandles';
 import styles from './BacktestPage.module.css';
 
@@ -348,6 +349,46 @@ export function BacktestPage() {
     if (instant !== null) startSession(instant);
   };
 
+  const [sessionsShown, setSessionsShown] = useState(false);
+  const [openError, setOpenError] = useState<{ id: number; message: string } | null>(null);
+  // The session of the list that waits for the operator to accept losing unsaved work.
+  const [openAsked, setOpenAsked] = useState<SessionSummary | null>(null);
+  const unsavedWork = saved.saved === null && positions.open.length + positions.pending.length + positions.closed.length > 0;
+
+  // Puts a saved session in place of the one on the page.
+  const openSession = async (summary: SessionSummary) => {
+    setOpenAsked(null);
+    setOpenError(null);
+    const fail = (message: string) => setOpenError({ id: summary.id, message });
+    try {
+      const stored = await apiFetch<SessionSummary & { data: unknown }>(`/backtest-sessions/${summary.id}`);
+      const data = readSessionData(stored.data);
+      if (!data) return fail('This session was saved in a format this version cannot read.');
+      const candles = await fetchCandles(stored.broker, stored.symbol, data.setup.timeframe, 'limit=1');
+      if (candles.length === 0) return fail(`There are no ${stored.symbol} candles on ${stored.broker}: this session cannot be opened.`);
+      saved.flush();
+      requestRef.current += 1;
+      setBusy(false);
+      setSetup(prev => ({ ...prev, broker: stored.broker, symbol: stored.symbol, step: data.setup.step, timeframe: data.setup.timeframe, split: data.setup.split, rightTimeframe: data.setup.rightTimeframe }));
+      setSpreads(prev => ({ ...prev, [`${stored.broker}|${stored.symbol}`]: data.setup.spread }));
+      const restored = new Map(Object.entries(data.drawings));
+      drawingsRef.current = restored;
+      setDrawings(new Map(restored));
+      positions.load(data.book);
+      sessionIdRef.current += 1;
+      setSession({ id: sessionIdRef.current, instant: stored.instant });
+      setDate(displayDate(stored.instant - 1));
+      setError(null);
+      setForm(null);
+      setPositionError(null);
+      saved.attach({ id: stored.id, name: stored.name }, { broker: stored.broker, symbol: stored.symbol, instant: stored.instant, data });
+      setSessionsShown(false);
+      setNotebookOpen(true);
+    } catch (err) {
+      fail(errorMessage(err, 'The session could not be opened. Try again.'));
+    }
+  };
+
   // Another date or pair leaves the open positions behind: the operator confirms first.
   const guarded = (action: () => void) => {
     if (waitingCount === 0) action();
@@ -541,6 +582,22 @@ export function BacktestPage() {
     trendlineAppearance,
   };
 
+  const sessionsPanel = sessionsShown && !activeForm ? (
+    <BacktestSessionsPanel
+      width={setup.notebookWidth}
+      onWidthChange={notebookWidth => setSetup(prev => ({ ...prev, notebookWidth }))}
+      openId={saved.saved?.id ?? null}
+      brokers={brokers}
+      openError={openError}
+      onOpen={summary => { if (unsavedWork) setOpenAsked(summary); else void openSession(summary); }}
+      onRenamed={(id, name) => { if (saved.saved?.id === id) saved.rename(name); }}
+      onDeleted={id => { if (saved.saved?.id === id) saved.detach(); }}
+      onNew={() => guarded(() => { newSession(); setSessionsShown(false); })}
+      onBack={() => setSessionsShown(false)}
+      onClose={() => { setSessionsShown(false); setNotebookOpen(false); }}
+    />
+  ) : null;
+
   return (
     <div className={styles.page}>
       {session ? (
@@ -611,7 +668,7 @@ export function BacktestPage() {
         <BacktestNotebook
           width={setup.notebookWidth}
           onWidthChange={notebookWidth => setSetup(prev => ({ ...prev, notebookWidth }))}
-          open={notebookOpen && !activeForm}
+          open={notebookOpen && !activeForm && !sessionsShown}
           positions={positions.open}
           pending={positions.pending}
           closed={positions.closed}
@@ -627,16 +684,22 @@ export function BacktestPage() {
             onSave: () => setSaveAsked(true),
             onRetry: saved.retry,
             onNew: () => guarded(newSession),
+            onSessions: () => { setOpenError(null); setSessionsShown(true); },
           }}
         />
+        {sessionsPanel}
         </div>
         </div>
       ) : (
-        <div className={styles.empty}>
-          <span className={styles.emptyTitle}>Load a date to start</span>
-          <span className={styles.emptyText}>
-            Pick a date or press Random. The charts show the market up to the start time, and nothing after it.
-          </span>
+        <div className={styles.workspace}>
+          <div className={styles.empty}>
+            <span className={styles.emptyTitle}>Load a date to start</span>
+            <span className={styles.emptyText}>
+              Pick a date or press Random. The charts show the market up to the start time, and nothing after it.
+            </span>
+            <Button variant="outlined" onClick={() => { setOpenError(null); setSessionsShown(true); }}>Saved sessions</Button>
+          </div>
+          <div className={styles.overlay}>{sessionsPanel}</div>
         </div>
       )}
       <BacktestBar
@@ -691,6 +754,14 @@ export function BacktestPage() {
           onClose={() => setSaveAsked(false)}
         />
       )}
+      <ConfirmDialog
+        open={openAsked !== null}
+        title="Leave the session without saving?"
+        description={`The session you are working on is not saved: ${positions.open.length} open ${positions.open.length === 1 ? 'position' : 'positions'}, ${positions.pending.length} pending ${positions.pending.length === 1 ? 'order' : 'orders'} and ${positions.closed.length} closed ${positions.closed.length === 1 ? 'trade' : 'trades'} are lost if you open "${openAsked?.name ?? ''}".`}
+        confirmLabel="Open without saving"
+        onConfirm={() => { if (openAsked) void openSession(openAsked); }}
+        onCancel={() => setOpenAsked(null)}
+      />
       <ConfirmDialog
         open={resetAsked}
         title="Reset the notebook?"
