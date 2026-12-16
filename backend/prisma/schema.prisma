@@ -61,6 +61,27 @@ model SplitLayout {
   @@map("split_layouts")
 }
 
+// Spec 110: a saved backtest session. The whole session (setup, book with its undo log,
+// drawings) lives in `data`; the other columns are what the list shows.
+model BacktestSession {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  user        User     @relation(fields: [userId], references: [id])
+  name        String
+  broker      String
+  symbol      String
+  instant     Int
+  closedCount Int      @default(0)
+  totalR      Float    @default(0)
+  data        Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
+
+  @@unique([userId, name])
+  @@index([userId])
+  @@map("backtest_sessions")
+}
+
 // Spec 076: the closed days whose signal outcomes are stored for the watchlist stats.
 // A row means the day is stored, even with no signals. A change to the watchlist rules
 // must empty this table so the fill recomputes every day.
@@ -268,6 +289,7 @@ model User {
   emaNotifications  EmaNotification[]
   pushSubscriptions PushSubscription[]
   splitLayouts      SplitLayout[]
+  backtestSessions  BacktestSession[]
   notebookNotes     NotebookNote[]
 
   @@map("users")
