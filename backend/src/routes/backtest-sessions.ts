@@ -1,7 +1,6 @@
 import express, { Router } from 'express';
 import type { Prisma } from '@prisma/client';
 import { db } from '../db/client';
-import { config } from '../config';
 import type { AuthRequest } from '../middleware/requireAuth';
 import { asyncRoute } from '../middleware/asyncRoute';
 import { BadRequest, Conflict, NotFound } from '../middleware/errors';
@@ -14,6 +13,7 @@ export const NAME_MAX = 60;
 export const MAX_SESSIONS = 100;
 export const BODY_LIMIT = '2mb';
 const SYMBOL_RE = /^[A-Z0-9._-]{1,20}$/;
+const BROKER_MAX = 60;
 
 export interface SessionInput {
   broker: string;
@@ -33,10 +33,12 @@ export function parseName(value: unknown): string {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-export function parseSession(body: unknown, brokers: readonly string[]): SessionInput {
+// The broker is not checked against brokers.json: a session can be of a broker that still has
+// candles and is no longer connected.
+export function parseSession(body: unknown): SessionInput {
   const raw = bodyRecord(body);
-  const broker = nonEmptyString(raw['broker'], 'broker');
-  if (!brokers.includes(broker)) throw new BadRequest('broker is not a known broker');
+  const broker = nonEmptyString(raw['broker'], 'broker').trim();
+  if (broker.length === 0 || broker.length > BROKER_MAX) throw new BadRequest('broker is not valid');
   const symbol = nonEmptyString(raw['symbol'], 'symbol').trim().toUpperCase();
   if (!SYMBOL_RE.test(symbol)) throw new BadRequest('symbol is not valid');
   const instant = integer(raw['instant'], 'instant', { min: 1 });
@@ -112,7 +114,7 @@ router.get('/:id', asyncRoute<AuthRequest>(async (req, res) => {
 router.post('/', asyncRoute<AuthRequest>(async (req, res) => {
   const userId = req.userId!;
   const name = parseName(bodyRecord(req.body)['name']);
-  const session = parseSession(req.body, config.brokers.map(b => b.name));
+  const session = parseSession(req.body);
   if (await db.backtestSession.count({ where: { userId } }) >= MAX_SESSIONS) {
     throw new Conflict(`at most ${MAX_SESSIONS} sessions: delete one first`);
   }
@@ -123,7 +125,7 @@ router.post('/', asyncRoute<AuthRequest>(async (req, res) => {
 
 router.put('/:id', asyncRoute<AuthRequest>(async (req, res) => {
   const id = idOf(req.params['id']);
-  const session = parseSession(req.body, config.brokers.map(b => b.name));
+  const session = parseSession(req.body);
   await assertOwned(req.userId!, id);
   const row = await db.backtestSession.update({ where: { id }, data: session, select: SUMMARY });
   res.json(toSummary(row));

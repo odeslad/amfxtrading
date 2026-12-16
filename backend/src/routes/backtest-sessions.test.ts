@@ -53,7 +53,6 @@ vi.mock('../db/client', () => ({
     },
   },
 }));
-vi.mock('../config', () => ({ config: { brokers: [{ name: 'darwinex' }] } }));
 
 import router, { MAX_SESSIONS, parseName, parseSession } from './backtest-sessions';
 import { BadRequest, errorHandler } from '../middleware/errors';
@@ -65,22 +64,24 @@ const session = (over: Record<string, unknown> = {}) => ({
 
 describe('parseSession', () => {
   it('reads a session and computes the count and the total in R', () => {
-    const parsed = parseSession(session({ data: { book: book([{ r: 2 }, { r: -1 }, { r: 'x' }]) } }), ['darwinex']);
+    const parsed = parseSession(session({ data: { book: book([{ r: 2 }, { r: -1 }, { r: 'x' }]) } }));
     expect(parsed).toMatchObject({ broker: 'darwinex', symbol: 'EURUSD', instant: 1_780_000_000, closedCount: 3, totalR: 1 });
   });
 
-  it('rejects an unknown broker, a bad symbol and a bad instant', () => {
-    expect(() => parseSession(session({ broker: 'nope' }), ['darwinex'])).toThrow(BadRequest);
-    expect(() => parseSession(session({ symbol: 'EUR USD' }), ['darwinex'])).toThrow(BadRequest);
-    expect(() => parseSession(session({ instant: 0 }), ['darwinex'])).toThrow(BadRequest);
-    expect(() => parseSession(session({ instant: '1' }), ['darwinex'])).toThrow(BadRequest);
+  it('rejects a bad broker, a bad symbol and a bad instant', () => {
+    expect(() => parseSession(session({ broker: '  ' }))).toThrow(BadRequest);
+    expect(() => parseSession(session({ broker: 'x'.repeat(61) }))).toThrow(BadRequest);
+    expect(parseSession(session({ broker: 'a broker no longer connected' })).broker).toBe('a broker no longer connected');
+    expect(() => parseSession(session({ symbol: 'EUR USD' }))).toThrow(BadRequest);
+    expect(() => parseSession(session({ instant: 0 }))).toThrow(BadRequest);
+    expect(() => parseSession(session({ instant: '1' }))).toThrow(BadRequest);
   });
 
   it('rejects data that is not a book', () => {
-    expect(() => parseSession(session({ data: [] }), ['darwinex'])).toThrow(BadRequest);
-    expect(() => parseSession(session({ data: {} }), ['darwinex'])).toThrow(BadRequest);
-    expect(() => parseSession(session({ data: { book: { state: { open: [], pending: [], closed: {}, ties: [] }, log: [] } } }), ['darwinex'])).toThrow(BadRequest);
-    expect(() => parseSession(session({ data: { book: { state: book().state } } }), ['darwinex'])).toThrow(BadRequest);
+    expect(() => parseSession(session({ data: [] }))).toThrow(BadRequest);
+    expect(() => parseSession(session({ data: {} }))).toThrow(BadRequest);
+    expect(() => parseSession(session({ data: { book: { state: { open: [], pending: [], closed: {}, ties: [] }, log: [] } } }))).toThrow(BadRequest);
+    expect(() => parseSession(session({ data: { book: { state: book().state } } }))).toThrow(BadRequest);
   });
 });
 
