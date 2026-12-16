@@ -28,6 +28,7 @@ import notebookRouter from './routes/notebook';
 import watchlistRouter from './routes/watchlist';
 import swingRouter from './routes/swing';
 import engineRouter from './routes/engine';
+import backtestSessionsRouter from './routes/backtest-sessions';
 import { requireAuth } from './middleware/requireAuth';
 import { errorHandler } from './middleware/errors';
 import { version } from './version';
@@ -50,7 +51,9 @@ app.use(cors({
   credentials: true,
 }));
 
-app.use(express.json());
+// Saved backtest sessions carry a larger body: their router has its own parser (spec 110).
+const json = express.json();
+app.use((req, res, next) => (req.path.startsWith('/backtest-sessions') ? next() : json(req, res, next)));
 app.use(cookieParser());
 
 app.get('/health', (_req, res) => res.json(healthReport(new Date(), startedAt, snapshot())));
@@ -77,6 +80,7 @@ app.use('/ma-templates', requireAuth, maTemplatesRouter);
 app.use('/broker-symbols', requireAuth, brokerSymbolsRouter);
 app.use('/entry-groups', requireAuth, entryGroupsRouter);
 app.use('/split-layouts', requireAuth, splitLayoutsRouter);
+app.use('/backtest-sessions', requireAuth, backtestSessionsRouter);
 app.use('/strategies', requireAuth, strategiesRouter);
 app.use('/notebook', requireAuth, notebookRouter);
 app.use('/watchlist', requireAuth, watchlistRouter);

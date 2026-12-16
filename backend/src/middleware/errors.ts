@@ -32,6 +32,9 @@ export class Conflict extends HttpError {
 const isBodyParseError = (err: unknown): boolean =>
   typeof err === 'object' && err !== null && (err as { type?: string }).type === 'entity.parse.failed';
 
+const isBodyTooLarge = (err: unknown): boolean =>
+  typeof err === 'object' && err !== null && (err as { type?: string }).type === 'entity.too.large';
+
 // Both keys because existing consumers read `error` (commands, settings) or
 // `message` (auth, alerts) depending on the route.
 export function errorHandler(err: unknown, req: Request, res: Response, _next: NextFunction): void {
@@ -39,6 +42,10 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
     const status = err instanceof HttpError ? err.status : 400;
     const message = err instanceof HttpError ? err.message : 'Malformed JSON body';
     res.status(status).json({ error: message, message });
+    return;
+  }
+  if (isBodyTooLarge(err)) {
+    res.status(413).json({ error: 'Body too large', message: 'Body too large' });
     return;
   }
   console.error(`[HTTP] ${req.method} ${req.originalUrl}`, err);
