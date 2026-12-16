@@ -1,6 +1,6 @@
 # 109 — Backtest positions and notebook
 
-> Status: **draft**
+> Status: **closed**
 > Epic: [manual-backtesting](../../../epics/manual-backtesting/concept.md), candidate spec 2
 > Follows: [108-candle-replay](../../../archive/2026-12/108-candle-replay/en/requirements.md)
 

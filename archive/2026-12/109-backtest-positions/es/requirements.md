@@ -1,6 +1,6 @@
 # 109 — Posiciones y libreta del backtest
 
-> Status: **draft**
+> Status: **closed**
 > Épica: [manual-backtesting](../../../epics/manual-backtesting/es/concept.md), spec candidata 2
 > Continúa: [108-candle-replay](../../../archive/2026-12/108-candle-replay/es/requirements.md)
 

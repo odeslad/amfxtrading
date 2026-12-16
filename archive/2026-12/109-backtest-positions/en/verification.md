@@ -12,3 +12,19 @@
 | 8 | build + lint + local run | `npm run build`, `npm run lint`, `npx vitest run` | ✅ | Build OK, lint clean, 115 tests passed. The right-click menu of each chart offers Buy and Sell at the current price and Buy at and Sell at the price under the pointer, with the kind of order as a hint, next to the items of a position or order and of the drawings; the form takes an entry price for a pending order (new and edit) and says its kind and its distance to the price; orders are drawn on every chart with their own entry colour and their entry, SL and TP are dragged (`onMovePendingEntry`, opt-in in `LightweightChart`); the notebook lists them apart with Edit and Cancel; the question after an execution offers each level touched and "Still open"; Reset and the discard confirmation count them. Asked by the user while testing and included here: Space steps forward and Backspace back, next to the arrows; the Buy and Sell buttons leave the bar, the menu being the way to open; the bar gains the SL distance in pips and the TP at 1R, 2R or 3R that a new entry starts with; the pip ruler joins the line and the rectangle in each chart toolbar. Confirmed by the user on the local run. | 2 | 2 |
 | 8b | build + lint + tests + local run | `npm run build`, `npm run lint`, `npx vitest run` | ✅ | Build OK, lint clean, 115 tests passed (`resolve` takes the candle length). The smallest chart shown gives the base timeframe: the step options below it are disabled and a smaller stored step moves up to it; a date and Random no longer ask for M5; the price of the instant and the resolution of SL, TP and orders use the candles of the base timeframe. This replaces the M5 rule of AC 5 and of the design, rewritten in task 9. Confirmed by the user on the local run (H4 + H1 on a date without M5). | 1 | 1 |
 | 9 | manual (read against the code) | — | ✅ | `.claude/CLAUDE.md` has the Backtest section (specs 108 and 109, with `GET /symbols/spread`); `requirements.md` gains AC 30–35 for what was agreed during implementation and drops the ruler from out of scope; `design.md` gains "As built" (base timeframe, opening from the menu, SL and TP of the bar, keys, ruler, notebook over the charts, chart props, mockup not redrawn). Both languages. | 0.25 | 0.5 |
+| 10 | manual (user validation) | `git push origin master`, frontend pipeline | ✅ | Pushed on 2026-12-15; the frontend deploy finished without errors. The user validated Backtest, Charts and Swing on production. | 0.5 | 0.5 |
+| 11 | manual | `npm run build` (frontend) | ✅ | Final build OK; spec closed and archived under `archive/2026-12/`. | 0.25 | 0.25 |
+
+**Est vs Actual**: 15.75 SP estimated, 12 SP actual.
+
+**Calibration**: the rules and the panels took about half of their estimates because the chart, the side panel and the replay of spec 108 were reused; the drawings task and the docs went over because of changes asked while testing. For the next spec of this epic, estimate the new code lower and keep 2–3 SP for changes during testing.
+
+**Deviations agreed**
+- AC 13: the replay finishes the step and then asks, instead of stopping on the candle.
+- Pending orders (AC 23–29, tasks 7 and 8) were added during implementation.
+- AC 30–35 replace part of the first criteria: the smallest chart shown rules step, history and positions instead of M5; opening only from the right-click menu; SL pips and TP ratio in the bar; Space and Backspace; the ruler; the notebook over the charts.
+- The mockup was not redrawn for AC 30–35.
+- Commits not fully atomic: the notes of task 3 went with task 4; the Random fix, the end margin and the candle cap went with task 6; the changes asked while testing task 8 went with task 8.
+
+**Pending**
+- Nothing for this spec. Next in the epic: saved sessions (keeping and reopening the notebook).
