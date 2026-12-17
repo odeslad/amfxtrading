@@ -56,9 +56,11 @@ function startBroker(brokerName: string, bridgePath: string, wss: Wss) {
   let brokerOffset = 0;
   // Only a live pipe gets a Day P&L, so a broker whose EA is gone turns inactive; only the pipe
   // may start a day, since account.json can be up to a minute old (spec 068).
-  const dayPnlNow = (equity: number, fromPipe: boolean): PnlValues => {
+  const dayPnlNow = (account: { number: number; equity: number }, fromPipe: boolean): PnlValues => {
     if (!isPipeLive(pipeStateOf(brokerName) ?? 'connected')) return { day: null, week: null, month: null };
-    return fromPipe ? dayPnl.update(brokerName, equity) : dayPnl.peek(brokerName, equity);
+    return fromPipe
+      ? dayPnl.update(brokerName, account.number, account.equity)
+      : dayPnl.peek(brokerName, account.number, account.equity);
   };
   const candleCloses = createCandleCloseState();
 
@@ -101,7 +103,7 @@ function startBroker(brokerName: string, bridgePath: string, wss: Wss) {
   pipe?.on('account', (account) => {
     currency = account.currency ?? currency;
     setAccount(brokerName, { balance: account.balance, currency: account.currency ?? currency });
-    if (features.wsBroadcast) wss.broadcastAccount(brokerName, account, dayPnlNow(account.equity, true));
+    if (features.wsBroadcast) wss.broadcastAccount(brokerName, account, dayPnlNow(account, true));
   });
 
   // The watcher awaits each handler and logs failures with its own prefix.
@@ -119,7 +121,7 @@ function startBroker(brokerName: string, bridgePath: string, wss: Wss) {
 
   watcher?.onAccount(async (account) => {
     currency = account.currency ?? currency;
-    if (features.wsBroadcast) wss.broadcastAccount(brokerName, account, dayPnlNow(account.equity, false));
+    if (features.wsBroadcast) wss.broadcastAccount(brokerName, account, dayPnlNow(account, false));
     await saveDailyBalances(brokerName, account);
   });
 

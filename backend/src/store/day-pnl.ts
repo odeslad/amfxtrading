@@ -4,6 +4,8 @@ import { tradingDayAt, tradingMonthAt, tradingWeekAt, type TradingDay } from '..
 // Spec 068: Day P&L = equity − equity at the start of the trading day − balance operations since.
 // Operations are compared by their sum, not by their time: the EA's times come in broker time
 // and its offset is not reliable without quotes.
+// Spec 111: an account is a broker name and its account number; another number under the same
+// name has its own starts.
 
 export interface DayStart {
   equity: number;
@@ -12,15 +14,15 @@ export interface DayStart {
 }
 
 export interface DayPnlDb {
-  load(broker: string, day: Date): Promise<DayStart | null>;
+  load(broker: string, number: number, day: Date): Promise<DayStart | null>;
   // Never overwrites; answers the stored row.
-  insert(broker: string, day: Date, start: DayStart): Promise<DayStart>;
+  insert(broker: string, number: number, day: Date, start: DayStart): Promise<DayStart>;
   sumOperations(broker: string, from: Date): Promise<number>;
   // Spec 069: the first stored start with day in [from, to], and whether any exists before from.
-  firstStart(broker: string, from: Date, to: Date): Promise<(DayStart & { day: Date }) | null>;
-  hasStartBefore(broker: string, before: Date): Promise<boolean>;
-  // Equity of the daily balances snapshot of a UTC day.
-  snapshotEquity(broker: string, day: Date): Promise<number | null>;
+  firstStart(broker: string, number: number, from: Date, to: Date): Promise<(DayStart & { day: Date }) | null>;
+  hasStartBefore(broker: string, number: number, before: Date): Promise<boolean>;
+  // Equity of the daily balances snapshot of a UTC day, only if it is of that account number.
+  snapshotEquity(broker: string, number: number, day: Date): Promise<number | null>;
 }
 
 export interface PnlValues {
@@ -37,6 +39,7 @@ interface PeriodStart {
 }
 
 interface Periods {
+  number: number;
   dayStart: number;
   week: PeriodStart | null;
   month: PeriodStart | null;
@@ -44,6 +47,7 @@ interface Periods {
 
 
 interface Entry {
+  number: number;
   day: TradingDay;
   phase: 'load' | 'take' | 'ready';
   equity: number | null;
@@ -59,6 +63,8 @@ const OPERATIONS_WINDOW_MS = 48 * 3_600_000;
 
 const windowFrom = (takenAt: Date): Date => new Date(takenAt.getTime() - OPERATIONS_WINDOW_MS);
 const isValidEquity = (equity: number): boolean => Number.isFinite(equity) && equity > 0;
+const isValidNumber = (number: number): boolean => Number.isInteger(number) && number > 0;
+const NO_VALUES: PnlValues = { day: null, week: null, month: null };
 
 export function createDayPnl(store: DayPnlDb, now: () => number = Date.now, log: (line: string) => void = console.log) {
   const entries = new Map<string, Entry>();
@@ -68,8 +74,8 @@ export function createDayPnl(store: DayPnlDb, now: () => number = Date.now, log:
   const logFailure = (broker: string, err: unknown): void =>
     log(`[DAYPNL] ${broker} failed: ${err instanceof Error ? err.message : String(err)}`);
 
-  const newEntry = (day: TradingDay, phase: Entry['phase']): Entry => ({
-    day, phase, equity: null, takenAt: null, startOperations: null, operations: null, busy: false, retryAt: 0,
+  const newEntry = (number: number, day: TradingDay, phase: Entry['phase']): Entry => ({
+    number, day, phase, equity: null, takenAt: null, startOperations: null, operations: null, busy: false, retryAt: 0,
   });
 
   const adopt = async (broker: string, entry: Entry, start: DayStart): Promise<void> => {
@@ -95,24 +101,24 @@ export function createDayPnl(store: DayPnlDb, now: () => number = Date.now, log:
   };
 
   const load = (broker: string, entry: Entry): Promise<void> => run(broker, entry, async () => {
-    const stored = await store.load(broker, entry.day.day);
+    const stored = await store.load(broker, entry.number, entry.day.day);
     if (stored) await adopt(broker, entry, stored);
     else entry.phase = 'take';
   });
 
   const save = (broker: string, entry: Entry, equity: number, takenAt: Date): Promise<void> => run(broker, entry, async () => {
     entry.startOperations ??= await store.sumOperations(broker, windowFrom(takenAt));
-    const stored = await store.insert(broker, entry.day.day, { equity, takenAt, operations: entry.startOperations });
+    const stored = await store.insert(broker, entry.number, entry.day.day, { equity, takenAt, operations: entry.startOperations });
     await adopt(broker, entry, stored);
     log(`[DAYPNL] ${broker} day started`);
   });
 
   // Spec 069: the first stored start of the period; before spec 068 existed, the snapshot of the day before.
-  const resolvePeriod = async (broker: string, period: TradingDay, today: Date): Promise<PeriodStart | null> => {
-    const first = await store.firstStart(broker, period.day, today);
+  const resolvePeriod = async (broker: string, number: number, period: TradingDay, today: Date): Promise<PeriodStart | null> => {
+    const first = await store.firstStart(broker, number, period.day, today);
     const late = !first || first.day.getTime() !== period.day.getTime();
-    if (late && !(await store.hasStartBefore(broker, period.day))) {
-      const equity = await store.snapshotEquity(broker, new Date(period.day.getTime() - 86_400_000));
+    if (late && !(await store.hasStartBefore(broker, number, period.day))) {
+      const equity = await store.snapshotEquity(broker, number, new Date(period.day.getTime() - 86_400_000));
       if (equity !== null && isValidEquity(equity)) {
         const takenAt = new Date(period.start);
         const operations = await store.sumOperations(broker, windowFrom(takenAt));
@@ -124,14 +130,19 @@ export function createDayPnl(store: DayPnlDb, now: () => number = Date.now, log:
     return { equity: first.equity, takenAt: first.takenAt, startOperations: first.operations, operations };
   };
 
+  const isCurrent = (resolved: Periods | undefined, entry: Entry): boolean =>
+    resolved?.number === entry.number && resolved.dayStart === entry.day.start;
+
   const resolvePeriods = async (broker: string, entry: Entry): Promise<void> => {
     const key = entry.day.start;
-    if (periods.get(broker)?.dayStart === key || (resolving.get(broker) ?? 0) > now()) return;
+    if (isCurrent(periods.get(broker), entry) || (resolving.get(broker) ?? 0) > now()) return;
     resolving.set(broker, now() + RETRY_MS);
     try {
-      const week = await resolvePeriod(broker, tradingWeekAt(key), entry.day.day);
-      const month = await resolvePeriod(broker, tradingMonthAt(key), entry.day.day);
-      periods.set(broker, { dayStart: key, week, month });
+      const week = await resolvePeriod(broker, entry.number, tradingWeekAt(key), entry.day.day);
+      const month = await resolvePeriod(broker, entry.number, tradingMonthAt(key), entry.day.day);
+      // The account may have changed while the period was being read.
+      if (entries.get(broker) !== entry) return;
+      periods.set(broker, { number: entry.number, dayStart: key, week, month });
       resolving.delete(broker);
     } catch (err) {
       logFailure(broker, err);
@@ -143,8 +154,8 @@ export function createDayPnl(store: DayPnlDb, now: () => number = Date.now, log:
 
   const valuesOf = (broker: string, entry: Entry | undefined, equity: number): PnlValues => {
     const day = valueOf(entry, equity);
-    const current = entry && periods.get(broker)?.dayStart === entry.day.start ? periods.get(broker) : undefined;
-    if (day === null) return { day, week: null, month: null };
+    const current = entry && isCurrent(periods.get(broker), entry) ? periods.get(broker) : undefined;
+    if (day === null) return NO_VALUES;
     return { day, week: periodValue(current?.week, equity), month: periodValue(current?.month, equity) };
   };
 
@@ -155,12 +166,18 @@ export function createDayPnl(store: DayPnlDb, now: () => number = Date.now, log:
     return equity - entry.equity - moved;
   };
 
-  const update = (broker: string, equity: number): PnlValues => {
-    if (!isValidEquity(equity)) return { day: null, week: null, month: null };
+  const update = (broker: string, number: number, equity: number): PnlValues => {
+    if (!isValidNumber(number) || !isValidEquity(equity)) return NO_VALUES;
     const day = tradingDayAt(now());
     let entry = entries.get(broker);
-    if (!entry || entry.day.start !== day.start) {
-      entry = newEntry(day, entry ? 'take' : 'load');
+    if (!entry || entry.number !== number) {
+      // Another account under this broker name: its own starts are read again.
+      entry = newEntry(number, day, 'load');
+      entries.set(broker, entry);
+      periods.delete(broker);
+      resolving.delete(broker);
+    } else if (entry.day.start !== day.start) {
+      entry = newEntry(number, day, 'take');
       entries.set(broker, entry);
     }
     if (entry.phase === 'load') void load(broker, entry);
@@ -173,7 +190,10 @@ export function createDayPnl(store: DayPnlDb, now: () => number = Date.now, log:
     return valuesOf(broker, entry, equity);
   };
 
-  const peek = (broker: string, equity: number): PnlValues => valuesOf(broker, entries.get(broker), equity);
+  const peek = (broker: string, number: number, equity: number): PnlValues => {
+    const entry = entries.get(broker);
+    return entry?.number === number ? valuesOf(broker, entry, equity) : NO_VALUES;
+  };
 
   const refreshOperations = async (broker: string): Promise<void> => {
     const entry = entries.get(broker);
@@ -192,21 +212,22 @@ export function createDayPnl(store: DayPnlDb, now: () => number = Date.now, log:
 }
 
 const prismaStore: DayPnlDb = {
-  load: (broker, day) => db.accountDayStart.findFirst({ where: { broker, day } }),
-  insert: async (broker, day, start) => {
-    await db.accountDayStart.createMany({ data: [{ broker, day, ...start }], skipDuplicates: true });
-    return db.accountDayStart.findFirstOrThrow({ where: { broker, day } });
+  load: (broker, number, day) => db.accountDayStart.findUnique({ where: { broker_number_day: { broker, number, day } } }),
+  insert: async (broker, number, day, start) => {
+    await db.accountDayStart.createMany({ data: [{ broker, number, day, ...start }], skipDuplicates: true });
+    return db.accountDayStart.findUniqueOrThrow({ where: { broker_number_day: { broker, number, day } } });
   },
   sumOperations: async (broker, from) => {
     const sum = await db.balanceOperation.aggregate({ where: { broker, time: { gte: from } }, _sum: { amount: true } });
     return sum._sum.amount ?? 0;
   },
-  firstStart: (broker, from, to) => db.accountDayStart.findFirst({
-    where: { broker, day: { gte: from, lte: to } }, orderBy: { day: 'asc' },
+  firstStart: (broker, number, from, to) => db.accountDayStart.findFirst({
+    where: { broker, number, day: { gte: from, lte: to } }, orderBy: { day: 'asc' },
   }),
-  hasStartBefore: async (broker, before) => (await db.accountDayStart.count({ where: { broker, day: { lt: before } } })) > 0,
-  snapshotEquity: async (broker, day) =>
-    (await db.balance.findFirst({ where: { broker, day }, select: { equity: true } }))?.equity ?? null,
+  hasStartBefore: async (broker, number, before) =>
+    (await db.accountDayStart.count({ where: { broker, number, day: { lt: before } } })) > 0,
+  snapshotEquity: async (broker, number, day) =>
+    (await db.balance.findFirst({ where: { broker, number, day }, select: { equity: true } }))?.equity ?? null,
 };
 
 export const dayPnl = createDayPnl(prismaStore);
