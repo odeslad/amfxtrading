@@ -1,0 +1,15 @@
+# 102 — The engine's "list" is the watchlist · Tasks
+
+Each task is one conventional commit. The project must build after every task. Tasks of different layers never share a commit. Deploy order: backend (stored days) → frontend → backend (clean-up), each one alone.
+
+- [ ] 1. [backend] `replayDay` keeps following the last signal (stop and best price) after the pair has left the list, to the end of the day · **Verify:** vitest — a day whose H1 trend turns with a signal open: the signal is stopped at the candle that reaches its stop; the signals heard and the entry of the existing cases do not change · **Est:** 1.5 SP
+- [ ] 2. [backend] `getSignalsOfDay`: the store saves the signals of every pair, in the list at the close or not; the day's key gains the rules version so every stored day is recomputed once at start; `getWatchlistOfDay` unchanged · **Verify:** vitest (a pair out of the list at the close is stored; a day with the old key needs a recompute, one with the new key does not) + build + lint + typecheck · **Est:** 1.5 SP
+- [ ] 3. [infra] Push the backend alone and follow the recompute on production; check USDJPY demo 2026-12-08 in the stored day and that the Watchlist stats load · **Verify:** manual — pipeline green, `[WATCHLIST] recomputed N days` in the log, the stored day queried over SSH, the user opens Watchlist stats · **Est:** 0.5 SP
+- [ ] 4. [frontend] The desk filter of the Watchlist stats as a shared function (signals of a broker under a variant, with the strategy's pause and TPs); `WatchlistStats` uses it with no change in its figures · **Verify:** vitest + `npm run build` + lint · **Est:** 1 SP
+- [ ] 5. [frontend] Engine Stats takes "list" from the watchlist stats: per account under its variant, "All" as the sum, list figures over the list's signals, empty message only without trades and without signals, new note · **Verify:** vitest (`engineStatsMath`: list equals `dayTotals` of the same data; sum of two accounts; no engine trades) + `npm run build` + lint + local run: the list total of Engine Stats for an account and a range equals the Watchlist stats total for its broker and variant · **Est:** 2.5 SP
+- [ ] 6. [backend] `engine-stats.ts` drops the per-trade list result and its query · **Verify:** vitest + build + lint + typecheck · **Est:** 0.5 SP
+- [ ] 7. [specs] `backend/docs/architecture.md` and `.claude/CLAUDE.md`: what a stored day holds and what "list" is · **Verify:** manual (the two documents agree) · **Est:** 0.25 SP
+- [ ] 8. [infra] Push in steps (frontend when the user asks, then the backend clean-up alone) and **validate on production against the spec**: Engine Stats › an account and a range: "list" total and day marks equal the Watchlist stats for that broker and variant; "All"; an account without trades; the note · **Verify:** manual (user validation) · **Est:** 0.5 SP
+- [ ] 9. [specs] Record Est vs Actual in `verification.md` (both languages), mark the spec closed and archive it under `archive/YYYY-MM/` · **Verify:** manual · **Est:** 0.25 SP
+
+**Total estimate**: 8.5 SP
