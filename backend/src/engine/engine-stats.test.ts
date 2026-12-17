@@ -14,23 +14,19 @@ const trade = (over: Partial<ClosedTradeRow> = {}): ClosedTradeRow => ({
 
 describe('engineStatsTrades', () => {
   it('R is the fill result over the signal risk; money adds swap and commission', () => {
-    const [row] = engineStatsTrades([entry()], [trade()], []);
-    expect(row).toMatchObject({ day: '2026-12-07', r: 2, money: 95, listR: null });
+    const [row] = engineStatsTrades([entry()], [trade()]);
+    expect(row).toMatchObject({ day: '2026-12-07', r: 2, money: 95 });
+    expect(row).not.toHaveProperty('listR');
   });
 
   it('a sell gains when the price falls', () => {
-    const [row] = engineStatsTrades([entry({ direction: 'sell', stop: 1.1010 })], [trade({ openPrice: 1.1000, closePrice: 1.1010 })], []);
+    const [row] = engineStatsTrades([entry({ direction: 'sell', stop: 1.1010 })], [trade({ openPrice: 1.1000, closePrice: 1.1010 })]);
     expect(row.r).toBe(-1);
   });
 
-  it('joins the list result of the same signal', () => {
-    const [row] = engineStatsTrades([entry()], [trade()], [{ broker: 'demo', symbol: 'EURUSD', crossAt: new Date(at), r: 2.4, mfeR: 3, direction: 'buy', d1State: 'bull' }]);
-    expect(row).toMatchObject({ listR: 2.4, listMfeR: 3, listD1State: 'bull' });
-  });
-
   it('leaves out entries without a closed trade, of another broker, or with no risk', () => {
-    expect(engineStatsTrades([entry({ ticket: null })], [trade()], [])).toEqual([]);
-    expect(engineStatsTrades([entry()], [trade({ broker: 'ftmo' })], [])).toEqual([]);
-    expect(engineStatsTrades([entry({ stop: 1.1000 })], [trade()], [])).toEqual([]);
+    expect(engineStatsTrades([entry({ ticket: null })], [trade()])).toEqual([]);
+    expect(engineStatsTrades([entry()], [trade({ broker: 'ftmo' })])).toEqual([]);
+    expect(engineStatsTrades([entry({ stop: 1.1000 })], [trade()])).toEqual([]);
   });
 });
