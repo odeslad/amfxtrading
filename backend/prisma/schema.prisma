@@ -435,6 +435,8 @@ model Balance {
 model AccountDayStart {
   id         Int      @id @default(autoincrement())
   broker     String
+  // Account number the terminal reported; another account under the same broker has its own starts (spec 111).
+  number     Int      @default(0)
   // Madrid calendar day the trading day ends on.
   day        DateTime @db.Date
   equity     Float
@@ -442,7 +444,7 @@ model AccountDayStart {
   // Sum of the recent balance operations when the equity was taken.
   operations Float
 
-  @@unique([broker, day])
+  @@unique([broker, number, day])
   @@map("account_day_starts")
 }
 

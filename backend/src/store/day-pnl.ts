@@ -192,10 +192,10 @@ export function createDayPnl(store: DayPnlDb, now: () => number = Date.now, log:
 }
 
 const prismaStore: DayPnlDb = {
-  load: (broker, day) => db.accountDayStart.findUnique({ where: { broker_day: { broker, day } } }),
+  load: (broker, day) => db.accountDayStart.findFirst({ where: { broker, day } }),
   insert: async (broker, day, start) => {
     await db.accountDayStart.createMany({ data: [{ broker, day, ...start }], skipDuplicates: true });
-    return db.accountDayStart.findUniqueOrThrow({ where: { broker_day: { broker, day } } });
+    return db.accountDayStart.findFirstOrThrow({ where: { broker, day } });
   },
   sumOperations: async (broker, from) => {
     const sum = await db.balanceOperation.aggregate({ where: { broker, time: { gte: from } }, _sum: { amount: true } });
