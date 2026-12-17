@@ -31,14 +31,15 @@ function ExitsTile({ shares }: { shares: ExitShares | null }) {
 interface WatchlistStatsProps {
   strategy: Strategy;
   variant: Variant;
+  broker: string;
+  onBroker: (broker: string) => void;
 }
 
 // Spec 076: the Day R of the closed days; spec 093 reads them under the desk's variant and the strategy's pause.
-export function WatchlistStats({ strategy, variant }: WatchlistStatsProps) {
+export function WatchlistStats({ strategy, variant, broker, onBroker }: WatchlistStatsProps) {
   const desktop = useMediaQuery('(min-width: 769px)');
   const visibility = useVisibility();
   const [range, setRange] = useState(() => lastDays(DEFAULT_RANGE_DAYS));
-  const [broker, setBroker] = useState(ALL_BROKERS);
   const [view, setView] = useState<StatsView>('day');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const isSwing = strategy.id === SWING_ID;
@@ -72,7 +73,7 @@ export function WatchlistStats({ strategy, variant }: WatchlistStatsProps) {
       </label>
       <label className={styles.field}>
         <span className={styles.label}>Broker</span>
-        <Select size="sm" value={selectedBroker} onChange={e => setBroker(e.target.value)}>
+        <Select size="sm" value={selectedBroker} onChange={e => onBroker(e.target.value)}>
           <option value={ALL_BROKERS}>All</option>
           {brokers.map(b => <option key={b} value={b}>{b.toUpperCase()}</option>)}
         </Select>

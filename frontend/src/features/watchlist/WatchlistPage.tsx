@@ -195,7 +195,7 @@ export function WatchlistPage() {
             </div>
           )}
         </>
-      ) : <WatchlistStats strategy={strategy} variant={variant} />}
+      ) : <WatchlistStats strategy={strategy} variant={variant} broker={broker} onBroker={setBroker} />}
     </div>
   );
 }
