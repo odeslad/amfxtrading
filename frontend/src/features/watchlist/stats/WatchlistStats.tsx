@@ -3,21 +3,19 @@ import { EmptyState, Hint, IsoDateInput, Loading, Segmented, Select, SidePanel, 
 import { useMediaQuery } from '../../../lib/useMediaQuery';
 import { isBrokerVisible, isSymbolVisible, useVisibility } from '../../../lib/visibility';
 import { hourLabel } from '../watchlistFormat';
-import { inVariant } from '../../strategies/crosses';
 import { SWING_ID, type Strategy, type Variant } from '../../../lib/useStrategies';
 import { useSwingStats } from '../../swing/useSwingStats';
 import { exitShares, swingDayTotals, swingPairTotals, type ExitShares } from '../../swing/swingStats';
 import { DayRChart } from './DayRChart';
 import { PairRChart } from './PairRChart';
 import { StatsSummary } from './StatsSummary';
-import { dayTotals, pairTotals, summaryOf } from './statsMath';
+import { ALL_BROKERS, dayTotals, deskFilter, ofDesk, pairTotals, summaryOf } from './statsMath';
 import { DEFAULT_RANGE_DAYS, lastDays, shortDay } from './statsRange';
 import { useWatchlistStats } from './useWatchlistStats';
 import styles from './WatchlistStats.module.css';
 
 type StatsView = 'day' | 'pair';
 
-const ALL_BROKERS = '';
 const VIEWS = [{ value: 'day' as const, label: 'By day' }, { value: 'pair' as const, label: 'By pair' }];
 
 // Spec 100: how the closed swing trades ended.
@@ -55,12 +53,10 @@ export function WatchlistStats({ strategy, variant }: WatchlistStatsProps) {
   const visibleTrades = inView(swingStats.trades);
   const brokers = [...new Set((isSwing ? visibleTrades : visibleSignals).map(item => item.broker))].sort((a, b) => a.localeCompare(b));
   const selectedBroker = brokers.includes(broker) ? broker : ALL_BROKERS;
-  const ofDesk = <T extends { broker: string; symbol: string }>(items: T[]): T[] =>
-    items.filter(item => (selectedBroker === ALL_BROKERS || item.broker === selectedBroker) && inVariant(variant, item.symbol));
-  const signals = ofDesk(visibleSignals);
-  const trades = ofDesk(visibleTrades);
+  const signals = ofDesk(visibleSignals, selectedBroker, variant);
+  const trades = ofDesk(visibleTrades, selectedBroker, variant);
   const { fromHour } = variant;
-  const filter = { fromHour, tps: strategy.settings, pause: { from: strategy.settings.pauseFrom, to: strategy.settings.pauseTo } };
+  const filter = deskFilter(strategy.settings, variant);
   const days = isSwing ? swingDayTotals(trades) : dayTotals({ days: data.days, signals }, filter);
   const pairs = isSwing ? swingPairTotals(trades) : pairTotals({ days: data.days, signals }, filter);
 

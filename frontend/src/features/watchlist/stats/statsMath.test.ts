@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayTotals, pairTotals, summaryOf, type StatsData, type StatsSignal } from './statsMath';
+import { ALL_BROKERS, dayTotals, deskFilter, ofDesk, pairTotals, summaryOf, type StatsData, type StatsSignal } from './statsMath';
 
 const signal = (day: string, symbol: string, crossAt: string, r: number, mfeR: number | null = null, broker = 'darwinex'): StatsSignal =>
   ({ day, broker, symbol, crossAt, r, mfeR, riskPips: 5 });
@@ -71,5 +71,18 @@ describe('summaryOf', () => {
 
   it('is empty without days', () => {
     expect(summaryOf([])).toEqual({ total: 0, average: null, positive: 0, negative: 0, best: null, worst: null });
+  });
+});
+
+describe('the desk (spec 102)', () => {
+  it('keeps one broker, or all, under the pairs of the variant', () => {
+    expect(ofDesk(data.signals, 'ftmo', { pairs: ['EURUSD', 'USDCAD'] })).toHaveLength(1);
+    expect(ofDesk(data.signals, ALL_BROKERS, { pairs: ['USDCAD'] }).map(s => s.day)).toEqual(['2026-12-01', '2026-12-03']);
+    expect(ofDesk(data.signals, 'darwinex', { pairs: [] })).toEqual([]);
+  });
+
+  it('builds the filter from the variant hour and the strategy pause and TPs', () => {
+    const settings = { ...OFF, tpWithStrong: 3, pauseFrom: 1365, pauseTo: 60 };
+    expect(deskFilter(settings, { fromHour: 9 })).toEqual({ fromHour: 9, tps: settings, pause: { from: 1365, to: 60 } });
   });
 });

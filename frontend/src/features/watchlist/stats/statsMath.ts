@@ -1,6 +1,8 @@
 import { crossedFrom, withTarget } from '../watchlistFormat';
 import { inPause } from '../../strategies/strategyRules';
 import { signalTp, type CaseTps, type D1State, type Side } from '../../strategies/tpCase';
+import { inVariant } from '../../strategies/crosses';
+import type { StrategySettings, Variant } from '../../../lib/useStrategies';
 
 // Spec 076: the Day R of stored days under a From hour and the TP of each signal's case (095), the same rules as the list;
 // spec 093 adds the strategy's pause, skipped as the engine does.
@@ -49,6 +51,15 @@ export interface StatsSummary {
 }
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
+
+export const ALL_BROKERS = '';
+
+// Spec 093: what a desk reads, one broker (or all) under a variant's pairs. Shared with Engine Stats (spec 102).
+export const ofDesk = <T extends { broker: string; symbol: string }>(items: T[], broker: string, variant: Pick<Variant, 'pairs'>): T[] =>
+  items.filter(item => (broker === ALL_BROKERS || item.broker === broker) && inVariant(variant, item.symbol));
+
+export const deskFilter = (settings: Pick<StrategySettings, keyof CaseTps | 'pauseFrom' | 'pauseTo'>, variant: Pick<Variant, 'fromHour'>): StatsFilter =>
+  ({ fromHour: variant.fromHour, tps: settings, pause: { from: settings.pauseFrom, to: settings.pauseTo } });
 
 function counted(signals: StatsSignal[], { fromHour, tps, pause }: StatsFilter): { signal: StatsSignal; r: number }[] {
   return signals
