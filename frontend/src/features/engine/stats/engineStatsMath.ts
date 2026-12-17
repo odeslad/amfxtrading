@@ -1,8 +1,7 @@
-import { withTarget } from '../../watchlist/watchlistFormat';
-import { signalTp, type CaseTps, type D1State, type Side } from '../../strategies/tpCase';
-import { summaryOf, type DayTotal, type PairTotal, type StatsSummary } from '../../watchlist/stats/statsMath';
+import { dayTotals as listDayTotalsOf, signalRs, summaryOf, type DayTotal, type PairTotal, type StatsFilter, type StatsSignal, type StatsSummary } from '../../watchlist/stats/statsMath';
 
-// Spec 083: the engine's figures from its closed trades, and the list's for the same signals.
+// Spec 083: the engine's figures from its closed trades.
+// Spec 102: the list's figures are the watchlist's for each account's broker and variant, not the result of the same trades.
 
 export interface EngineStatsTrade {
   day: string;
@@ -13,9 +12,12 @@ export interface EngineStatsTrade {
   ticket: number;
   r: number;
   money: number;
-  listR: number | null;
-  listD1State?: D1State | null;
-  listMfeR: number | null;
+}
+
+// The stored signals of one account's broker under its variant, with the filter its desk reads them with.
+export interface ListDesk {
+  signals: StatsSignal[];
+  filter: StatsFilter;
 }
 
 export interface EngineStatsData {
@@ -42,24 +44,28 @@ type PickR = (trade: EngineStatsTrade) => number;
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
-// The list's R for the trade's signal with the TP of its case (spec 095); 0 when the list has no such signal.
-export const listROf = (tps: CaseTps): PickR => trade =>
-  withTarget(trade.listR, trade.listMfeR, signalTp(tps, trade.direction as Side, trade.listD1State ?? null)) ?? 0;
-
 function dayTotals(days: string[], trades: EngineStatsTrade[], pick: PickR): DayTotal[] {
   const sums = new Map<string, number>(days.map(day => [day, 0]));
   for (const trade of trades) sums.set(trade.day, (sums.get(trade.day) ?? 0) + pick(trade));
   return [...sums.entries()].map(([day, r]) => ({ day, r: round2(r) })).sort((a, b) => a.day.localeCompare(b.day));
 }
 
-function figuresOf(days: DayTotal[], trades: EngineStatsTrade[], pick: PickR): Figures {
-  const rs = trades.map(pick);
+function figuresOf(days: DayTotal[], rs: number[]): Figures {
   return {
     ...summaryOf(days),
-    trades: trades.length,
-    winRate: trades.length === 0 ? null : Math.round((rs.filter(r => r > 0).length / trades.length) * 100),
-    avgPerTrade: trades.length === 0 ? null : round2(rs.reduce((sum, r) => sum + r, 0) / trades.length),
+    trades: rs.length,
+    winRate: rs.length === 0 ? null : Math.round((rs.filter(r => r > 0).length / rs.length) * 100),
+    avgPerTrade: rs.length === 0 ? null : round2(rs.reduce((sum, r) => sum + r, 0) / rs.length),
   };
+}
+
+// Each desk's day totals as the Watchlist stats give them, added day by day.
+function listDayTotals(days: string[], desks: ListDesk[]): DayTotal[] {
+  const sums = new Map<string, number>(days.map(day => [day, 0]));
+  for (const { signals, filter } of desks) {
+    for (const { day, r } of listDayTotalsOf({ days, signals }, filter)) sums.set(day, (sums.get(day) ?? 0) + r);
+  }
+  return [...sums.entries()].map(([day, r]) => ({ day, r: round2(r) })).sort((a, b) => a.day.localeCompare(b.day));
 }
 
 function pairTotals(trades: EngineStatsTrade[]): PairTotal[] {
@@ -78,16 +84,15 @@ function moneyByBroker(trades: EngineStatsTrade[]): { broker: string; money: num
   return [...sums.entries()].map(([broker, money]) => ({ broker, money: round2(money) })).sort((a, b) => a.broker.localeCompare(b.broker));
 }
 
-export function engineFigures(data: EngineStatsData, tps: CaseTps): EngineFigures {
+export function engineFigures(data: EngineStatsData, desks: ListDesk[]): EngineFigures {
   const engineR: PickR = trade => trade.r;
-  const listR = listROf(tps);
   const days = dayTotals(data.days, data.trades, engineR);
-  const listDayTotals = dayTotals(data.days, data.trades, listR);
+  const listDays = listDayTotals(data.days, desks);
   return {
-    engine: figuresOf(days, data.trades, engineR),
-    list: figuresOf(listDayTotals, data.trades, listR),
+    engine: figuresOf(days, data.trades.map(engineR)),
+    list: figuresOf(listDays, desks.flatMap(desk => signalRs(desk.signals.filter(s => data.days.includes(s.day)), desk.filter))),
     days,
-    listDays: new Map(listDayTotals.map(d => [d.day, d.r])),
+    listDays: new Map(listDays.map(d => [d.day, d.r])),
     pairs: pairTotals(data.trades),
     money: moneyByBroker(data.trades),
   };

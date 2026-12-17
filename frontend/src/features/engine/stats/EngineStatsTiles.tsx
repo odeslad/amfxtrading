@@ -37,7 +37,7 @@ function Tile({ label, value, tone, list, gap, gapUnit = '' }: TileProps) {
 
 const diff = (a: number | null, b: number | null): number | null => (a === null || b === null ? null : Math.round((a - b) * 100) / 100);
 
-// Spec 083: the engine's figures, each with the list's value for the same signals and the gap.
+// Spec 083: the engine's figures, each with the list's value and the gap. Spec 102: the list is the watchlist's.
 export function EngineStatsTiles({ figures }: { figures: EngineFigures }) {
   const { engine, list, money } = figures;
   return (

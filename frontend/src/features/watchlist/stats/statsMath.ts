@@ -67,6 +67,9 @@ function counted(signals: StatsSignal[], { fromHour, tps, pause }: StatsFilter):
     .map(signal => ({ signal, r: withTarget(signal.r, signal.mfeR, signalTp(tps, signal.direction ?? null, signal.d1State ?? null)) ?? 0 }));
 }
 
+// The R of each signal that passes the filters, in the order given.
+export const signalRs = (signals: StatsSignal[], filter: StatsFilter): number[] => counted(signals, filter).map(c => c.r);
+
 // Every stored day, 0R when nothing passed the filters; a day not stored has no entry.
 export function dayTotals(data: StatsData, filter: StatsFilter): DayTotal[] {
   const sums = new Map<string, number>(data.days.map(day => [day, 0]));

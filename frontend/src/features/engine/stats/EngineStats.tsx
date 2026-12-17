@@ -4,9 +4,11 @@ import { useMediaQuery } from '../../../lib/useMediaQuery';
 import { DayRChart } from '../../watchlist/stats/DayRChart';
 import { PairRChart } from '../../watchlist/stats/PairRChart';
 import { DEFAULT_RANGE_DAYS, lastDays, shortDay } from '../../watchlist/stats/statsRange';
+import { deskFilter, ofDesk } from '../../watchlist/stats/statsMath';
+import { useWatchlistStats } from '../../watchlist/stats/useWatchlistStats';
 import { useEngineSettings } from '../useEngineSettings';
-import { useStrategies } from '../../../lib/useStrategies';
-import { engineFigures } from './engineStatsMath';
+import { SWING_ID, useStrategies } from '../../../lib/useStrategies';
+import { engineFigures, type ListDesk } from './engineStatsMath';
 import { EngineStatsTiles } from './EngineStatsTiles';
 import { useEngineStats } from './useEngineStats';
 import styles from './EngineStats.module.css';
@@ -16,7 +18,8 @@ type StatsView = 'day' | 'pair';
 const ALL_ACCOUNTS = '';
 const VIEWS = [{ value: 'day' as const, label: 'By day' }, { value: 'pair' as const, label: 'By pair' }];
 
-// Spec 083: what the engine made from its closed trades, next to what the list gave for the same signals.
+// Spec 083: what the engine made from its closed trades. Spec 102: next to what the watchlist gave
+// for each account's broker and variant, the figure of the Watchlist stats.
 export function EngineStats() {
   const desktop = useMediaQuery('(min-width: 769px)');
   const { settings } = useEngineSettings();
@@ -28,8 +31,15 @@ export function EngineStats() {
   const { data, loading, error } = useEngineStats(range, account);
 
   const accounts = settings?.accounts ?? [];
-  const tps = strategies?.[0]?.settings ?? { tpWithStrong: 0, tpWithNormal: 0, tpCounterNormal: 0, tpCounterStrong: 0 };
-  const figures = engineFigures(data, tps);
+  const strategy = strategies?.find(s => s.id !== SWING_ID) ?? null;
+  const list = useWatchlistStats(range, strategy !== null && strategy.recompute !== null);
+  // "All" counts the accounts the engine is on for, and those that traded in the range.
+  const inView = accounts.filter(a => (account === ALL_ACCOUNTS ? a.on || data.trades.some(t => t.broker === a.broker) : a.broker === account));
+  const desks: ListDesk[] = strategy === null ? [] : inView.flatMap(a => {
+    const variant = strategy.variants.find(v => v.accounts.includes(a.broker));
+    return variant ? [{ signals: ofDesk(list.data.signals, a.broker, variant), filter: deskFilter(strategy.settings, variant) }] : [];
+  });
+  const figures = engineFigures(data, desks);
 
   const filters: ReactNode = (
     <div className={desktop ? styles.filters : styles.filtersStacked}>
@@ -55,16 +65,16 @@ export function EngineStats() {
 
   const body = (() => {
     if (range.from > range.to) return <Hint tone="error">From day must not be after To day.</Hint>;
-    if (loading || !settings) return <Loading />;
-    if (error) return <Hint tone="error">Could not load the engine stats.</Hint>;
-    if (data.trades.length === 0) return <EmptyState>No closed engine trades in this range. They show here once the engine has traded and the trade is closed.</EmptyState>;
+    if (loading || list.loading || !settings || !strategies) return <Loading />;
+    if (error || list.error) return <Hint tone="error">Could not load the engine stats.</Hint>;
+    if (data.trades.length === 0 && figures.list.trades === 0) return <EmptyState>No closed engine trades and no watchlist signals in this range.</EmptyState>;
     return (
       <>
         <EngineStatsTiles figures={figures} />
         {view === 'day'
           ? <DayRChart days={figures.days} marks={figures.listDays} title="Engine R (bars) · list (tick)" />
           : <PairRChart pairs={figures.pairs} showBroker={account === ALL_ACCOUNTS && accounts.length > 1} />}
-        <Hint>R of each trade = its result over the signal risk (signal price to stop). The list uses the strategy's current TP of each signal's case, so a TP changed in the range makes the gap approximate.</Hint>
+        <Hint>R of each trade = its result over the signal risk (signal price to stop). List is the watchlist's result for the account's variant (its pairs and From hour, the strategy's pause and current TPs), the figure of the Watchlist stats: it counts every signal of the list, also those the engine did not trade.</Hint>
       </>
     );
   })();
