@@ -74,6 +74,8 @@ export const isAgainst = (direction: Direction, m5Fast: number, m5Slow: number):
 export const touchesZone = (low: number, high: number, a: number, b: number): boolean =>
   low <= Math.max(a, b) && high >= Math.min(a, b);
 
+interface TrackedSignal { direction: Direction; levels: SignalLevels }
+
 interface M5Pair { fPrev: number; sPrev: number; fNow: number; sNow: number }
 
 function stepEntry(entry: WatchEntry | null, trend: Direction | null, touched: boolean, against: typeof isAgainst, m5: M5Pair, time: Date): WatchEntry | null {
@@ -167,6 +169,8 @@ export function replayDay(m5: Candle[], h1: Candle[], dayStart: number, dayEnd =
   let lastClose: number | null = null;
   let joined: DayReplay['joined'] = null;
   const signals: SignalRecord[] = [];
+  // Spec 102: the last signal is followed to the end of the day, also once the pair has left the list.
+  let tracked: TrackedSignal | null = null;
   for (let i = 1; i < m5.length; i++) {
     const candle = m5[i];
     const time = candle.time.getTime();
@@ -186,17 +190,19 @@ export function replayDay(m5: Candle[], h1: Candle[], dayStart: number, dayEnd =
     const trend = trendOf(fastH, slowH);
 
     const touched = touchesZone(candle.low, candle.high, fastH, slowH);
-    const open = entry?.lastSignal;
-    if (entry && open && !open.stopped) {
-      const next = advanceSignal(entry.direction, open, candle.low, candle.high);
-      entry = { ...entry, lastSignal: next };
+    if (tracked && !tracked.levels.stopped) {
+      const direction: Direction = tracked.direction;
+      const open: SignalLevels = tracked.levels;
+      const next: SignalLevels = advanceSignal(direction, open, candle.low, candle.high);
+      tracked = { direction, levels: next };
+      if (entry?.lastSignal) entry = { ...entry, lastSignal: next };
       const record = signals[signals.length - 1];
       if (record) signals[signals.length - 1] = {
         ...record,
         best: next.best,
         bestAt: next.best !== open.best ? candle.time : record.bestAt,
-        targetsAt: reachedTargets(entry.direction, next, record.targetsAt, candle.time),
-        ...trackAdverse(entry.direction, record, candle, next.best !== open.best),
+        targetsAt: reachedTargets(direction, next, record.targetsAt, candle.time),
+        ...trackAdverse(direction, record, candle, next.best !== open.best),
         stoppedAt: next.stopped ? candle.time : null,
       };
     }
@@ -205,7 +211,8 @@ export function replayDay(m5: Candle[], h1: Candle[], dayStart: number, dayEnd =
     if (entry && !joined) joined = { at: entry.enteredAt, direction: entry.direction };
     if (entry && entry.signals > before) {
       const stop = signalStop(m5, m5Fast, pullbackFrom, i, entry.direction);
-      entry = { ...entry, lastSignal: { price: candle.close, stop, stopped: false, best: candle.close } };
+      tracked = { direction: entry.direction, levels: { price: candle.close, stop, stopped: false, best: candle.close } };
+      entry = { ...entry, lastSignal: tracked.levels };
       signals.push({ direction: entry.direction, crossAt: candle.time, price: candle.close, stop, stoppedAt: null, best: candle.close, bestAt: candle.time, targetsAt: [], worst: candle.close, worstAt: candle.time, mae: candle.close, maeAt: candle.time });
     }
   }

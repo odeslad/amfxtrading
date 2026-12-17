@@ -117,6 +117,21 @@ describe('replayDay', () => {
     expect(replayDay([...warm, ...day], h1Flip, DAY).entry?.direction).not.toBe('buy');
   });
 
+  it('keeps following a signal after the pair has left the list (spec 102)', () => {
+    const top = 1.1 + 299 * 0.0003;
+    const h1Turn = [...h1Series(DAY, 300, 1.1, 0.0003), ...Array.from({ length: 24 }, (_, i) => flat(DAY + i * H1_MS, i < 3 ? top : 1.0))];
+    const warm = m5Series(DAY - 300 * M5_MS, repeat(1.2, 300));
+    const calm = m5Series(DAY, [...repeat(zoneTop - 0.001, 30), ...repeat(1.2, 42)]);
+    const stopAt = DAY + 72 * M5_MS;
+    const fall = [bar(stopAt, 1.1, 1.2, 1.15), ...m5Series(stopAt + M5_MS, repeat(1.15, 20))];
+    const { entry, signals } = replayDay([...warm, ...calm, ...fall], h1Turn, DAY);
+    expect(entry?.direction).not.toBe('buy');
+    expect(signals[0].direction).toBe('buy');
+    expect(signals[0].crossAt.getTime()).toBeLessThan(DAY + 4 * H1_MS);
+    expect(signals[0].stoppedAt?.getTime()).toBe(stopAt);
+    expect(signals[0].best).toBeCloseTo(1.2);
+  });
+
   it('starts a new day empty: candles before the day do not count', () => {
     const warm = m5Series(DAY - 300 * M5_MS, [...repeat(1.2, 240), ...repeat(zoneTop - 0.001, 30), ...repeat(1.2, 30)]);
     const day = m5Series(DAY, repeat(1.2, 20));
