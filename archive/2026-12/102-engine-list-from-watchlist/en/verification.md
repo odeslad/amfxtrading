@@ -9,3 +9,22 @@
 | 5 | vitest + build + lint + local run | `vitest run`, `npm run build`, `npm run lint`; local run against the production data | ✅ | 123 tests pass (`engineStatsMath` rewritten: the list equals `dayTotals` of the same desk whatever the engine traded; two accounts added day by day; the desk filter applied; the list shown with no engine trades). Build OK, lint clean. On the local run the user compared Engine Stats with the Watchlist stats and confirmed that they match. "All" counts the accounts the engine is on for plus those that traded in the range; the brokers hidden in Visibility are not left out, unlike in the Watchlist stats. | 2.5 | 1.5 |
 | 6 | vitest + build + lint + typecheck | `npx vitest run`, `npm run build`, `npm run lint`, `npm run typecheck` | ✅ | 497 tests pass (the test of the joined list result removed; a trade no longer carries `listR`). Build, typecheck and lint clean. Done after the frontend of task 5 was live on production (`e9ae6325`, confirmed by the user), so no screen in use reads the removed fields. | 0.5 | 0.25 |
 | 7 | manual | the two documents read side by side | ✅ | `backend/docs/architecture.md` gains the section "Watchlist stored days and the engine's list" and `.claude/CLAUDE.md` the matching one in Spanish; both say the same. Neither document described the watchlist or the engine before; only what this spec changes was added. | 0.25 | 0.25 |
+| 8 | manual (user validation) | pushes of `master` in steps, one pipeline at a time | ✅ | 2026-12-17: frontend pushed up to `e9ae6325` at the user's request (pipeline without errors); the user compared Engine Stats with the Watchlist stats on production and confirmed that they match. Then the backend clean-up and the docs pushed up to `a7e6d3fa` (backend pipeline without errors, `/version` gives backend 397, `/engine/stats` answers 401 without a cookie, no new recompute at start). The user confirmed after the clean-up. | 0.5 | 0.5 |
+| 9 | manual | `npm run build` (backend and frontend) | ✅ | Final builds OK; spec closed and archived under `archive/2026-12/`. | 0.25 | 0.25 |
+
+**Est vs Actual**: 8.5 SP estimated, 5.5 SP actual.
+
+**Calibration**: the implementation came in a third under the estimate because both halves reused what was there (the recompute of spec 097, the functions of the Watchlist stats). The time went into the spec instead, rewritten twice before the rule was the right one, and that is not in these figures: agree the rule in the user's words before measuring causes.
+
+**Deviations agreed**
+- The spec changed scope twice before implementation: from fixing the stored days only, to keeping a list result per engine trade, to the rule the user gave ("list" is the watchlist). The first two designs were never implemented.
+- No mockup, approved by the user: no screen gains or loses a piece.
+- Task 3 checked USDJPY on demo on 2026-12-08 as it is with the current EMA periods (one signal, sell 09:20, -1R), not the 08:35 and 13:05 sells of the periods in use before 2026-12-16.
+- In Engine Stats, "All" counts the accounts the engine is on for plus those that traded in the range, and the brokers hidden in Visibility are not left out (the Watchlist stats do leave them out).
+- The first local check of task 5 ran on a local backend that knew only two brokers, so it could not show the demo account; the user validated on production instead, after asking for the frontend deploy.
+- The docs of task 7 went out with the backend clean-up in one deploy, because `architecture.md` lives under `backend/`.
+
+**Pending**
+- Nothing for this spec.
+- Known and left out: the engine can hold trades whose signal a later replay of the day does not give (17 of its first 152; likely cause, not proven, the candle built from ticks being replaced by the EA's). It shows as part of the gap between the engine and the list. A later spec if the user wants to settle it.
+- After a change of EMA periods the whole history, and so "list", is the one of the new periods.

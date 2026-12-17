@@ -1,6 +1,6 @@
 # 102 — El «list» del engine es la watchlist
 
-> Estado: **borrador**
+> Estado: **cerrada**
 
 ## Contexto
 La watchlist es la que manda: el engine solo hace lo que dice la watchlist, con la restricción del spread. Engine Stats (spec 083) enseña el resultado del engine junto a una cifra «list» que debería ser el resultado de la watchlist. No lo es. Hoy «list» se construye operación a operación: para cada operación del engine se busca la señal guardada de la watchlist de la misma hora y se suma; una operación cuya señal no se encuentra no suma nada. Así, un día que la watchlist cierra en +4R puede enseñar otro «list». El 2026-12-16, después de que un cambio de periodos de las medias recalculara los días guardados (spec 097), 141 de las 143 operaciones cerradas del engine en la cuenta demo no encontraron señal.

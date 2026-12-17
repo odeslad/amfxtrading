@@ -9,3 +9,22 @@
 | 5 | vitest + build + lint + ejecución local | `vitest run`, `npm run build`, `npm run lint`; ejecución local contra los datos de producción | ✅ | Pasan 123 tests (`engineStatsMath` reescrito: la lista es igual al `dayTotals` del mismo desk opere lo que opere el engine; dos cuentas sumadas día a día; el filtro del desk aplicado; la lista visible sin operaciones del engine). Build OK, lint limpio. En la ejecución local el usuario comparó Engine Stats con las Stats de la watchlist y confirmó que cuadran. «All» cuenta las cuentas con el engine encendido más las que operaron en el rango; los brokers ocultos en Visibility no se excluyen, a diferencia de las Stats de la watchlist. | 2,5 | 1,5 |
 | 6 | vitest + build + lint + typecheck | `npx vitest run`, `npm run build`, `npm run lint`, `npm run typecheck` | ✅ | Pasan 497 tests (se quita el test del resultado de la lista unido; una operación ya no lleva `listR`). Build, typecheck y lint limpios. Hecho después de que el frontend de la tarea 5 estuviera en producción (`e9ae6325`, confirmado por el usuario), así que ninguna pantalla en uso lee los campos quitados. | 0,5 | 0,25 |
 | 7 | manual | los dos documentos leídos uno junto al otro | ✅ | `backend/docs/architecture.md` gana la sección «Watchlist stored days and the engine's list» y `.claude/CLAUDE.md` la equivalente en español; las dos dicen lo mismo. Ninguno de los dos documentos describía antes la watchlist ni el engine; solo se añadió lo que cambia esta spec. | 0,25 | 0,25 |
+| 8 | manual (validación del usuario) | pushes de `master` por pasos, un pipeline cada vez | ✅ | 2026-12-17: frontend subido hasta `e9ae6325` a petición del usuario (pipeline sin errores); el usuario comparó Engine Stats con las Stats de la watchlist en producción y confirmó que cuadran. Después, la limpieza del backend y la documentación subidas hasta `a7e6d3fa` (pipeline del backend sin errores, `/version` da backend 397, `/engine/stats` responde 401 sin cookie, sin recálculo nuevo al arrancar). El usuario confirmó tras la limpieza. | 0,5 | 0,5 |
+| 9 | manual | `npm run build` (backend y frontend) | ✅ | Builds finales OK; spec cerrada y archivada en `archive/2026-12/`. | 0,25 | 0,25 |
+
+**Est vs Real**: 8,5 SP estimados, 5,5 SP reales.
+
+**Calibración**: la implementación quedó un tercio por debajo de la estimación porque las dos mitades reutilizaron lo que había (el recálculo de la spec 097, las funciones de las Stats de la watchlist). El tiempo se fue en la spec, reescrita dos veces hasta dar con la regla correcta, y eso no está en estas cifras: acordar la regla con las palabras del usuario antes de medir causas.
+
+**Desviaciones acordadas**
+- La spec cambió de alcance dos veces antes de implementarse: de arreglar solo los días guardados, a conservar un resultado de la lista por operación del engine, a la regla que dio el usuario («list» es la watchlist). Los dos primeros diseños nunca se implementaron.
+- Sin maqueta, aprobado por el usuario: ninguna pantalla gana ni pierde piezas.
+- La tarea 3 comprobó USDJPY en demo el 2026-12-08 tal como queda con los periodos actuales de las medias (una señal, venta 09:20, -1R), no las ventas de las 08:35 y las 13:05 de los periodos en uso antes del 2026-12-16.
+- En Engine Stats, «All» cuenta las cuentas con el engine encendido más las que operaron en el rango, y los brokers ocultos en Visibility no se excluyen (las Stats de la watchlist sí los excluyen).
+- La primera comprobación local de la tarea 5 corrió sobre un backend local que solo conocía dos brokers, así que no podía enseñar la cuenta demo; el usuario validó en producción, tras pedir el despliegue del frontend.
+- La documentación de la tarea 7 salió con la limpieza del backend en un solo despliegue, porque `architecture.md` vive en `backend/`.
+
+**Pendiente**
+- Nada de esta spec.
+- Conocido y fuera de alcance: el engine puede tener operaciones cuya señal no da una repetición posterior del día (17 de sus primeras 152; causa probable, sin demostrar, que la vela hecha con ticks es sustituida por la del EA). Se ve como parte de la diferencia entre el engine y la lista. Una spec posterior si el usuario quiere zanjarlo.
+- Tras un cambio de periodos de las medias todo el histórico, y por tanto «list», es el de los periodos nuevos.

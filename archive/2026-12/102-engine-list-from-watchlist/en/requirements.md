@@ -1,6 +1,6 @@
 # 102 — The engine's "list" is the watchlist
 
-> Status: **draft**
+> Status: **closed**
 
 ## Context
 The watchlist is what rules: the engine only does what the watchlist says, with the spread restriction. Engine Stats (spec 083) shows the engine's result next to a "list" figure that should be the watchlist's result. It is not. Today "list" is built trade by trade: for each engine trade, the stored watchlist signal of the same time is looked up and added; a trade whose signal is not found adds nothing. So a day the watchlist closes at +4R can show another "list". On 2026-12-16, after a change of EMA periods recomputed the stored days (spec 097), 141 of the engine's 143 closed trades on the demo account found no signal.
