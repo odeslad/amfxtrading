@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('../db/client', () => ({ db: {} }));
 
-import { dayROf, detailOf, isActive, outcomesOf, rowOf } from './watchlist';
+import { dayROf, daySignalsOf, detailOf, isActive, outcomesOf, rowOf } from './watchlist';
 
 const emas = { h1Fast: 1.4266, h1Slow: 1.4263, m5Fast: 1.4271, m5Slow: 1.4272 };
 
@@ -111,6 +111,24 @@ describe('dayROf', () => {
 
   it('gives nothing before any signal', () => {
     expect(dayROf([], null, 2.0)).toBeNull();
+  });
+});
+
+describe('daySignalsOf', () => {
+  const at = new Date('2026-12-08T08:35:00.000Z');
+  const stopped = { direction: 'sell' as const, crossAt: at, price: 160.472, stop: 160.63, stoppedAt: new Date('2026-12-08T09:10:00.000Z'), best: 160.4, bestAt: at, targetsAt: [], worst: 160.63, worstAt: at, mae: 160.472, maeAt: at };
+
+  it('keeps the signals of a pair that is no longer in the list at the close (spec 102)', () => {
+    const pair = daySignalsOf({ broker: 'demo', symbol: 'USDJPY', replay: { entry: null, emas: null, signals: [stopped], joined: null, lastClose: 160.9 }, lastClose: 160.9, d1State: 'bull' });
+    expect(pair).toMatchObject({ broker: 'demo', symbol: 'USDJPY', d1State: 'bull' });
+    expect(pair.signals).toHaveLength(1);
+    expect(pair.signals[0]).toMatchObject({ direction: 'sell', crossAt: at.toISOString(), r: -1 });
+  });
+
+  it('values an open signal of such a pair at the close of the day', () => {
+    const open = { ...stopped, stoppedAt: null };
+    const pair = daySignalsOf({ broker: 'demo', symbol: 'USDJPY', replay: { entry: null, emas: null, signals: [open], joined: null, lastClose: 160.314 }, lastClose: 160.314, d1State: null });
+    expect(pair.signals[0].r).toBe(1);
   });
 });
 

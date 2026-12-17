@@ -1,27 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { WatchlistRow } from './watchlist';
+import type { DaySignals } from './watchlist';
 
-const { db, getWatchlistOfDay } = vi.hoisted(() => ({
+const { db, getSignalsOfDay } = vi.hoisted(() => ({
   db: {
     watchlistDay: { findMany: vi.fn(), deleteMany: vi.fn(), create: vi.fn(), createMany: vi.fn(), count: vi.fn() },
     watchlistDaySignal: { createMany: vi.fn(), deleteMany: vi.fn() },
     $transaction: vi.fn(),
     $queryRaw: vi.fn(),
   },
-  getWatchlistOfDay: vi.fn(),
+  getSignalsOfDay: vi.fn(),
 }));
 vi.mock('../db/client', () => ({ db }));
-vi.mock('./watchlist', () => ({ getWatchlistOfDay }));
+vi.mock('./watchlist', () => ({ getSignalsOfDay }));
 
-import { closedDays, missingDays, needsRecompute, recompute, recomputeStatus, signalsOfRows, storeDay } from './watchlist-store';
+import { closedDays, missingDays, needsRecompute, recompute, recomputeStatus, storedSignalsOf, storeDay } from './watchlist-store';
 import { DEFAULT_PERIODS, setPeriods } from './periods';
 
 const DAY = Date.UTC(2026, 11, 3);
 const DAY_MS = 86_400_000;
 
-const row = (symbol: string, signals: WatchlistRow['daySignals']): WatchlistRow => ({
-  broker: 'darwinex', symbol, daySignals: signals, d1State: 'bull',
-} as WatchlistRow);
+const row = (symbol: string, signals: DaySignals['signals']): DaySignals => ({ broker: 'darwinex', symbol, signals, d1State: 'bull' });
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -36,9 +34,9 @@ describe('closedDays', () => {
   });
 });
 
-describe('signalsOfRows', () => {
+describe('storedSignalsOf', () => {
   it('flattens every signal of every pair', () => {
-    const signals = signalsOfRows([
+    const signals = storedSignalsOf([
       row('EURUSD', [{ direction: 'buy', crossAt: '2026-12-03T08:00:00.000Z', r: -1, mfeR: 0.4, riskPips: 6 }, { direction: 'buy', crossAt: '2026-12-03T09:00:00.000Z', r: 2.1, mfeR: 2.5, riskPips: 5 }]),
       row('USDCAD', []),
     ]);
@@ -51,11 +49,11 @@ describe('signalsOfRows', () => {
 
 describe('storeDay', () => {
   it('stores the signals of the past-day list, replacing the day', async () => {
-    getWatchlistOfDay.mockResolvedValue([row('EURUSD', [{ direction: 'buy', crossAt: '2026-12-03T08:00:00.000Z', r: 1.5, mfeR: null, riskPips: 4 }])]);
+    getSignalsOfDay.mockResolvedValue([row('EURUSD', [{ direction: 'buy', crossAt: '2026-12-03T08:00:00.000Z', r: 1.5, mfeR: null, riskPips: 4 }])]);
     expect(await storeDay(DAY)).toBe(1);
-    expect(getWatchlistOfDay).toHaveBeenCalledWith(DAY, DEFAULT_PERIODS);
+    expect(getSignalsOfDay).toHaveBeenCalledWith(DAY, DEFAULT_PERIODS);
     expect(db.watchlistDay.deleteMany).toHaveBeenCalledWith({ where: { day: new Date(DAY) } });
-    expect(db.watchlistDay.create).toHaveBeenCalledWith({ data: { day: new Date(DAY), periods: '50/200·24/48·12/24' } });
+    expect(db.watchlistDay.create).toHaveBeenCalledWith({ data: { day: new Date(DAY), periods: '50/200·24/48·12/24 #2' } });
     expect(db.watchlistDaySignal.createMany).toHaveBeenCalledWith({ data: [
       { day: new Date(DAY), broker: 'darwinex', symbol: 'EURUSD', crossAt: new Date('2026-12-03T08:00:00.000Z'), r: 1.5, mfeR: null, riskPips: 4, direction: 'buy', d1State: 'bull' },
     ] });
@@ -63,9 +61,9 @@ describe('storeDay', () => {
   });
 
   it('marks a day with no signals as stored', async () => {
-    getWatchlistOfDay.mockResolvedValue([]);
+    getSignalsOfDay.mockResolvedValue([]);
     expect(await storeDay(DAY)).toBe(0);
-    expect(db.watchlistDay.create).toHaveBeenCalledWith({ data: { day: new Date(DAY), periods: '50/200·24/48·12/24' } });
+    expect(db.watchlistDay.create).toHaveBeenCalledWith({ data: { day: new Date(DAY), periods: '50/200·24/48·12/24 #2' } });
     expect(db.watchlistDaySignal.createMany).toHaveBeenCalledWith({ data: [] });
   });
 });
@@ -87,7 +85,7 @@ describe('missingDays', () => {
 
 describe('recompute (spec 097)', () => {
   const days = [DAY - DAY_MS, DAY, DAY + DAY_MS].map(d => ({ day: new Date(d) }));
-  const signal = { direction: 'buy', crossAt: new Date(DAY).toISOString(), r: 1, mfeR: 2, riskPips: 10 } as WatchlistRow['daySignals'][number];
+  const signal = { direction: 'buy', crossAt: new Date(DAY).toISOString(), r: 1, mfeR: 2, riskPips: 10 } as DaySignals['signals'][number];
 
   beforeEach(() => {
     setPeriods(DEFAULT_PERIODS);
@@ -97,37 +95,37 @@ describe('recompute (spec 097)', () => {
 
   it('replays every closed day with the periods and replaces the stored days at once', async () => {
     setPeriods({ ...DEFAULT_PERIODS, h1Fast: 20 });
-    getWatchlistOfDay.mockResolvedValue([row('EURUSD', [signal])]);
+    getSignalsOfDay.mockResolvedValue([row('EURUSD', [signal])]);
     await recompute();
-    expect(getWatchlistOfDay).toHaveBeenCalledTimes(2);
-    expect(getWatchlistOfDay.mock.calls[0][1]).toMatchObject({ h1Fast: 20 });
+    expect(getSignalsOfDay).toHaveBeenCalledTimes(2);
+    expect(getSignalsOfDay.mock.calls[0][1]).toMatchObject({ h1Fast: 20 });
     expect(db.$transaction).toHaveBeenCalledTimes(1);
     expect(db.watchlistDay.createMany).toHaveBeenCalledWith({ data: [
-      { day: new Date(DAY - DAY_MS), periods: '50/200·20/48·12/24' },
-      { day: new Date(DAY), periods: '50/200·20/48·12/24' },
+      { day: new Date(DAY - DAY_MS), periods: '50/200·20/48·12/24 #2' },
+      { day: new Date(DAY), periods: '50/200·20/48·12/24 #2' },
     ] });
     expect(recomputeStatus()).toBeNull();
   });
 
   it('writes nothing when a day fails', async () => {
-    getWatchlistOfDay.mockResolvedValueOnce([]).mockRejectedValueOnce(new Error('invalid page'));
+    getSignalsOfDay.mockResolvedValueOnce([]).mockRejectedValueOnce(new Error('invalid page'));
     await recompute();
     expect(db.$transaction).not.toHaveBeenCalled();
     expect(recomputeStatus()).toBeNull();
   });
 
   it('gives way to a newer recompute', async () => {
-    getWatchlistOfDay.mockResolvedValue([]);
+    getSignalsOfDay.mockResolvedValue([]);
     const first = recompute();
     const second = recompute();
     await Promise.all([first, second]);
     expect(db.$transaction).toHaveBeenCalledTimes(1);
   });
 
-  it('asks for a recompute when a stored day has other periods', async () => {
+  it('asks for a recompute when a stored day has other periods or earlier rules (spec 102)', async () => {
     db.watchlistDay.count.mockResolvedValueOnce(3).mockResolvedValueOnce(0);
     expect(await needsRecompute()).toBe(true);
     expect(await needsRecompute()).toBe(false);
-    expect(db.watchlistDay.count).toHaveBeenCalledWith({ where: { periods: { not: '50/200·24/48·12/24' } } });
+    expect(db.watchlistDay.count).toHaveBeenCalledWith({ where: { periods: { not: '50/200·24/48·12/24 #2' } } });
   });
 });

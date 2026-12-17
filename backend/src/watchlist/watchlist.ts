@@ -275,7 +275,7 @@ export function rowOf(state: RowSource, periods: EmaPeriods = DEFAULT_PERIODS): 
   };
 }
 
-const byPair = (a: WatchlistRow, b: WatchlistRow): number => a.broker.localeCompare(b.broker) || a.symbol.localeCompare(b.symbol);
+const byPair = (a: { broker: string; symbol: string }, b: { broker: string; symbol: string }): number => a.broker.localeCompare(b.broker) || a.symbol.localeCompare(b.symbol);
 
 // The live list's day (the broker's midnight on the candles' clock), null before any tick.
 export function liveDay(): number | null {
@@ -284,15 +284,23 @@ export function liveDay(): number | null {
   return day;
 }
 
-// Spec 075: the list of a past day, every pair with M5 candles that day replayed to its close.
-export async function getWatchlistOfDay(day: number, periods: EmaPeriods = getPeriods()): Promise<WatchlistRow[]> {
+interface PairReplay {
+  broker: string;
+  symbol: string;
+  replay: DayReplay;
+  lastClose: number;
+  d1State: D1State | null;
+}
+
+// Every pair with M5 candles on a past day, replayed to its close.
+async function replayPairsOfDay(day: number, periods: EmaPeriods): Promise<PairReplay[]> {
   const dayEnd = day + DAY_MS;
   const found = await db.candle.findMany({
     where: { timeframe: 'M5', time: { gte: new Date(day), lt: new Date(dayEnd) } },
     distinct: ['broker', 'symbol'],
     select: { broker: true, symbol: true },
   });
-  const rows: WatchlistRow[] = [];
+  const replays: PairReplay[] = [];
   let next = 0;
   // A few pairs at a time: quick enough, no burst of queries.
   const worker = async (): Promise<void> => {
@@ -301,12 +309,36 @@ export async function getWatchlistOfDay(day: number, periods: EmaPeriods = getPe
       const [m5, h1, d1] = await loadDay(broker, symbol, day, periods, dayEnd);
       const replay = replayDay(m5, h1, day, dayEnd, periods);
       if (replay.lastClose === null) continue;
-      const row = rowOf({ broker, symbol, bid: replay.lastClose, entry: replay.entry, emas: replay.emas, daySignals: replay.signals, closed: true, d1State: d1StateOf(d1, day, periods) }, periods);
-      if (row) rows.push(row);
+      replays.push({ broker, symbol, replay, lastClose: replay.lastClose, d1State: d1StateOf(d1, day, periods) });
     }
   };
   await Promise.all(Array.from({ length: PAST_DAY_WORKERS }, worker));
-  return rows.sort(byPair);
+  return replays.sort(byPair);
+}
+
+// Spec 075: the list of a past day, the pairs still in it at the close.
+export async function getWatchlistOfDay(day: number, periods: EmaPeriods = getPeriods()): Promise<WatchlistRow[]> {
+  const replays = await replayPairsOfDay(day, periods);
+  return replays.flatMap(({ broker, symbol, replay, lastClose, d1State }) => {
+    const row = rowOf({ broker, symbol, bid: lastClose, entry: replay.entry, emas: replay.emas, daySignals: replay.signals, closed: true, d1State }, periods);
+    return row ? [row] : [];
+  });
+}
+
+export interface DaySignals {
+  broker: string;
+  symbol: string;
+  d1State: D1State | null;
+  signals: SignalOutcome[];
+}
+
+// Spec 102: every signal of a past day, also those of a pair that left the list before the close.
+export function daySignalsOf({ broker, symbol, replay, lastClose, d1State }: PairReplay): DaySignals {
+  return { broker, symbol, d1State, signals: outcomesOf(replay.signals, replay.entry?.lastSignal ?? null, lastClose, getPipSize(symbol)) };
+}
+
+export async function getSignalsOfDay(day: number, periods: EmaPeriods = getPeriods()): Promise<DaySignals[]> {
+  return (await replayPairsOfDay(day, periods)).map(daySignalsOf).filter(pair => pair.signals.length > 0);
 }
 
 export function getWatchlist(): WatchlistRow[] {

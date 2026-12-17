@@ -1,10 +1,14 @@
 import { db } from '../db/client';
-import { getWatchlistOfDay, type WatchlistRow } from './watchlist';
+import { getSignalsOfDay, type DaySignals } from './watchlist';
 import { backfillSignalCases } from './backfill-cases';
 import { getPeriods, periodsKey, type EmaPeriods } from './periods';
 
 // Spec 076: every closed day's signal outcomes, stored once so the stats load at once.
 // Spec 097: each day records the EMA periods it was computed with; new periods recompute them all.
+// Spec 102: the key also carries the version of the stored rules, so a change of them recomputes once.
+
+const RULES_VERSION = 2;
+export const storeKey = (periods: EmaPeriods): string => `${periodsKey(periods)} #${RULES_VERSION}`;
 
 const DAY_MS = 86_400_000;
 const FILL_EVERY_MS = 5 * 60_000;
@@ -27,8 +31,8 @@ export function closedDays(candleDays: number[]): number[] {
   return candleDays.filter(day => day < last);
 }
 
-export function signalsOfRows(rows: WatchlistRow[]): StoredSignal[] {
-  return rows.flatMap(row => row.daySignals.map(s => ({
+export function storedSignalsOf(pairs: DaySignals[]): StoredSignal[] {
+  return pairs.flatMap(row => row.signals.map(s => ({
     broker: row.broker,
     symbol: row.symbol,
     crossAt: new Date(s.crossAt),
@@ -42,11 +46,11 @@ export function signalsOfRows(rows: WatchlistRow[]): StoredSignal[] {
 
 export async function storeDay(day: number): Promise<number> {
   const periods = getPeriods();
-  const signals = signalsOfRows(await getWatchlistOfDay(day, periods));
+  const signals = storedSignalsOf(await getSignalsOfDay(day, periods));
   const date = new Date(day);
   await db.$transaction([
     db.watchlistDay.deleteMany({ where: { day: date } }),
-    db.watchlistDay.create({ data: { day: date, periods: periodsKey(periods) } }),
+    db.watchlistDay.create({ data: { day: date, periods: storeKey(periods) } }),
     db.watchlistDaySignal.createMany({ data: signals.map(s => ({ ...s, day: date })) }),
   ]);
   return signals.length;
@@ -112,7 +116,7 @@ export async function computeAllDays(periods: EmaPeriods, stopped: () => boolean
   progress(0, days.length);
   for (const [i, day] of days.entries()) {
     if (stopped()) return null;
-    computed.push({ day, signals: signalsOfRows(await getWatchlistOfDay(day, periods)) });
+    computed.push({ day, signals: storedSignalsOf(await getSignalsOfDay(day, periods)) });
     progress(i + 1, days.length);
   }
   return computed;
@@ -123,7 +127,7 @@ export async function computeAllDays(periods: EmaPeriods, stopped: () => boolean
 export async function recompute(): Promise<void> {
   const id = ++runId;
   const periods = getPeriods();
-  const key = periodsKey(periods);
+  const key = storeKey(periods);
   const stopped = (): boolean => id !== runId;
   run = { running: true, done: 0, total: 0 };
   announce();
@@ -147,9 +151,9 @@ export async function recompute(): Promise<void> {
   }
 }
 
-// Days stored with other periods than the current ones (or before spec 096) need a recompute.
+// Days stored with other periods than the current ones, or under earlier rules, need a recompute.
 export async function needsRecompute(): Promise<boolean> {
-  return (await db.watchlistDay.count({ where: { periods: { not: periodsKey(getPeriods()) } } })) > 0;
+  return (await db.watchlistDay.count({ where: { periods: { not: storeKey(getPeriods()) } } })) > 0;
 }
 
 export function startWatchlistStore(): void {
