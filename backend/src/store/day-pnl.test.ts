@@ -29,6 +29,9 @@ function setup(rows: Record<string, DayStart> = {}, snapshots: Record<string, nu
     }),
     hasStartBefore: vi.fn(async (b: string, n: number, before: Date) => startsOf(b, n).some(([d]) => d < iso(before))),
     snapshotEquity: vi.fn(async (b: string, n: number, d: Date) => snapshots[key(b, n, d)] ?? null),
+    settle: vi.fn(async (b: string, n: number, d: Date, v: number) => {
+      rows[key(b, n, d)] = { ...rows[key(b, n, d)], operations: v };
+    }),
   };
   return {
     rows, store,
@@ -239,5 +242,74 @@ describe('account number (spec 111)', () => {
     await ready(t, 1, 1000);
     expect(t.pnl.peek('ic', 1, 1030).day).toBe(30);
     expect(t.pnl.peek('ic', 2, 1030)).toEqual({ day: null, week: null, month: null });
+  });
+});
+
+describe('first start of an account (spec 111)', () => {
+  const ZERO = { day: 0, week: 0, month: 0 };
+  const readings = async (t: ReturnType<typeof setup>, equity: number) => {
+    for (let reading = 0; reading < 4; reading++) {
+      t.pnl.update('ic', 1, equity);
+      await flush();
+    }
+    return t.pnl.update('ic', 1, equity);
+  };
+
+  it('settles an opening deposit read after the start', async () => {
+    const t = setup();
+    expect(await readings(t, 100_000)).toEqual(ZERO);
+    t.setClock(NOON + 30_000);
+    t.setOperations(100_000);
+    await t.pnl.refreshOperations('ic');
+    expect(await readings(t, 100_000)).toEqual(ZERO);
+    expect(t.rows['ic|2026-12-01']?.operations).toBe(100_000);
+    expect(await readings(t, 100_250)).toEqual({ day: 250, week: 250, month: 250 });
+  });
+
+  it('needs nothing when the opening deposit was read before the start', async () => {
+    const t = setup();
+    t.setOperations(100_000);
+    expect(await readings(t, 100_000)).toEqual(ZERO);
+    await t.pnl.refreshOperations('ic');
+    expect(t.pnl.update('ic', 1, 100_000)).toEqual(ZERO);
+    expect(t.store.settle).not.toHaveBeenCalled();
+  });
+
+  it('settles after a restart inside the 2 minutes', async () => {
+    const t = setup({ 'ic|2026-12-01': { equity: 100_000, takenAt: new Date(NOON - 60_000), operations: 0 } });
+    t.setOperations(100_000);
+    expect(await readings(t, 100_000)).toEqual(ZERO);
+    expect(t.rows['ic|2026-12-01']?.operations).toBe(100_000);
+  });
+
+  it('retries a failed settle on the next reading', async () => {
+    const t = setup();
+    await readings(t, 100_000);
+    vi.mocked(t.store.settle).mockRejectedValueOnce(new Error('down'));
+    t.setOperations(100_000);
+    await t.pnl.refreshOperations('ic');
+    expect(t.pnl.update('ic', 1, 100_000).day).toBe(-100_000);
+    t.setClock(NOON + 6_000);
+    expect(await readings(t, 100_000)).toEqual(ZERO);
+  });
+
+  it('counts a deposit made after the 2 minutes', async () => {
+    const t = setup();
+    await readings(t, 100_000);
+    t.setClock(NOON + 121_000);
+    t.setOperations(500);
+    await t.pnl.refreshOperations('ic');
+    expect(await readings(t, 100_510)).toEqual({ day: 10, week: 10, month: 10 });
+    expect(t.store.settle).not.toHaveBeenCalled();
+    expect(t.rows['ic|2026-12-01']?.operations).toBe(0);
+  });
+
+  it('does not open the start of an account that already has one', async () => {
+    const t = setup({ 'ic|2026-11-30': row(900) });
+    await readings(t, 1000);
+    t.setOperations(500);
+    await t.pnl.refreshOperations('ic');
+    expect(t.pnl.update('ic', 1, 1510).day).toBe(10);
+    expect(t.store.settle).not.toHaveBeenCalled();
   });
 });
