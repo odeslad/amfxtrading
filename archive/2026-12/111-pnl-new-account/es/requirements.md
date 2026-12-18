@@ -1,9 +1,9 @@
 # 111 — P&L de día, semana y mes al conectar una cuenta nueva
 
-> Status: **draft**
+> Status: **closed**
 
 ## Contexto
-Diario › Accounts muestra un P&L de día, semana y mes por cuenta, medido desde la equity al empezar cada periodo menos los ingresos y retiradas hechos desde entonces ([spec 068](../../../archive/2026-12/068-day-pnl-from-2300/es/requirements.md), [spec 069](../../../archive/2026-12/069-week-month-pnl/es/requirements.md)). El backend identifica una cuenta solo por el nombre de su broker, así que no se entera de que bajo el mismo nombre se ha conectado otra cuenta, y cuenta el depósito inicial de una cuenta nueva como dinero ingresado durante el periodo.
+Diario › Accounts muestra un P&L de día, semana y mes por cuenta, medido desde la equity al empezar cada periodo menos los ingresos y retiradas hechos desde entonces ([spec 068](../../068-day-pnl-from-2300/es/requirements.md), [spec 069](../../069-week-month-pnl/es/requirements.md)). El backend identifica una cuenta solo por el nombre de su broker, así que no se entera de que bajo el mismo nombre se ha conectado otra cuenta, y cuenta el depósito inicial de una cuenta nueva como dinero ingresado durante el periodo.
 
 El 17-dic-2026 el terminal de FTMO pasó de la cuenta 431069480 (80k, equity 71 999,49) a la cuenta 1420832358 (100k). Sin haber operado, Accounts mostraba Day −100 000,00 y Week y Month +28 000,51: el día restaba el depósito inicial de 100 000, y la semana y el mes partían de la última equity guardada de la cuenta antigua.
 

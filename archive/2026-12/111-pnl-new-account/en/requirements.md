@@ -1,9 +1,9 @@
 # 111 — Day, Week and Month P&L when a new account is connected
 
-> Status: **draft**
+> Status: **closed**
 
 ## Context
-Journal › Accounts shows a Day, Week and Month P&L per account, measured from the equity at the start of each period minus the deposits and withdrawals made since ([spec 068](../../../archive/2026-12/068-day-pnl-from-2300/en/requirements.md), [spec 069](../../../archive/2026-12/069-week-month-pnl/en/requirements.md)). The backend identifies an account only by its broker name, so it does not notice when a different account is connected under the same name, and it counts the opening deposit of a new account as money added during the period.
+Journal › Accounts shows a Day, Week and Month P&L per account, measured from the equity at the start of each period minus the deposits and withdrawals made since ([spec 068](../../068-day-pnl-from-2300/en/requirements.md), [spec 069](../../069-week-month-pnl/en/requirements.md)). The backend identifies an account only by its broker name, so it does not notice when a different account is connected under the same name, and it counts the opening deposit of a new account as money added during the period.
 
 On 17 Dec 2026 the FTMO terminal changed from account 431069480 (80k, equity 71 999.49) to account 1420832358 (100k). With nothing traded, Accounts showed Day −100 000.00 and Week and Month +28 000.51: the day subtracted the opening deposit of 100 000, and the week and month started from the last stored equity of the old account.
 
