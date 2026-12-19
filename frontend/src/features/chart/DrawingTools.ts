@@ -1,4 +1,5 @@
 import type { IChartApi, ISeriesApi, Logical as ChartLogical } from 'lightweight-charts';
+import { barSeconds, positionToTime, timeToPosition } from './barCalendar';
 import { dashPattern, realThickness, snapSegment, type Segment, type StrokeStyle } from './pixelSnap';
 
 export type DrawingKind = 'line' | 'rect' | 'fib' | 'marker' | 'symbol' | 'text';
@@ -1491,10 +1492,12 @@ export class DrawingManager {
   // ─── persistence (time/price absolute, stable across sessions) ────────────
 
   private candleIndex: { time: number }[] = [];
+  private candleBar: number | null = null;
 
   setCandleIndex(candles: { time: number }[]) {
     const snapshots = this.drawings.map(d => this.toPersisted(d));
     this.candleIndex = candles;
+    this.candleBar = barSeconds(candles);
     for (let i = 0; i < this.drawings.length; i++) {
       const snap = snapshots[i];
       if (!snap) continue;
@@ -1508,43 +1511,11 @@ export class DrawingManager {
   }
 
   private logicalToTime(logical: number): number | null {
-    const arr = this.candleIndex;
-    if (arr.length < 2) return null;
-    const i = Math.floor(logical);
-    const frac = logical - i;
-    if (i >= 0 && i < arr.length - 1) {
-      const dt = arr[i + 1].time - arr[i].time;
-      return Math.round(arr[i].time + frac * dt);
-    }
-    const last = arr.length - 1;
-    const interval = arr[last].time - arr[last - 1].time;
-    if (i >= arr.length - 1) return Math.round(arr[last].time + (logical - last) * interval);
-    return Math.round(arr[0].time + logical * (arr[1].time - arr[0].time));
+    return positionToTime(this.candleIndex, this.candleBar, logical);
   }
 
   private timeToLogical(time: number): number | null {
-    const arr = this.candleIndex;
-    if (arr.length < 2) return null;
-    for (let i = 0; i < arr.length; i++) {
-      if (arr[i].time === time) return i;
-    }
-    const last = arr.length - 1;
-    if (time > arr[last].time) {
-      const interval = arr[last].time - arr[last - 1].time;
-      return last + (time - arr[last].time) / interval;
-    }
-    if (time < arr[0].time) {
-      return (time - arr[0].time) / (arr[1].time - arr[0].time);
-    }
-    let lo = 0;
-    let hi = arr.length - 1;
-    while (lo + 1 < hi) {
-      const mid = (lo + hi) >> 1;
-      if (arr[mid].time <= time) lo = mid; else hi = mid;
-    }
-    const dt = arr[hi].time - arr[lo].time;
-    if (dt === 0) return lo;
-    return lo + (time - arr[lo].time) / dt;
+    return timeToPosition(this.candleIndex, this.candleBar, time);
   }
 
   private toPersisted(d: Drawing): PersistedDrawing | null {

@@ -1,0 +1,5 @@
+# 113 — Drawings that hold their place across the weekend · Verification
+
+| Task | Mechanism | Commands | Result | Evidence | Est (SP) | Actual (SP) |
+|---|---|---|---|---|---|---|
+| 1 | vitest + lint + build | `vitest run`, `npm run lint`, `npm run build` | ✅ | Lint clean, build OK, 141 frontend tests passed (18 new in `barCalendar.test.ts`): the bar length with a weekend, a holiday and missing hours between the last candles; the trading clock both ways and a time inside a weekend; in M5, M15, H1, H4 and D1 a point drawn 5 bars ahead on Friday keeps its position candle by candle through the weekend and ends on the candle it pointed at; a fraction of a bar; a gap before the point; W1 without skipping; positions inside the candles and before the first one as before; fewer than two candles. `DrawingTools` now calls the module and computes the bar length once per change of candles. Not checked on screen: that is task 2. Faster than estimated: the two conversions moved out as they were. | 1.5 | 0.75 |

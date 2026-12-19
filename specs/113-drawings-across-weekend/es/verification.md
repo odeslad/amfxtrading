@@ -1,0 +1,5 @@
+# 113 — Dibujos que conservan su sitio al cruzar el fin de semana · Verificación
+
+| Tarea | Mecanismo | Comandos | Resultado | Evidencia | Est (SP) | Real (SP) |
+|---|---|---|---|---|---|---|
+| 1 | vitest + lint + build | `vitest run`, `npm run lint`, `npm run build` | ✅ | Lint limpio, build OK, 141 tests del frontend pasan (18 nuevos en `barCalendar.test.ts`): la duración de vela con un fin de semana, un festivo y horas que faltan entre las últimas velas; el reloj de mercado en los dos sentidos y una hora dentro de un fin de semana; en M5, M15, H1, H4 y D1 un punto dibujado 5 velas por delante en viernes conserva su posición vela a vela durante el fin de semana y acaba sobre la vela a la que apuntaba; una fracción de vela; un hueco antes del punto; W1 sin saltos; posiciones dentro de las velas y antes de la primera como antes; menos de dos velas. `DrawingTools` llama ahora al módulo y calcula la duración de vela una vez por cambio de velas. Sin comprobar en pantalla: eso es la tarea 2. Más rápido de lo estimado: las dos conversiones salieron tal cual estaban. | 1,5 | 0,75 |
