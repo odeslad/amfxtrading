@@ -6,3 +6,17 @@
 - **Comandos** (en `backend/`): `npx vitest run src/services/forextester.test.ts` · `npm run lint` · `npm run typecheck` · `npm run build` · `npx vitest run`.
 - **Evidencia:** pasan los 29 tests del archivo nuevo (una línea buena, 12 tipos de línea mala, el desfase a los dos lados de los cambios de marzo y noviembre y en 2015, las dos horas comprobadas contra FTMO, la semana que abre el lunes a las 00:00 en las dos estaciones, bloques H4 desde las 00:00, una D1 por fecha sin domingo, W1 en el domingo anterior a su lunes, grupos cortos conservados, la entrada sin tocar, velas desordenadas rechazadas). Lint limpio, typecheck OK, build OK, la suite entera pasa: 538 tests en 59 archivos.
 - **Est vs Actual:** 2 SP vs 1 SP — tres funciones puras pequeñas, sin sorpresas en los archivos.
+
+## Tarea 2 — `scripts/load-forextester.ts` · ✅ pasa
+
+- **Mecanismo:** build + ejecución de prueba sobre los archivos reales (no se escribe en ninguna base de datos).
+- **Comandos** (en `backend/`): `npm run lint` · `npm run build` · `npx tsx scripts/load-forextester.ts --dry-run` · lo mismo sobre una carpeta con solo el archivo de 15 minutos · lo mismo sobre una carpeta cuyo archivo de 15 minutos termina con una línea con el máximo bajo el mínimo · una comprobación puntual de las velas convertidas.
+- **Evidencia:**
+  - Ejecución de prueba sobre `data/forextester/five`: 871 723 velas M5, 290 623 M15, 72 665 H1, 18 570 H4, 3 102 D1 y 623 W1; M5 del 2015-01-02 00:00 al 2026-12-01 01:55 en hora guardada; W1 del 2014-12-28 al 2026-11-29.
+  - Ninguna vela H1, H4 o D1 en sábado o domingo en los doce años, y todas las W1 en domingo: la regla del desfase se cumple en todos los cambios de hora de los archivos. H4 solo a las 00, 04, 08, 12, 16 y 20.
+  - H1 guardada 2026-07-06 08:00 = 1,14328 / 1,14332 / 1,14228 / 1,14235 y 2026-01-19 09:00 = 1,16277 / 1,16412 / 1,16229 / 1,16259, las líneas comprobadas en el diseño (FTMO: 1,1433 / 1,14332 / 1,14229 / 1,14237 y 1,16282 / 1,16415 / 1,1623 / 1,1626).
+  - D1 construida para el 2026-07-06 = 1,14378 / 1,1445 / 1,14083 / 1,14411; la D1 guardada de FTMO de ese día = 1,1433 / 1,14449 / 1,14085 / 1,14404.
+  - Carpeta sin los archivos de 5 minutos y 1 hora: se detiene con los dos nombres, salida 1. Línea mala: se detiene con `eurusd_15m.csv line 51: high and low do not contain the candle`, salida 1.
+  - `git check-ignore` confirma que `data/forextester/` queda ignorado. Lint limpio, build OK.
+- **Nota:** `tsc -p scripts/tsconfig.json` da TS6059 (`rootDir`) en todos los scripts que importan de `src/`, incluidos los que ya existían; no forma parte de las comprobaciones y los scripts se lanzan con `tsx`.
+- **Est vs Actual:** 1,5 SP vs 1 SP.

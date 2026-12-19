@@ -34,3 +34,6 @@ ea/bridge/
 
 # Prisma generated client
 prisma/generated/
+
+# Forex Tester history loaded by backend/scripts/load-forextester.ts (spec 112)
+data/forextester/
