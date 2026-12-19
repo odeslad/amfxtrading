@@ -1,8 +1,8 @@
 # 100 — Swing in the desk
 
-> Status: **draft**
-> Epic: [strategies](../../../epics/strategies/concept.md), phase 3, candidate spec 5
-> Parent: [099-swing-watchlist](../../../archive/2026-12/099-swing-watchlist/en/requirements.md)
+> Status: **closed**
+> Epic: [strategies](../../../../epics/strategies/concept.md), phase 3, candidate spec 5
+> Parent: [099-swing-watchlist](../../099-swing-watchlist/en/requirements.md)
 
 ## Context
 Spec 099 built the Swing backtest on the server: every pair's swing trades, kept up to date on each H1 close and served by `/swing/trades` and `/swing/open`. Swing is still hidden from the desk (`listed: false`). This spec shows it: the strategy selector reaches Swing, with its own watchlist, trade detail, Stats and settings.

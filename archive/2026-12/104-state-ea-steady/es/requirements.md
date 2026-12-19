@@ -1,7 +1,7 @@
 # 104 — Un EA de estado que mantiene el ritmo
 
-> Estado: **borrador**
-> Origen: [101-news-load](../../../archive/2026-12/101-news-load/es/verification.md) — el bloqueo con noticias está en el EA de estado.
+> Estado: **cerrada**
+> Origen: [101-news-load](../../101-news-load/es/verification.md) — el bloqueo con noticias está en el EA de estado.
 
 ## Contexto
 

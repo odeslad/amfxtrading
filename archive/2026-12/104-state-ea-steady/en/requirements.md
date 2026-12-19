@@ -1,7 +1,7 @@
 # 104 — A State EA that keeps its pace
 
-> Status: **draft**
-> Origin: [101-news-load](../../../archive/2026-12/101-news-load/en/verification.md) — the news freeze is in the State EA.
+> Status: **closed**
+> Origin: [101-news-load](../../101-news-load/en/verification.md) — the news freeze is in the State EA.
 
 ## Context
 

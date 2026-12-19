@@ -1,8 +1,8 @@
 # 100 — Swing en el desk
 
-> Estado: **borrador**
-> Épica: [strategies](../../../epics/strategies/es/concept.md), fase 3, spec candidata 5
-> Padre: [099-swing-watchlist](../../../archive/2026-12/099-swing-watchlist/es/requirements.md)
+> Estado: **cerrada**
+> Épica: [strategies](../../../../epics/strategies/es/concept.md), fase 3, spec candidata 5
+> Padre: [099-swing-watchlist](../../099-swing-watchlist/es/requirements.md)
 
 ## Contexto
 La spec 099 construyó el backtest de Swing en el servidor: los trades swing de cada par, actualizados en cada cierre H1 y servidos por `/swing/trades` y `/swing/open`. Swing sigue oculto en el desk (`listed: false`). Esta spec lo muestra: el selector de estrategia llega a Swing, con su watchlist, detalle de trade, Stats y ajustes propios.
