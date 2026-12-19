@@ -37,3 +37,22 @@
 - **Evidencia hasta ahora:** build OK, lint limpio. `BacktestPage.tsx` pide `GET /symbols?broker=forextester` con el hook `useChartSymbols` que ya existía y añade `forextester` a la lista de brokers solo cuando la respuesta trae pares; el nombre es la constante `BACKTEST_PROVIDER` de `features/backtest/provider.ts`. Producción no tiene hoy velas de `forextester` (la lista de brokers con H1 de la comprobación del diseño), así que esa petición responde una lista vacía.
 - **Pasos manuales (en la tarea 5, en producción, antes de la carga):** abrir Backtest: el selector de broker enseña solo los brokers reales, en el mismo orden que antes, y una sesión guardada se abre como antes.
 - **Est vs Actual:** 0,75 SP vs 0,25 SP — una llamada a un hook y una lista; sin stack local.
+
+## Tarea 5 — deploy, carga y validación en producción · ✅ pasa (validado por el usuario el 19-dic-2026)
+
+- **Mecanismo:** manual (validación del usuario), después de las comprobaciones de deploy y carga de abajo.
+- **Deploy del backend:** ningún pipeline en marcha; push `d691b5a1..c81d25f0` (los dos commits de cierre de la spec 111, la spec y las tareas 1 a 3); pipeline 50457847065 ✅ en 3 min 5 s; `/health` degraded solo por solidary isa; `/version` backend 404.
+- **Deploy del frontend:** push `c81d25f0..a1f73163`, pipeline ✅ en 1 min 50 s. El usuario confirmó, antes de la carga, que el selector de Backtest enseñaba solo los brokers reales (la comprobación manual de la tarea 4).
+- **Carga:**
+  - Primer intento, desde el PC por un túnel SSH: el servidor cerró la conexión a los 90 segundos aproximadamente. La transacción quedó abierta en el servidor (`idle in transaction`) y se cerró con `pg_terminate_backend`; no se escribió nada (0 velas de `forextester`, los 13 brokers reales con los mismos números).
+  - Segundo intento, en el servidor como proceso suelto: murió al cerrarse la sesión SSH que lo lanzó. Nada escrito.
+  - Tercer intento ✅: los tres CSV copiados a `C:\amfxtrading\data\forextester\five` (SHA-256 igual al de los archivos locales), ejecución de prueba en el servidor con los mismos números, y la carga con la sesión abierta: 871 723 M5, 290 623 M15, 72 665 H1, 18 570 H4, 3 102 D1, 623 W1.
+  - Segunda ejecución ✅ en 108 s: los mismos seis números, sin transacciones abiertas.
+- **Los demás brokers sin tocar:** velas por broker anteriores al 19-dic, contadas antes del primer intento y después de cada ejecución: idénticas en los 13 brokers reales.
+- **Horas contra FTMO** (H1, mismo máximo y mínimo con 1,5 pips de margen, cinco días desde cada lunes): 20-oct-2025 116 de 117 · 27-oct-2025 (Europa ya cambiada, Nueva York no) 115 de 117 · 3-nov-2025 118 de 118 · 2-mar-2026 114 de 118 · 9-mar-2026 (Nueva York ya cambiada, Europa no) 114 de 117 · 30-mar-2026 113 de 117 · 6-jul-2026 117 de 120. Desplazadas una hora a cualquier lado, las mismas semanas coinciden en 4 a 16 horas.
+- **D1 contra FTMO**, semana del 9-mar-2026: máximos y mínimos iguales hasta el cuarto decimal los cinco días. La apertura del lunes difiere (1,15241 frente a 1,15442): `forextester` empieza esa semana a las 03:00 y FTMO a las 00:00, la limitación aceptada en el diseño.
+- **Ajeno a la spec, visto en el deploy:** `/version` respondió `"ea": 0` (la cuenta de commits de `ea` falló en ese arranque; el aviso está en el log 6 veces en unos mil arranques). Un reinicio del backend, pedido por el usuario, lo devolvió a 53. Se propuso un arreglo aparte de esta spec.
+- **Desviación:** el cargador se lanza en el servidor, no por el túnel (recogido en el diseño).
+- **Pasos para el usuario:** Backtest › `forextester` el último en el selector de broker con EURUSD · una fecha escrita de 2016 y Random arrancan sesión · el gráfico diario no tiene velas de domingo y sus horas coinciden con las de un broker real en un día reciente · un lunes anterior a julio de 2026 no dibuja hueco · abrir una posición, avanzar, guardar, recargar y reabrir · `forextester` no aparece en Charts, Journal › Accounts, Settings › Data y Visibility, Swing ni Watchlist.
+- **Validación del usuario:** confirmada en la app desplegada el 19-dic-2026 («cuadra»).
+- **Est vs Actual:** 1,5 SP vs 1,75 SP — dos intentos fallidos de la carga antes de lanzarla en el servidor.

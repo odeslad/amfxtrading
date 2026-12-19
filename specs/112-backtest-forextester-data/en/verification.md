@@ -37,3 +37,22 @@
 - **Evidence so far:** build OK, lint clean. `BacktestPage.tsx` asks `GET /symbols?broker=forextester` through the existing `useChartSymbols` hook and appends `forextester` to the broker list only when the answer has pairs; the name is the constant `BACKTEST_PROVIDER` of `features/backtest/provider.ts`. Production has no `forextester` candles today (the H1 broker list of the design check), so that request answers an empty list.
 - **Manual steps (in task 5, on production, before the load):** open Backtest: the broker selector shows only the real brokers, in the same order as before, and a saved session opens as before.
 - **Est vs Actual:** 0.75 SP vs 0.25 SP — one hook call and a list; no local stack.
+
+## Task 5 — deploy, load and validation on production · ✅ pass (validated by the user on 19 Dec 2026)
+
+- **Mechanism:** manual (user validation), after the deploy and load checks below.
+- **Backend deploy:** no pipeline running; push `d691b5a1..c81d25f0` (the two closing commits of spec 111, the spec and tasks 1 to 3); pipeline 50457847065 ✅ in 3 min 5 s; `/health` degraded only by solidary isa; `/version` backend 404.
+- **Frontend deploy:** push `c81d25f0..a1f73163`, pipeline ✅ in 1 min 50 s. The user confirmed, before the load, that the Backtest selector showed only the real brokers (the manual check of task 4).
+- **Load:**
+  - First try, from the PC through an SSH tunnel: the connection was closed by the server after about 90 seconds. The transaction was left open server-side (`idle in transaction`) and was closed with `pg_terminate_backend`; nothing was written (0 `forextester` candles, the 13 real brokers with the same counts).
+  - Second try, on the server as a detached process: it died when the SSH session that started it closed. Nothing written.
+  - Third try ✅: the three CSV files copied to `C:\amfxtrading\data\forextester\five` (SHA-256 equal to the local files), dry run on the server with the same counts, then the load with the session kept open: M5 871 723, M15 290 623, H1 72 665, H4 18 570, D1 3 102, W1 623.
+  - Second run ✅ in 108 s: the same six counts, no open transaction.
+- **Other brokers untouched:** candles per broker before 19 Dec, counted before the first try and after each run: identical for the 13 real brokers.
+- **Hours against FTMO** (H1, same high and low within 1.5 pips, five days from each Monday): 20 Oct 2025 116 of 117 · 27 Oct 2025 (Europe changed, New York not yet) 115 of 117 · 3 Nov 2025 118 of 118 · 2 Mar 2026 114 of 118 · 9 Mar 2026 (New York changed, Europe not yet) 114 of 117 · 30 Mar 2026 113 of 117 · 6 Jul 2026 117 of 120. Shifted one hour either way the same weeks match 4 to 16 hours.
+- **D1 against FTMO**, week of 9 Mar 2026: highs and lows equal to the fourth decimal on the five days. Monday's open differs (1.15241 vs 1.15442): `forextester` starts that week at 03:00 and FTMO at 00:00, the limitation accepted in the design.
+- **Unrelated, seen on the deploy:** `/version` answered `"ea": 0` (the count of `ea` commits failed at that start; the warning is in the log 6 times in about a thousand starts). A restart of the backend, asked by the user, brought it back to 53. A fix was proposed apart from this spec.
+- **Deviation:** the loader runs on the server, not through the tunnel (recorded in the design).
+- **Steps for the user:** Backtest › `forextester` last in the broker selector with EURUSD · a typed date of 2016 and Random start a session · the daily chart has no Sunday candles and its hours match a real broker's on a recent day · a Monday before July 2026 shows no drawn gap · open a position, step, save, reload and reopen · `forextester` absent from Charts, Journal › Accounts, Settings › Data and Visibility, Swing and Watchlist.
+- **User validation:** confirmed on the deployed app on 19 Dec 2026 ("cuadra").
+- **Est vs Actual:** 1.5 SP vs 1.75 SP — two failed tries of the load before running it on the server.

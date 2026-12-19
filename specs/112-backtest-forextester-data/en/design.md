@@ -22,7 +22,7 @@ No schema change and no new dependency.
 
 ### `scripts/load-forextester.ts` (new)
 
-`npx tsx scripts/load-forextester.ts <folder>` (default `../data/forextester/five`), run from a PC against the production database through `scripts/db-tunnel.ps1`, like the other one-off scripts.
+`npx tsx --env-file=.env scripts/load-forextester.ts <folder>` (default `../data/forextester/five`). Planned to run from a PC through `scripts/db-tunnel.ps1`; in task 5 the tunnel dropped under 1.26 million rows, so it runs **on the server**, with the CSV files copied to `C:\amfxtrading\data\forextester\five` (ignored by git, kept by the deploy) and the SSH session kept open while it runs: a process started from a session dies with it.
 
 1. Reads `<pair>_5m.csv`, `<pair>_15m.csv` and `<pair>_1h.csv` of each pair found in the folder; a missing one of the three stops the load before writing.
 2. Converts times, builds H4, D1 and W1 from H1.

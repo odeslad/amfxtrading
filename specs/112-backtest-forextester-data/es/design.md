@@ -22,7 +22,7 @@ Sin cambio de esquema y sin dependencias nuevas.
 
 ### `scripts/load-forextester.ts` (nuevo)
 
-`npx tsx scripts/load-forextester.ts <carpeta>` (por defecto `../data/forextester/five`), lanzado desde un PC contra la base de datos de producción por `scripts/db-tunnel.ps1`, como los demás scripts puntuales.
+`npx tsx --env-file=.env scripts/load-forextester.ts <carpeta>` (por defecto `../data/forextester/five`). Previsto para lanzarse desde un PC por `scripts/db-tunnel.ps1`; en la tarea 5 el túnel se cortó con 1,26 millones de filas, así que se lanza **en el servidor**, con los CSV copiados a `C:\amfxtrading\data\forextester\five` (ignorado por git, el deploy lo conserva) y la sesión SSH abierta mientras dura: un proceso lanzado desde una sesión muere con ella.
 
 1. Lee `<par>_5m.csv`, `<par>_15m.csv` y `<par>_1h.csv` de cada par que haya en la carpeta; si falta uno de los tres, la carga se detiene antes de escribir.
 2. Convierte las horas y construye H4, D1 y W1 desde H1.
