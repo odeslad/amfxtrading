@@ -9,6 +9,7 @@ import type { PersistedDrawing, TrendlineAppearance } from '../chart/DrawingTool
 import { IndicatorsPanel } from '../chart/IndicatorsPanel';
 import type { PositionLine } from '../chart/LightweightChart';
 import { useChartSymbols } from '../chart/useChartSymbols';
+import { BACKTEST_PROVIDER } from './provider';
 import { pipSize, pricePrecision, type Position } from '../journal/utils/position';
 import { currentR, entryPrice, exitPrice, orderKind, rAt, totalR, type BacktestPosition, type Side } from './backtestPositions';
 import { BacktestPositionForm } from './BacktestPositionForm';
@@ -94,7 +95,12 @@ export function BacktestPage() {
       .catch(() => {});
     return () => ac.abort();
   }, []);
-  const brokers = useMemo(() => allBrokers.filter(b => isBrokerVisible(visibility, b)), [allBrokers, visibility]);
+  // The data provider comes last, and only once it has candles.
+  const providerSymbols = useChartSymbols(BACKTEST_PROVIDER);
+  const brokers = useMemo(
+    () => [...allBrokers.filter(b => isBrokerVisible(visibility, b)), ...(providerSymbols.length > 0 ? [BACKTEST_PROVIDER] : [])],
+    [allBrokers, visibility, providerSymbols],
+  );
   const broker = brokers.includes(setup.broker) ? setup.broker : brokers[0] ?? '';
   const allSymbols = useChartSymbols(broker);
   const symbols = useMemo(() => allSymbols.filter(s => isSymbolVisible(visibility, broker, s)), [allSymbols, visibility, broker]);

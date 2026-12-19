@@ -29,3 +29,11 @@
 - **Deviations agreed in the design document:** the module is `src/services/data-providers.ts` (`src/config.ts` is a file); a third list was found and filtered, `candleDaysSince()` of the watchlist store.
 - **Not covered by a test:** the `notIn` filter of `replayPairsOfDay()` (the function is private and its test file mocks the database away); it is the typed Prisma filter checked by the production query above.
 - **Est vs Actual:** 1.5 SP vs 1.25 SP.
+
+## Task 4 — `forextester` in the Backtest selector · ✅ pass (build) · 🕐 manual check moved to task 5
+
+- **Mechanism:** build; the manual check on the local stack was moved to production by the user (19 Dec 2026): in task 5 the frontend is deployed before the candles are loaded and the selector is looked at there.
+- **Commands** (in `frontend/`): `npm run build` · `npm run lint`.
+- **Evidence so far:** build OK, lint clean. `BacktestPage.tsx` asks `GET /symbols?broker=forextester` through the existing `useChartSymbols` hook and appends `forextester` to the broker list only when the answer has pairs; the name is the constant `BACKTEST_PROVIDER` of `features/backtest/provider.ts`. Production has no `forextester` candles today (the H1 broker list of the design check), so that request answers an empty list.
+- **Manual steps (in task 5, on production, before the load):** open Backtest: the broker selector shows only the real brokers, in the same order as before, and a saved session opens as before.
+- **Est vs Actual:** 0.75 SP vs 0.25 SP — one hook call and a list; no local stack.

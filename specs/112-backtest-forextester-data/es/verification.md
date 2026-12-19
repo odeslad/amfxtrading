@@ -29,3 +29,11 @@
 - **Desviaciones recogidas en el documento de diseño:** el módulo es `src/services/data-providers.ts` (`src/config.ts` es un archivo); se encontró y filtró una tercera lista, `candleDaysSince()` del almacén de la watchlist.
 - **Sin test propio:** el filtro `notIn` de `replayPairsOfDay()` (la función es privada y su archivo de tests anula la base de datos); es el filtro tipado de Prisma comprobado con la consulta de producción de arriba.
 - **Est vs Actual:** 1,5 SP vs 1,25 SP.
+
+## Tarea 4 — `forextester` en el selector de Backtest · ✅ pasa (build) · 🕐 comprobación manual trasladada a la tarea 5
+
+- **Mecanismo:** build; la comprobación manual en el stack local la trasladó el usuario a producción (19-dic-2026): en la tarea 5 el frontend se despliega antes de cargar las velas y el selector se mira ahí.
+- **Comandos** (en `frontend/`): `npm run build` · `npm run lint`.
+- **Evidencia hasta ahora:** build OK, lint limpio. `BacktestPage.tsx` pide `GET /symbols?broker=forextester` con el hook `useChartSymbols` que ya existía y añade `forextester` a la lista de brokers solo cuando la respuesta trae pares; el nombre es la constante `BACKTEST_PROVIDER` de `features/backtest/provider.ts`. Producción no tiene hoy velas de `forextester` (la lista de brokers con H1 de la comprobación del diseño), así que esa petición responde una lista vacía.
+- **Pasos manuales (en la tarea 5, en producción, antes de la carga):** abrir Backtest: el selector de broker enseña solo los brokers reales, en el mismo orden que antes, y una sesión guardada se abre como antes.
+- **Est vs Actual:** 0,75 SP vs 0,25 SP — una llamada a un hook y una lista; sin stack local.
