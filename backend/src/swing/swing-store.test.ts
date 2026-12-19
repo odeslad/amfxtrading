@@ -15,7 +15,7 @@ vi.mock('../db/client', () => ({ db }));
 vi.mock('./swing-rules', () => ({ replaySwing }));
 vi.mock('../strategies/store', () => ({ getStrategySettings }));
 
-import { needsSwingRecompute, onSwingRecomputeChange, onSwingRecomputed, rebuildPair, recomputeSwing, swingKey, swingRecomputeStatus } from './swing-store';
+import { needsSwingRecompute, onSwingRecomputeChange, onSwingRecomputed, rebuildPair, recomputeSwing, swingKey, swingPairs, swingRecomputeStatus } from './swing-store';
 
 const settings = { d1Fast: 50, d1Slow: 200, h1Fast: 20, h1Slow: 50, tpWithStrong: 3, tpWithNormal: 2, stopPlacement: 'candle', emaGapMin: null, emaGapMax: null };
 const KEY = '50/200·20/50·3/2·candle';
@@ -83,6 +83,11 @@ describe('swing store (spec 099)', () => {
 
     replaySwing.mockReturnValue([trade]);
     expect((await rebuildPair('darwinex', 'EURUSD')).closedChanged).toBe(true);
+  });
+
+  it('leaves the data providers out of the pairs (spec 112)', async () => {
+    db.$queryRaw.mockResolvedValue([{ broker: 'a', symbol: 'EURUSD' }, { broker: 'forextester', symbol: 'EURUSD' }]);
+    expect(await swingPairs()).toEqual([{ broker: 'a', symbol: 'EURUSD' }]);
   });
 
   it('announces a finished recompute once, not the one that gave way (spec 100)', async () => {

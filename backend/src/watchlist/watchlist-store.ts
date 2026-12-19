@@ -1,4 +1,5 @@
 import { db } from '../db/client';
+import { DATA_PROVIDERS } from '../services/data-providers';
 import { getSignalsOfDay, type DaySignals } from './watchlist';
 import { backfillSignalCases } from './backfill-cases';
 import { getPeriods, periodsKey, type EmaPeriods } from './periods';
@@ -56,11 +57,12 @@ export async function storeDay(day: number): Promise<number> {
   return signals.length;
 }
 
-// Days with M5 candles after `since` (the broker's midnights), oldest first.
+// Days with M5 candles of a real broker after `since` (the broker's midnights), oldest first.
 async function candleDaysSince(since: Date | null): Promise<number[]> {
+  const providers = [...DATA_PROVIDERS];
   const found = since
-    ? await db.$queryRaw<{ day: Date }[]>`SELECT DISTINCT date_trunc('day', "time") AS day FROM candles WHERE timeframe = 'M5' AND "time" >= ${since} ORDER BY day`
-    : await db.$queryRaw<{ day: Date }[]>`SELECT DISTINCT date_trunc('day', "time") AS day FROM candles WHERE timeframe = 'M5' ORDER BY day`;
+    ? await db.$queryRaw<{ day: Date }[]>`SELECT DISTINCT date_trunc('day', "time") AS day FROM candles WHERE timeframe = 'M5' AND broker <> ALL(${providers}) AND "time" >= ${since} ORDER BY day`
+    : await db.$queryRaw<{ day: Date }[]>`SELECT DISTINCT date_trunc('day', "time") AS day FROM candles WHERE timeframe = 'M5' AND broker <> ALL(${providers}) ORDER BY day`;
   return found.map(f => f.day.getTime());
 }
 

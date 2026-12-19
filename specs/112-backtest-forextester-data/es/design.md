@@ -31,11 +31,12 @@ Sin cambio de esquema y sin dependencias nuevas.
 
 Unos 1,26 millones de filas para el EURUSD.
 
-### `src/config/data-providers.ts` (nuevo)
+### `src/services/data-providers.ts` (nuevo)
 
-`DATA_PROVIDERS = ['forextester']` e `isDataProvider(broker)`. Se usa en:
+`DATA_PROVIDERS = ['forextester']` e `isDataProvider(broker)`. (Previsto como `src/config/data-providers.ts`; `src/config.ts` es un archivo, así que vive con los servicios.) Se usa en:
 
 - `swing/swing-store.ts` › `swingPairs()` y `watchlist/watchlist.ts` › `replayPairsOfDay()`: los dos sitios que listan brokers desde `candles`. Sin esto, Swing y los días guardados de la watchlist calcularían un EURUSD de `forextester`.
+- `watchlist/watchlist-store.ts` › `candleDaysSince()` (encontrado en la tarea 3): lista los días que tienen velas M5. En un primer llenado, o si alguna vez se vaciaran los días guardados, el histórico del proveedor le haría repetir todos los días hasta 2015.
 - `routes/symbols.ts` › `GET /symbols/spread`: para un proveedor de datos responde el spread medio de ese par en el primer broker de `brokers.json` que tenga uno (`null` si ninguno), en vez de buscar ticks que el proveedor nunca tiene.
 
 `GET /symbols` sin `broker` ya responde los pares de todos los brokers juntos; el EURUSD está de todos modos, así que no necesita cambio.
@@ -66,7 +67,7 @@ Archivos CSV (PC) → cargador → `candles` (broker `forextester`) → `GET /ca
 
 | Capa | Archivo |
 |---|---|
-| backend | `src/services/forextester.ts` + test (nuevo) · `scripts/load-forextester.ts` (nuevo) · `src/config/data-providers.ts` (nuevo) · `src/swing/swing-store.ts` · `src/watchlist/watchlist.ts` · `src/routes/symbols.ts` · `docs/architecture.md` |
+| backend | `src/services/forextester.ts` + test (nuevo) · `scripts/load-forextester.ts` (nuevo) · `src/services/data-providers.ts` (nuevo) · `src/swing/swing-store.ts` · `src/watchlist/watchlist.ts` · `src/watchlist/watchlist-store.ts` · `src/store/spreads.ts` · `src/routes/symbols.ts` · `docs/architecture.md` |
 | frontend | `src/features/backtest/BacktestPage.tsx` (+ una constante) |
 | repo | `.gitignore` (`data/forextester/`) · `.claude/CLAUDE.md` |
 

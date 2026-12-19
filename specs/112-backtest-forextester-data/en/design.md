@@ -31,11 +31,12 @@ No schema change and no new dependency.
 
 About 1.26 million rows for EURUSD.
 
-### `src/config/data-providers.ts` (new)
+### `src/services/data-providers.ts` (new)
 
-`DATA_PROVIDERS = ['forextester']` and `isDataProvider(broker)`. Used in:
+`DATA_PROVIDERS = ['forextester']` and `isDataProvider(broker)`. (Planned as `src/config/data-providers.ts`; `src/config.ts` is a file, so it lives with the services.) Used in:
 
 - `swing/swing-store.ts` › `swingPairs()` and `watchlist/watchlist.ts` › `replayPairsOfDay()`: the two places that list brokers from `candles`. Without this, Swing and the stored watchlist days would compute a `forextester` EURUSD.
+- `watchlist/watchlist-store.ts` › `candleDaysSince()` (found in task 3): it lists the days that have M5 candles. On a first fill, or if the stored days were ever emptied, the provider's history would make it replay every day back to 2015.
 - `routes/symbols.ts` › `GET /symbols/spread`: for a data provider it answers the average spread of that pair on the first broker of `brokers.json` that has one (`null` if none), instead of looking for ticks the provider never has.
 
 `GET /symbols` without `broker` already answers the pairs of every broker together; EURUSD is there anyway, so it needs no change.
@@ -66,7 +67,7 @@ CSV files (PC) → loader → `candles` (broker `forextester`) → `GET /candles
 
 | Layer | File |
 |---|---|
-| backend | `src/services/forextester.ts` + test (new) · `scripts/load-forextester.ts` (new) · `src/config/data-providers.ts` (new) · `src/swing/swing-store.ts` · `src/watchlist/watchlist.ts` · `src/routes/symbols.ts` · `docs/architecture.md` |
+| backend | `src/services/forextester.ts` + test (new) · `scripts/load-forextester.ts` (new) · `src/services/data-providers.ts` (new) · `src/swing/swing-store.ts` · `src/watchlist/watchlist.ts` · `src/watchlist/watchlist-store.ts` · `src/store/spreads.ts` · `src/routes/symbols.ts` · `docs/architecture.md` |
 | frontend | `src/features/backtest/BacktestPage.tsx` (+ a constant) |
 | repo | `.gitignore` (`data/forextester/`) · `.claude/CLAUDE.md` |
 

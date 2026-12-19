@@ -81,6 +81,17 @@ describe('missingDays', () => {
     expect(await missingDays()).toEqual([DAY]);
     expect(db.$queryRaw.mock.calls[0]).toContainEqual(new Date(DAY));
   });
+
+  it('asks only for the days of real brokers (spec 112)', async () => {
+    db.watchlistDay.findMany.mockResolvedValue([]);
+    db.$queryRaw.mockResolvedValue([]);
+    await missingDays();
+    expect(db.$queryRaw.mock.calls[0]).toContainEqual(['forextester']);
+    db.$queryRaw.mockClear();
+    db.watchlistDay.findMany.mockResolvedValue([{ day: new Date(DAY) }]);
+    await missingDays();
+    expect(db.$queryRaw.mock.calls[0]).toContainEqual(['forextester']);
+  });
 });
 
 describe('recompute (spec 097)', () => {

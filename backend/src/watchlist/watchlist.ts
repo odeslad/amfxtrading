@@ -2,6 +2,7 @@ import type { TickBatch, TickData } from '../bridge/pipe-reader';
 import { db } from '../db/client';
 import type { Candle } from '../indicators/ema';
 import { getPipSize } from '../indicators/pip-size';
+import { DATA_PROVIDERS } from '../services/data-providers';
 import {
   isAgainst, liveEma, replayDay, advanceSignal, rMultiple, signalR, touchesZone, trendOf,
   type ClosedEmas, type DayReplay, type Direction, type SignalLevels, type SignalRecord, type WatchEntry,
@@ -296,7 +297,7 @@ interface PairReplay {
 async function replayPairsOfDay(day: number, periods: EmaPeriods): Promise<PairReplay[]> {
   const dayEnd = day + DAY_MS;
   const found = await db.candle.findMany({
-    where: { timeframe: 'M5', time: { gte: new Date(day), lt: new Date(dayEnd) } },
+    where: { timeframe: 'M5', time: { gte: new Date(day), lt: new Date(dayEnd) }, broker: { notIn: [...DATA_PROVIDERS] } },
     distinct: ['broker', 'symbol'],
     select: { broker: true, symbol: true },
   });

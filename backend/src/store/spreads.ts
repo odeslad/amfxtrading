@@ -48,6 +48,15 @@ export function averageSpread(broker: string, symbol: string, nowMs: number = Da
   return count === 0 ? null : sum / count;
 }
 
+// Spec 112: a data provider has no ticks; its spread is the one of the first of these brokers that has one.
+export function firstSpread(brokers: readonly string[], symbol: string, nowMs: number = Date.now()): number | null {
+  for (const broker of brokers) {
+    const spread = averageSpread(broker, symbol, nowMs);
+    if (spread !== null) return spread;
+  }
+  return null;
+}
+
 export function clearSpreads(): void {
   store.clear();
 }

@@ -1,6 +1,7 @@
 import { db } from '../db/client';
 import type { Candle } from '../indicators/ema';
 import { getPipSize } from '../indicators/pip-size';
+import { isDataProvider } from '../services/data-providers';
 import { SWING } from '../strategies/catalog';
 import { getStrategySettings } from '../strategies/store';
 import { replaySwing, type SwingSettings, type SwingTrade } from './swing-rules';
@@ -69,7 +70,8 @@ export async function rebuildPair(broker: string, symbol: string, s?: SwingSetti
 }
 
 export async function swingPairs(): Promise<{ broker: string; symbol: string }[]> {
-  return db.$queryRaw<{ broker: string; symbol: string }[]>`SELECT DISTINCT broker, symbol FROM candles WHERE timeframe = 'H1' ORDER BY broker, symbol`;
+  const found = await db.$queryRaw<{ broker: string; symbol: string }[]>`SELECT DISTINCT broker, symbol FROM candles WHERE timeframe = 'H1' ORDER BY broker, symbol`;
+  return found.filter(pair => !isDataProvider(pair.broker));
 }
 
 export interface SwingRecomputeStatus {

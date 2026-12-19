@@ -20,3 +20,12 @@
   - `git check-ignore` confirms `data/forextester/` is ignored. Lint clean, build OK.
 - **Note:** `tsc -p scripts/tsconfig.json` reports TS6059 (`rootDir`) for every script that imports from `src/`, the existing ones included; it is not part of the checks and the scripts run with `tsx`.
 - **Est vs Actual:** 1.5 SP vs 1 SP.
+
+## Task 3 — data providers out of Swing and the watchlist, spread · ✅ pass
+
+- **Mechanism:** vitest + lint + typecheck + build, plus the two filtered queries run read-only against production.
+- **Commands** (in `backend/`): `npm run lint` · `npm run typecheck` · `npm run build` · `npx vitest run` · a one-off script through the tunnel with the two queries, with and without the filter.
+- **Evidence:** suite 545 tests in 60 files pass (7 new: `isDataProvider`; `swingPairs()` without the provider; `missingDays()` passes the providers to both forms of its query; `firstSpread` with no broker, one, several in either order and one with old ticks). Lint clean, typecheck OK, build OK. Against production, read-only: the day query answers the same 10 days since 10 Dec with and without the filter, and the pair query the same 13 pairs on 17 Dec — the SQL is valid and changes nothing while the provider has no candles.
+- **Deviations agreed in the design document:** the module is `src/services/data-providers.ts` (`src/config.ts` is a file); a third list was found and filtered, `candleDaysSince()` of the watchlist store.
+- **Not covered by a test:** the `notIn` filter of `replayPairsOfDay()` (the function is private and its test file mocks the database away); it is the typed Prisma filter checked by the production query above.
+- **Est vs Actual:** 1.5 SP vs 1.25 SP.

@@ -2,7 +2,9 @@ import { Router } from 'express';
 import { db } from '../db/client';
 import { asyncRoute } from '../middleware/asyncRoute';
 import { singleQuery } from '../middleware/parse';
-import { averageSpread } from '../store/spreads';
+import { config } from '../config';
+import { isDataProvider } from '../services/data-providers';
+import { averageSpread, firstSpread } from '../store/spreads';
 
 const router = Router();
 
@@ -15,6 +17,7 @@ router.get('/', asyncRoute(async (req, res) => {
 }));
 
 // Spec 109: the average spread of the last 10 minutes, in price units; null without recent ticks.
+// A data provider (spec 112) answers the one of the first real broker that has it.
 router.get('/spread', (req, res) => {
   const broker = singleQuery(req.query, 'broker');
   const symbol = singleQuery(req.query, 'symbol');
@@ -22,7 +25,10 @@ router.get('/spread', (req, res) => {
     res.status(400).json({ error: 'broker and symbol are required' });
     return;
   }
-  res.json({ spread: averageSpread(broker, symbol) });
+  const spread = isDataProvider(broker)
+    ? firstSpread(config.brokers.map(b => b.name), symbol)
+    : averageSpread(broker, symbol);
+  res.json({ spread });
 });
 
 export default router;
