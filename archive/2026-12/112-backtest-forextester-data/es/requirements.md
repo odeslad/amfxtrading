@@ -1,6 +1,6 @@
 # 112 — Histórico de Forex Tester en Backtest
 
-> Status: **draft**
+> Status: **closed**
 
 ## Contexto
 

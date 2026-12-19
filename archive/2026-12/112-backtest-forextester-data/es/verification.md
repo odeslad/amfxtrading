@@ -56,3 +56,37 @@
 - **Pasos para el usuario:** Backtest › `forextester` el último en el selector de broker con EURUSD · una fecha escrita de 2016 y Random arrancan sesión · el gráfico diario no tiene velas de domingo y sus horas coinciden con las de un broker real en un día reciente · un lunes anterior a julio de 2026 no dibuja hueco · abrir una posición, avanzar, guardar, recargar y reabrir · `forextester` no aparece en Charts, Journal › Accounts, Settings › Data y Visibility, Swing ni Watchlist.
 - **Validación del usuario:** confirmada en la app desplegada el 19-dic-2026 («cuadra»).
 - **Est vs Actual:** 1,5 SP vs 1,75 SP — dos intentos fallidos de la carga antes de lanzarla en el servidor.
+
+## Tarea 6 — cierre · ✅ pasa
+
+- Builds finales: `backend` `npm run build` OK · `frontend` `npm run build` OK.
+- **Est vs Actual:** 0,25 SP vs 0,25 SP.
+
+## Est vs Actual
+
+| Tarea | Est | Actual |
+|---|---|---|
+| 1. Leer los archivos en hora de broker | 2 | 1 |
+| 2. Cargador | 1,5 | 1 |
+| 3. Fuera de Swing y de la watchlist, spread | 1,5 | 1,25 |
+| 4. Selector de Backtest | 0,75 | 0,25 |
+| 5. Deploy, carga y validación | 1,5 | 1,75 |
+| 6. Cierre | 0,25 | 0,25 |
+| **Total** | **7,5** | **5,5** |
+
+**Calibración:** las funciones puras sobre un formato de archivo ya comprobado en el diseño cuestan la mitad de lo estimado; una escritura masiva en producción cuesta más que su estimación hasta que se ha lanzado una vez.
+
+## Desviaciones acordadas
+
+- Archivos de 5 decimales de `data/forextester/five` en vez de los de 4 decimales dados al principio; solo se leen M5, M15 y H1, y H4, D1 y W1 se construyen.
+- Sin maqueta: aprobado por el usuario, el selector gana una opción.
+- `src/services/data-providers.ts` en vez de `src/config/data-providers.ts`; una tercera lista filtrada (`candleDaysSince()`).
+- La comprobación manual de la tarea 4 se hizo en producción, antes de la carga.
+- El cargador se lanza en el servidor, no por el túnel.
+
+## Queda pendiente
+
+- Faltan las dos o tres primeras horas de cada semana hasta junio de 2026 (limitación aceptada de los archivos).
+- `/version` puede responder `"ea": 0` tras un arranque; se propuso un arreglo aparte de esta spec.
+- `scripts/import-histdata.ts` carga histórico de terceros en brokers reales, contra la regla de hoy; quitarlo es decisión del usuario.
+- Los tres CSV se quedan en el servidor en `C:\amfxtrading\data\forextester\five` para una recarga futura.

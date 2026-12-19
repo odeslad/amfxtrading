@@ -56,3 +56,37 @@
 - **Steps for the user:** Backtest › `forextester` last in the broker selector with EURUSD · a typed date of 2016 and Random start a session · the daily chart has no Sunday candles and its hours match a real broker's on a recent day · a Monday before July 2026 shows no drawn gap · open a position, step, save, reload and reopen · `forextester` absent from Charts, Journal › Accounts, Settings › Data and Visibility, Swing and Watchlist.
 - **User validation:** confirmed on the deployed app on 19 Dec 2026 ("cuadra").
 - **Est vs Actual:** 1.5 SP vs 1.75 SP — two failed tries of the load before running it on the server.
+
+## Task 6 — close · ✅ pass
+
+- Final builds: `backend` `npm run build` OK · `frontend` `npm run build` OK.
+- **Est vs Actual:** 0.25 SP vs 0.25 SP.
+
+## Est vs Actual
+
+| Task | Est | Actual |
+|---|---|---|
+| 1. Read the files in broker time | 2 | 1 |
+| 2. Loader | 1.5 | 1 |
+| 3. Out of Swing and the watchlist, spread | 1.5 | 1.25 |
+| 4. Backtest selector | 0.75 | 0.25 |
+| 5. Deploy, load and validation | 1.5 | 1.75 |
+| 6. Close | 0.25 | 0.25 |
+| **Total** | **7.5** | **5.5** |
+
+**Calibration:** pure functions over a file format already checked in the design cost half of what was estimated; a bulk write to production costs more than its estimate until it has run once.
+
+## Deviations agreed
+
+- 5 decimal files of `data/forextester/five` instead of the 4 decimal ones first given; only M5, M15 and H1 are read, and H4, D1 and W1 are built.
+- No mockup: approved by the user, the selector gains one option.
+- `src/services/data-providers.ts` instead of `src/config/data-providers.ts`; a third list filtered (`candleDaysSince()`).
+- The manual check of task 4 was done on production, before the load.
+- The loader runs on the server, not through the tunnel.
+
+## Left pending
+
+- The first two or three hours of each week are missing until June 2026 (accepted limitation of the files).
+- `/version` can answer `"ea": 0` after a start; a fix was proposed apart from this spec.
+- `scripts/import-histdata.ts` loads third-party history into real brokers, against today's rule; removing it is the user's decision.
+- The three CSV files stay on the server in `C:\amfxtrading\data\forextester\five` for a future reload.
